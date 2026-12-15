@@ -1,12 +1,3 @@
----
-title: わかめtube Pro
-emoji: 📺
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-pinned: false
----
-
 # わかめtube Proへようこそ！
 
 もう開発が終了したわかめtubeに [@toka-kun](https://github.com/toka-kun) が改良を加えているものです。大幅に強化しています。
