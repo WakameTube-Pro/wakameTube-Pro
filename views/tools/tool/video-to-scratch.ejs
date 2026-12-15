@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>動画 → Scratchスプライト変換</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--fg:#1f2433;--sub:#667;--line:#dde1ec;--accent:#7c4dff}
+@media(prefers-color-scheme:dark){:root{--bg:#14161e;--card:#1e212c;--fg:#e8eaf2;--sub:#9aa0b4;--line:#333849}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,"Hiragino Sans","Meiryo",sans-serif}
+main{max-width:820px;margin:auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:8px 0 16px}
+h2{font-size:16px;margin:0 0 10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:13px;color:var(--sub)}
+input,select{width:100%;padding:7px;margin-top:3px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--fg);font:inherit}
+input[type=checkbox]{width:auto;margin-right:6px}
+button,.dl{font:inherit;font-weight:700;padding:10px 18px;border-radius:9px;border:0;background:var(--accent);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+button.sub{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+video{width:100%;max-height:320px;background:#000;border-radius:8px;margin-top:10px}
+.previews{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:12px}
+.previews figure{margin:0}
+.previews canvas,.previews img{width:100%;border:1px solid var(--line);border-radius:6px;display:block}
+figcaption{font-size:12px;color:var(--sub)}
+progress{width:100%;height:14px;margin-top:12px;accent-color:var(--accent)}
+#status{white-space:pre-wrap;margin-top:8px}
+.note{font-size:13px;color:var(--sub);margin:8px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>🎬 動画 → Scratchスプライト変換</h1>
+
+<section>
+<h2>1. 動画を選ぶ</h2>
+<input type="file" id="file" accept="video/*">
+<video id="video" controls playsinline preload="auto" hidden></video>
+<p class="note" id="info">mp4（H.264）や webm がおすすめです。ファイルはどこにも送信されません。</p>
+</section>
+
+<section>
+<h2>2. 設定</h2>
+<div class="grid">
+<label>コスチュームの形式
+<select id="mode"><option value="embed-jpg" selected>ベクター・画像そのまま（JPEG埋め込み）</option><option value="embed-png">ベクター・画像そのまま（PNG・劣化なし）</option><option value="vector">ベクター・輪郭をなぞる（絵画風）</option><option value="jpg">ビットマップ（JPEG・軽い）</option><option value="png">ビットマップ（PNG・劣化なし）</option></select></label>
+<label>出力のfps（Scratchは最大30）
+<select id="fpssel"><option value="30" selected>30fps（なめらか・標準）</option><option value="24">24fps（映画風）</option><option value="20">20fps</option><option value="15">15fps（軽い）</option><option value="12">12fps（アニメ風）</option><option value="10">10fps（かなり軽い）</option><option value="5">5fps（最軽量）</option><option value="custom">自分で入力</option></select></label>
+<label id="fpscustom" hidden>fpsを入力（1〜30）<input type="number" id="fps" value="30" min="1" max="30" step="1"></label>
+<label>開始（秒）<input type="number" id="start" value="0" min="0" step="0.1"></label>
+<label>終了（秒）<input type="number" id="end" value="0" min="0" step="0.1"></label>
+<label class="v">ベクターの細かさ（解析する横幅）
+<select id="trace"><option value="160">粗い・軽い (160)</option><option value="240" selected>ふつう (240)</option><option value="360">細かい (360)</option><option value="480">最高・重い (480)</option></select></label>
+<label class="v">色の数<input type="number" id="colors" value="16" min="2" max="64"></label>
+<label class="v">小さい点を消す（面積px以下）<input type="number" id="speck" value="6" min="0" max="200"></label>
+<label class="v">線の単純化（大きいほど軽い）<input type="number" id="eps" value="0.7" min="0" max="5" step="0.1"></label>
+<label class="b">画質（解像度）
+<select id="res"><option value="1">ふつう（480×360相当）</option><option value="2">高画質（960×720相当）</option><option value="0.5">軽い（240×180相当）</option></select></label>
+<label class="b q">JPEG品質（0.1〜1）<input type="number" id="quality" value="0.8" min="0.1" max="1" step="0.05"></label>
+<label>似たコマをまとめる（メモリ節約）
+<select id="merge"><option value="0">しない（完全に同じコマだけ）</option><option value="6" selected>弱（おすすめ）</option><option value="16">強（かなり節約・動きが少し減る）</option></select></label>
+<label>スプライト名<input type="text" id="name" value="動画" maxlength="30"></label>
+<label>音声の音質
+<select id="rate"><option value="22050">ふつう (22050Hz)</option><option value="44100">高音質 (44100Hz・重い)</option><option value="11025">軽い (11025Hz)</option></select></label>
+<label>別の音声ファイル（任意）<input type="file" id="audiofile" accept="audio/*,video/*"></label>
+</div>
+<p class="note" id="fpsinfo">元映像のfpsが出力より高ければ均等にコマを抜き、低ければ均等に複製します。</p>
+<p><label><input type="checkbox" id="sound" checked>音声も入れる</label></p>
+</section>
+
+<section>
+<h2>3. 変換</h2>
+<div class="row">
+<button class="sub" id="test" disabled>今の場面を1コマ試す</button>
+<button id="go" disabled>変換する</button>
+<button class="sub" id="cancel" hidden>中止</button>
+<a class="dl" id="dl" hidden>⬇ .sprite3 を保存</a>
+</div>
+<progress id="bar" value="0" max="1" hidden></progress>
+<div id="status" role="status"></div>
+<div class="previews" id="previews" hidden>
+<figure><canvas id="src"></canvas><figcaption>元の画像</figcaption></figure>
+<figure><img id="out" alt="変換後"><figcaption id="cap">変換後</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Scratchへの入れ方</h2>
+<ol>
+<li>Scratchの編集画面で、右下のネコのボタンにマウスを乗せ、「スプライトをアップロード」を押す</li>
+<li>保存した <b>.sprite3</b> ファイルを選ぶ</li>
+<li>緑の旗を押すと、音声つきで再生されます（再生用のブロックも入っています）</li>
+</ol>
+<p class="note">ベクター形式のコスチュームは、Scratchで初めて表示されるたびにメモリが少しずつ増えます（ブロックでは解放できません）。重くなったら「似たコマをまとめる」を強くする、fpsや長さを減らす、全画面にしない、ページを再読み込みする、を試してください。</p>
+<p class="note">Scratchは1ファイル（1コスチューム・1音声）が10MBまでです。コマ数が多いと読み込みや保存がとても重くなるので、最初は短い動画（10〜30秒）で試してください。「画像そのまま」は見た目が元のままですが、中身は画像なので大きく拡大すると粗くなります。Scratchのペイント画面で編集すると見た目が変わることがあります。</p>
+</section>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const video = $("video");
+const LIMIT = 10 * 1000 * 1000;
+let source = null;            // 元映像のfps {fps, offset}。可変フレームレートなどは null
+let videoFile = null, busy = false, cancelled = false, dlUrl = null, outUrl = null, vurl = null;
+
+class Cancel extends Error {}
+const tick = () => new Promise(r => setTimeout(r, 0));
+const fmt = n => n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.ceil(n / 1e3) + " KB";
+const say = s => $("status").textContent = s;
+
+/* ---------- MD5（Scratchのアセット名に必要） ---------- */
+const MD5_S = [7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];
+const MD5_K = Array.from({length:64}, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) | 0);
+function md5(data) {
+  const n = data.length, total = ((n + 8) >> 6) + 1;
+  const buf = new Uint8Array(total * 64); buf.set(data); buf[n] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(buf.length - 8, (n * 8) >>> 0, true);
+  dv.setUint32(buf.length - 4, Math.floor(n / 536870912), true);
+  let a0 = 0x67452301, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476;
+  const M = new Int32Array(16);
+  for (let o = 0; o < buf.length; o += 64) {
+    for (let j = 0; j < 16; j++) M[j] = dv.getInt32(o + j * 4, true);
+    let a = a0, b = b0, c = c0, d = d0;
+    for (let i = 0; i < 64; i++) {
+      let f, g;
+      if (i < 16) { f = (b & c) | (~b & d); g = i; }
+      else if (i < 32) { f = (d & b) | (~d & c); g = (5 * i + 1) & 15; }
+      else if (i < 48) { f = b ^ c ^ d; g = (3 * i + 5) & 15; }
+      else { f = c ^ (b | ~d); g = (7 * i) & 15; }
+      const x = (a + f + MD5_K[i] + M[g]) | 0, s = MD5_S[(i >> 4) * 4 + (i & 3)];
+      a = d; d = c; c = b; b = (b + ((x << s) | (x >>> (32 - s)))) | 0;
+    }
+    a0 = (a0 + a) | 0; b0 = (b0 + b) | 0; c0 = (c0 + c) | 0; d0 = (d0 + d) | 0;
+  }
+  let hex = "";
+  for (const v of [a0, b0, c0, d0]) for (let i = 0; i < 4; i++) hex += ((v >>> (i * 8)) & 255).toString(16).padStart(2, "0");
+  return hex;
+}
+
+/* ---------- ZIP ---------- */
+const CRC = new Uint32Array(256).map((_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
+function crc32(d) { let c = -1; for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
+class Zip {
+  constructor() { this.parts = []; this.chunks = []; this.pending = 0; this.central = []; this.offset = 0; this.names = new Set(); }
+  async add(name, data, compress) {
+    if (this.names.has(name)) return;
+    this.names.add(name);
+    let body = data, method = 0;
+    if (compress && window.CompressionStream) {
+      const s = new Blob([data]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+      body = new Uint8Array(await new Response(s).arrayBuffer()); method = 8;
+    }
+    const nm = new TextEncoder().encode(name), crc = crc32(data);
+    const head = (sig, len) => { const v = new DataView(new ArrayBuffer(len)); v.setUint32(0, sig, true); return v; };
+    const common = (v, p) => { v.setUint16(p, 20, true); v.setUint16(p + 4, method, true); v.setUint16(p + 8, 0x21, true);
+      v.setUint32(p + 10, crc, true); v.setUint32(p + 14, body.length, true); v.setUint32(p + 18, data.length, true); v.setUint16(p + 22, nm.length, true); };
+    const l = head(0x04034b50, 30); common(l, 4);
+    const c = head(0x02014b50, 46); c.setUint16(4, 20, true); common(c, 6); c.setUint32(42, this.offset, true);
+    this.parts.push(l.buffer, nm, body); this.central.push(c.buffer, nm);
+    this.offset += 30 + nm.length + body.length;
+    this.pending += body.length;
+    if (this.pending > 8e6) { this.chunks.push(new Blob(this.parts)); this.parts = []; this.pending = 0; }   // JSのメモリから手放す
+  }
+  blob() {
+    const size = this.central.reduce((s, p) => s + p.byteLength, 0), count = this.names.size;
+    if (count > 65535 || this.offset + size > 0xffffffff) throw new Error("大きすぎます。時間やfpsを減らしてください。");
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, count, true); e.setUint16(10, count, true);
+    e.setUint32(12, size, true); e.setUint32(16, this.offset, true);
+    return new Blob([...this.chunks, ...this.parts, ...this.central, e.buffer], {type: "application/zip"});
+  }
+}
+
+/* ---------- 動画の読み込み・コマ取り出し ---------- */
+function once(el, ok, ms = 15000) {
+  return new Promise((res, rej) => {
+    const done = e => { clearTimeout(t); el.removeEventListener(ok, good); el.removeEventListener("error", bad); e ? rej(e) : res(); };
+    const good = () => done(), bad = () => done(new Error("動画を読み込めませんでした。"));
+    const t = setTimeout(() => done(new Error("動画の読み込みが時間切れになりました。")), ms);
+    el.addEventListener(ok, good); el.addEventListener("error", bad);
+  });
+}
+async function seek(t) {
+  if (Math.abs(video.currentTime - t) > 1e-4) {
+    // seekedの直後はまだ前のコマが残ることがあるので、新しいコマが表示されるまで待つ
+    let id = 0;
+    const shown = video.requestVideoFrameCallback && !document.hidden ? new Promise(r => id = video.requestVideoFrameCallback(r)) : null;
+    const p = once(video, "seeked"); video.currentTime = t; await p;
+    if (shown) { await Promise.race([shown, new Promise(r => setTimeout(r, 250))]); video.cancelVideoFrameCallback(id); }
+  }
+  if (video.readyState < 2) await once(video, "loadeddata");
+}
+/* ---------- 元映像のfpsを調べる ---------- */
+async function detectFps() {
+  // 高fpsの動画は取りこぼしやすいので、判定できなければさらに遅くしてもう一度
+  return await measureFps(.5) || await measureFps(.25);
+}
+async function measureFps(speed) {
+  if (!video.requestVideoFrameCallback) return null;
+  const times = [], muted = video.muted;
+  video.muted = true; video.playbackRate = speed;    // ゆっくり再生してコマの取りこぼしを防ぐ
+  try {
+    await new Promise(res => {
+      let done = false;
+      const finish = () => { if (done) return; done = true; clearTimeout(timer); video.removeEventListener("ended", finish); res(); };
+      const timer = setTimeout(finish, 8000);
+      const onFrame = (_, m) => { if (done) return; times.push(m.mediaTime); times.length < 60 ? video.requestVideoFrameCallback(onFrame) : finish(); };
+      video.addEventListener("ended", finish);
+      video.requestVideoFrameCallback(onFrame);
+      video.play().catch(finish);
+    });
+  } finally { video.pause(); video.playbackRate = 1; video.muted = muted; await seek(0); }
+  return estimateFps(times);
+}
+function estimateFps(times) {
+  const t = [...new Set(times)].sort((a, b) => a - b);
+  if (t.length < 8) return null;
+  const d = t.slice(1).map((v, i) => v - t[i]), sorted = [...d].sort((a, b) => a - b);
+  const low = sorted[Math.floor(d.length * .1)], one = d.filter(x => x >= low && x < low * 1.3);
+  const med = one.reduce((a, b) => a + b, 0) / one.length;   // 1コマ分の長さ
+  let steps = 0, odd = 0;
+  for (const x of d) { const n = Math.round(x / med); steps += n; if (n < 1 || Math.abs(x - n * med) > Math.max(.0015, med * .12)) odd++; }
+  if (odd > d.length * .1) return null;              // 可変フレームレート
+  let fps = steps / (t[t.length - 1] - t[0]);
+  const std = [10, 12, 15, 20, 24000/1001, 24, 25, 30000/1001, 30, 48, 50, 60000/1001, 60, 90, 120000/1001, 120, 144, 240];
+  const near = std.reduce((a, b) => Math.abs(b - fps) < Math.abs(a - fps) ? b : a);
+  if (Math.abs(near - fps) / fps < .004) fps = near;
+  const phase = t.map(v => v - Math.round(v * fps) / fps).sort((a, b) => a - b)[t.length >> 1];
+  return {fps, offset: phase};
+}
+function showFps() {
+  if (!videoFile) return;
+  const out = Math.min(30, Math.max(1, parseFloat($("fps").value) || 30));
+  if (!source) { $("fpsinfo").textContent = `元映像のfpsは一定ではないか、判定できませんでした。時間に合わせて ${out}fps に抜き・複製します。`; return; }
+  const f = +source.fps.toFixed(2), how = Math.abs(source.fps - out) < .05 ? "そのまま使います" : source.fps > out ? "均等にコマを抜きます" : "均等にコマを複製します";
+  $("fpsinfo").textContent = `元映像 ${f}fps → 出力 ${out}fps：${how}。`;
+}
+$("fps").oninput = showFps;
+function pickFps() {
+  const v = $("fpssel").value;
+  $("fpscustom").hidden = v !== "custom";
+  if (v !== "custom") $("fps").value = v;
+  showFps();
+}
+$("fpssel").onchange = pickFps;
+pickFps();            // 再読み込みで選択が残った場合にそろえる
+
+$("file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  videoFile = null; $("go").disabled = $("test").disabled = true; $("dl").hidden = true; $("previews").hidden = true; say("読み込み中…");
+  try {
+    if (vurl) URL.revokeObjectURL(vurl);
+    vurl = URL.createObjectURL(f);
+    const meta = once(video, "loadedmetadata"); video.src = vurl; video.hidden = false; await meta;
+    if (!isFinite(video.duration)) {           // 長さ情報のないwebm対策
+      const p = once(video, "seeked"); video.currentTime = 1e9; await p; await seek(0);
+    }
+    if (!video.videoWidth) throw new Error("映像が見つかりません。mp4（H.264）に変換してから試してください。");
+    say("元映像のfpsを調べています…");
+    $("file").disabled = true;
+    source = await detectFps();
+    videoFile = f; showFps();
+    $("start").value = 0; $("end").value = Math.floor(video.duration * 100) / 100;
+    $("info").textContent = `${video.videoWidth}×${video.videoHeight} ／ ${video.duration.toFixed(1)}秒`;
+    $("go").disabled = $("test").disabled = false; say("");
+  } catch (err) { say("⚠ " + err.message + "\nこのブラウザで再生できない形式の可能性があります。mp4（H.264）か webm にしてください。"); }
+  finally { $("file").disabled = false; }
+};
+function pickMode() {
+  const m = $("mode").value;
+  document.querySelectorAll(".v").forEach(el => el.hidden = m !== "vector");
+  document.querySelectorAll(".b").forEach(el => el.hidden = m === "vector" || (el.classList.contains("q") && !m.endsWith("jpg")));
+}
+$("mode").onchange = pickMode;
+pickMode();
+
+function settings() {
+  const num = (id, lo, hi) => { const v = parseFloat($(id).value); if (!isFinite(v)) throw new Error("設定の数値を確認してください。"); return Math.min(hi, Math.max(lo, v)); };
+  const mode = $("mode").value;
+  const o = {mode, embed: mode.startsWith("embed"), svg: mode === "vector" || mode.startsWith("embed"), type: mode.endsWith("png") ? "png" : "jpg", fps: num("fps", 1, 30), start: num("start", 0, video.duration), end: num("end", 0, video.duration),
+    trace: +$("trace").value, colors: Math.round(num("colors", 2, 64)), speck: Math.round(num("speck", 0, 200)), eps: num("eps", 0, 5),
+    res: +$("res").value, merge: +$("merge").value, quality: num("quality", .1, 1), rate: +$("rate").value, sound: $("sound").checked,
+    name: $("name").value.trim() || "動画"};
+  if (o.end <= o.start) throw new Error("終了は開始より後にしてください。");
+  o.count = Math.max(1, Math.round((o.end - o.start) * o.fps));
+  const k = Math.min(480 / video.videoWidth, 360 / video.videoHeight);   // ステージに収める
+  o.w = Math.max(1, Math.round(video.videoWidth * k)); o.h = Math.max(1, Math.round(video.videoHeight * k));
+  const tw = o.mode === "vector" ? Math.min(o.trace, o.w) : Math.round(o.w * o.res);
+  o.tw = Math.max(1, tw); o.th = Math.max(1, Math.round(o.h * o.tw / o.w));
+  return o;
+}
+// 出力のiコマ目に使う元映像の時刻
+function frameTime(o, i) {
+  let t;
+  if (source) {
+    // 元のコマ番号を均等な間隔で選び、そのコマの真ん中の時刻にする
+    const first = Math.round((o.start - source.offset) * source.fps);
+    const k = first + Math.floor(i * source.fps / o.fps + .499);
+    t = source.offset + (k + .5) / source.fps;
+  } else t = o.start + (i + .45) / o.fps;
+  return Math.max(0, Math.min(t, o.end - .001, video.duration - .001));
+}
+
+function makeCanvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+function grab(c) {
+  const g = c.getContext("2d", {willReadFrequently: true});
+  g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height);
+  g.imageSmoothingQuality = "high"; g.drawImage(video, 0, 0, c.width, c.height);
+  return g;
+}
+
+/* ---------- ベクター化 ---------- */
+// 全コマ共通のパレットを作る（ちらつき防止）
+async function buildPalette(o, canvas) {
+  const px = [], samples = Math.min(16, o.count);
+  for (let s = 0; s < samples; s++) {
+    if (cancelled) throw new Cancel();
+    await seek(frameTime(o, Math.floor((s + .5) * o.count / samples)));
+    const d = grab(canvas).getImageData(0, 0, o.tw, o.th).data;
+    const step = Math.max(1, Math.floor(o.tw * o.th / 2500));
+    for (let i = 0; i < o.tw * o.th; i += step) px.push([d[i*4], d[i*4+1], d[i*4+2]]);
+  }
+  const range = box => { let best = [0, 0]; for (let c = 0; c < 3; c++) { let lo = 255, hi = 0; for (const p of box) { if (p[c] < lo) lo = p[c]; if (p[c] > hi) hi = p[c]; } if (hi - lo > best[0]) best = [hi - lo, c]; } return best; };
+  const boxes = [{p: px, r: range(px)}];
+  while (boxes.length < o.colors) {                       // メディアンカット
+    let bi = -1, score = 0;
+    boxes.forEach((b, i) => { const s = b.r[0] * Math.sqrt(b.p.length); if (s > score) { score = s; bi = i; } });
+    if (bi < 0) break;
+    const b = boxes[bi], c = b.r[1]; b.p.sort((x, y) => x[c] - y[c]);
+    let m = b.p.length >> 1; const v = b.p[m][c];
+    while (m > 0 && b.p[m - 1][c] === v) m--;
+    if (m === 0) while (b.p[m][c] === v) m++;
+    const l = b.p.slice(0, m), r = b.p.slice(m);
+    boxes.splice(bi, 1, {p: l, r: range(l)}, {p: r, r: range(r)});
+  }
+  let pal = boxes.map(b => [0, 1, 2].map(c => b.p.reduce((s, p) => s + p[c], 0) / b.p.length));
+  for (let it = 0; it < 5; it++) {                        // k-meansで仕上げ
+    const sum = pal.map(() => [0, 0, 0, 0]);
+    for (const p of px) { const s = sum[nearest(pal, p[0], p[1], p[2])]; s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; s[3]++; }
+    pal = pal.map((c, i) => sum[i][3] ? [0, 1, 2].map(k => sum[i][k] / sum[i][3]) : c);
+  }
+  return pal.map(c => c.map(Math.round));
+}
+function nearest(pal, r, g, b) {
+  let best = 0, bd = Infinity;
+  for (let i = 0; i < pal.length; i++) {
+    const p = pal[i], d = 2 * (r - p[0]) ** 2 + 4 * (g - p[1]) ** 2 + 3 * (b - p[2]) ** 2;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+function despeckle(lab, w, h, min) {
+  if (!min) return;
+  const seen = new Uint8Array(w * h), q = new Int32Array(w * h);
+  for (let s = 0; s < w * h; s++) {
+    if (seen[s]) continue;
+    const c = lab[s], near = new Map(); let n = 1, head = 0; q[0] = s; seen[s] = 1;
+    const visit = j => { if (lab[j] === c) { if (!seen[j]) { seen[j] = 1; q[n++] = j; } } else near.set(lab[j], (near.get(lab[j]) || 0) + 1); };
+    while (head < n) {
+      const i = q[head++], x = i % w;
+      if (x > 0) visit(i - 1); if (x < w - 1) visit(i + 1);
+      if (i >= w) visit(i - w); if (i < w * (h - 1)) visit(i + w);
+    }
+    if (n <= min && near.size) {
+      let to = c, m = 0; for (const [k, v] of near) if (v > m) { m = v; to = k; }
+      for (let i = 0; i < n; i++) lab[q[i]] = to;
+    }
+  }
+}
+// ダグラス・ポイカー法で点を減らす（閉じた輪）
+function simplify(pts, eps) {
+  const n = pts.length; if (n < 4) return pts;
+  let far = 0, fd = -1;
+  for (let i = 1; i < n; i++) { const d = (pts[i][0]-pts[0][0])**2 + (pts[i][1]-pts[0][1])**2; if (d > fd) { fd = d; far = i; } }
+  const keep = new Uint8Array(n); keep[0] = keep[far] = 1;
+  const stack = [[0, far], [far, n]];
+  while (stack.length) {
+    const [a, b] = stack.pop(), A = pts[a], B = pts[b % n], dx = B[0]-A[0], dy = B[1]-A[1], len = Math.hypot(dx, dy) || 1;
+    let m = -1, md = Math.max(eps, 1e-6);
+    for (let i = a + 1; i < b; i++) { const d = Math.abs((pts[i][0]-A[0]) * dy - (pts[i][1]-A[1]) * dx) / len; if (d > md) { md = d; m = i; } }
+    if (m >= 0) { keep[m] = 1; stack.push([a, m], [m, b]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+// maskの輪郭をたどってSVGパスにする
+function trace(mask, w, h, eps, sx, sy) {
+  const W = w + 1, edge = new Uint8Array(W * (h + 1));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (!mask[i]) continue;
+    if (y === 0 || !mask[i - w]) edge[y * W + x] |= 1;
+    if (x === w - 1 || !mask[i + 1]) edge[y * W + x + 1] |= 2;
+    if (y === h - 1 || !mask[i + w]) edge[(y + 1) * W + x + 1] |= 4;
+    if (x === 0 || !mask[i - 1]) edge[(y + 1) * W + x] |= 8;
+  }
+  const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1], out = [];
+  for (let s = 0; s < edge.length; s++) {
+    while (edge[s]) {
+      let d = 31 - Math.clz32(edge[s] & -edge[s]), x = s % W, y = (s / W) | 0;
+      const pts = [];
+      for (;;) {
+        edge[y * W + x] &= ~(1 << d);
+        pts.push([x + DX[d] / 2, y + DY[d] / 2]);
+        x += DX[d]; y += DY[d];
+        const m = edge[y * W + x];
+        if (y * W + x === s && !(m & (1 << ((d + 1) & 3)))) break;
+        if (m & (1 << ((d + 1) & 3))) d = (d + 1) & 3;
+        else if (m & (1 << d)) {}
+        else if (m & (1 << ((d + 3) & 3))) d = (d + 3) & 3;
+        else break;
+      }
+      for (const q of pts) {   // 画面の端は少し外へはみ出させて、すき間を防ぐ
+        if (q[0] === 0) q[0] = -1.5; else if (q[0] === w) q[0] = w + 1.5;
+        if (q[1] === 0) q[1] = -1.5; else if (q[1] === h) q[1] = h + 1.5;
+      }
+      const p = simplify(pts, eps); if (p.length < 3) continue;
+      let px = Math.round(p[0][0] * sx * 10), py = Math.round(p[0][1] * sy * 10), str = `M${px/10} ${py/10}l`;
+      for (let i = 1; i < p.length; i++) {
+        const nx = Math.round(p[i][0] * sx * 10), ny = Math.round(p[i][1] * sy * 10);
+        str += `${(nx-px)/10} ${(ny-py)/10} `; px = nx; py = ny;
+      }
+      out.push(str.trimEnd().replace(/ -/g, "-") + "z");
+    }
+  }
+  return out.join("");
+}
+function vectorize(img, o, pal, lut) {
+  const w = o.tw, h = o.th, d = img.data, lab = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    const key = ((d[i*4] >> 3) << 10) | ((d[i*4+1] >> 3) << 5) | (d[i*4+2] >> 3);
+    let v = lut[key];
+    if (v === 255) v = lut[key] = nearest(pal, (d[i*4] & 248) + 4, (d[i*4+1] & 248) + 4, (d[i*4+2] & 248) + 4);
+    lab[i] = v;
+  }
+  despeckle(lab, w, h, o.speck);
+  const area = new Array(pal.length).fill(0); for (const v of lab) area[v]++;
+  const order = area.map((a, i) => i).filter(i => area[i]).sort((a, b) => area[b] - area[a]);
+  const rank = new Uint8Array(pal.length); order.forEach((c, i) => rank[c] = i);
+  const hex = c => "#" + pal[c].map(v => v.toString(16).padStart(2, "0")).join("");
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${o.w}" height="${o.h}" viewBox="0 0 ${o.w} ${o.h}">` +
+            `<path fill="${hex(order[0])}" d="M0 0H${o.w}V${o.h}H0z"/>`;
+  const mask = new Uint8Array(w * h);
+  // 下の層ほど広く塗るので、色の境目にすき間ができない
+  for (let k = 1; k < order.length; k++) {
+    for (let i = 0; i < w * h; i++) mask[i] = rank[lab[i]] >= k ? 1 : 0;
+    const path = trace(mask, w, h, o.eps, o.w / w, o.h / h);
+    if (path) svg += `<path fill="${hex(order[k])}" d="${path}"/>`;
+  }
+  return new TextEncoder().encode(svg + "</svg>");
+}
+
+async function prepare(o) {
+  const canvas = makeCanvas(o.tw, o.th);
+  const ctx = {canvas, big: null};
+  if (o.mode === "vector") { say("色を調べています…"); ctx.pal = await buildPalette(o, canvas); ctx.lut = new Uint8Array(32768).fill(255); }
+  else if (!o.embed) ctx.big = makeCanvas(o.w * 2, o.h * 2);
+  return ctx;
+}
+// 小さく縮めた画像どうしを比べて、ほとんど同じかを調べる
+function thumb(ctx) {
+  ctx.small ||= makeCanvas(96, 72);
+  const g = ctx.small.getContext("2d", {willReadFrequently: true});
+  g.drawImage(ctx.canvas, 0, 0, 96, 72);
+  return g.getImageData(0, 0, 96, 72).data;
+}
+function similar(a, b, limit) {
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); if (d > limit * 2) return false; sum += d; }
+  return sum / a.length <= limit / 6;
+}
+// last を渡すと、直前に残したコマとほぼ同じときは null を返す
+async function renderFrame(o, ctx, t, last) {
+  await seek(t);
+  const g = grab(ctx.canvas);
+  if (last && o.merge) {
+    const now = thumb(ctx);
+    if (last.thumb && similar(now, last.thumb, o.merge)) return null;
+    last.thumb = now;
+  }
+  if (o.mode === "vector") return vectorize(g.getImageData(0, 0, o.tw, o.th), o, ctx.pal, ctx.lut);
+  if (o.embed) return wrapSvg(o, await encode(o, ctx.canvas));
+  // ビットマップはScratch標準の2倍解像度で保存する
+  const b = ctx.big.getContext("2d"); b.imageSmoothingQuality = "high";
+  b.drawImage(ctx.canvas, 0, 0, ctx.big.width, ctx.big.height);
+  return encode(o, ctx.big);
+}
+async function encode(o, canvas) {
+  const blob = await new Promise(r => canvas.toBlob(r, o.type === "jpg" ? "image/jpeg" : "image/png", o.quality));
+  if (!blob) throw new Error("画像を作れませんでした。");
+  return new Uint8Array(await blob.arrayBuffer());
+}
+// 画像を加工せず、そのままSVG（ベクターコスチューム）の中に入れる
+function wrapSvg(o, bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+  const mime = o.type === "jpg" ? "image/jpeg" : "image/png";
+  return new TextEncoder().encode(
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="${o.w}" height="${o.h}" viewBox="0 0 ${o.w} ${o.h}">` +
+    `<image x="0" y="0" width="${o.w}" height="${o.h}" preserveAspectRatio="none" xlink:href="data:${mime};base64,${btoa(bin)}"/></svg>`);
+}
+function showPreview(o, ctx, data, text) {
+  $("previews").hidden = false;
+  const s = $("src"); s.width = o.w * 2; s.height = o.h * 2; s.getContext("2d").drawImage(video, 0, 0, s.width, s.height);
+  if (outUrl) URL.revokeObjectURL(outUrl);
+  outUrl = URL.createObjectURL(new Blob([data], {type: o.svg ? "image/svg+xml" : o.type === "jpg" ? "image/jpeg" : "image/png"}));
+  $("out").src = outUrl; $("cap").textContent = text;
+}
+
+/* ---------- 音声 ---------- */
+async function makeSounds(o) {
+  const file = $("audiofile").files[0] || videoFile;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ac = new AC();
+  let buf;
+  try { buf = await ac.decodeAudioData(await file.arrayBuffer()); }
+  catch { return {sounds: [], warn: "音声を取り出せませんでした（音がないか、未対応の形式です）。mp3やwavを「別の音声ファイル」に指定すると入れられます。"}; }
+  finally { ac.close(); }
+  // 別ファイルの場合は先頭から使う
+  const from = $("audiofile").files[0] ? 0 : o.start;
+  const dur = Math.min(o.end - o.start, buf.duration - from);
+  if (dur <= 0) return {sounds: [], warn: "指定した範囲に音声がありません。"};
+  const len = Math.max(1, Math.floor(dur * o.rate));
+  const off = new OfflineAudioContext(1, len, o.rate);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start(0, from, dur);
+  const pcm = (await off.startRendering()).getChannelData(0);
+  const per = Math.floor((LIMIT - 1000) / 2), sounds = [];
+  for (let p = 0; p < len; p += per) {
+    const n = Math.min(per, len - p), v = new DataView(new ArrayBuffer(44 + n * 2));
+    const str = (at, s) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+    str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, o.rate, true); v.setUint32(28, o.rate * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) { const s = Math.max(-1, Math.min(1, pcm[p + i])); v.setInt16(44 + i * 2, s < 0 ? s * 32768 : s * 32767, true); }
+    sounds.push({data: new Uint8Array(v.buffer), name: "音声" + (sounds.length + 1), rate: o.rate, samples: n, start: p / o.rate});
+  }
+  return {sounds, warn: ""};
+}
+
+/* ---------- 再生用ブロック ---------- */
+function makeBlocks(o, sounds) {
+  const blocks = {}; let id = 0;
+  const add = (opcode, inputs = {}, fields = {}, extra = {}) => {
+    const key = "b" + (++id);
+    blocks[key] = {opcode, next: null, parent: null, inputs, fields, shadow: false, topLevel: false, ...extra};
+    for (const v of Object.values(inputs)) for (const x of v.slice(1)) if (typeof x === "string") blocks[x].parent = key;
+    return key;
+  };
+  const chain = list => { for (let i = 1; i < list.length; i++) { blocks[list[i-1]].next = list[i]; blocks[list[i]].parent = list[i-1]; } return list[0]; };
+  const num = v => [1, [4, String(v)]];
+  const costumeMenu = () => add("looks_costume", {}, {COSTUME: ["f00001", null]}, {shadow: true});
+  const item = index => add("data_itemoflist", {INDEX: index}, {LIST: ["コマ表", "frameList"]});
+  const playUntil = t => {
+    const gt = add("operator_gt", {OPERAND1: [3, add("sensing_timer"), [10, ""]], OPERAND2: [1, [10, String(+t.toFixed(3))]]});
+    const mul = add("operator_multiply", {NUM1: [3, add("sensing_timer"), [4, ""]], NUM2: num(o.fps)});
+    const half = add("operator_add", {NUM1: [3, mul, [4, ""]], NUM2: num(.5)});   // 四捨五入して揺れを防ぐ
+    const floor = add("operator_mathop", {NUM: [3, half, [4, ""]]}, {OPERATOR: ["floor", null]});
+    const plus = add("operator_add", {NUM1: [3, floor, [4, ""]], NUM2: num(1)});
+    const sw = add("looks_switchcostumeto", {COSTUME: [3, item([3, plus, [7, "1"]]), costumeMenu()]});
+    return add("control_repeat_until", {CONDITION: [2, gt], SUBSTACK: [2, sw]});
+  };
+  const play = s => add("sound_play", {SOUND_MENU: [1, add("sound_sounds_menu", {}, {SOUND_MENU: [s.name, null]}, {shadow: true})]});
+  const main = [
+    add("event_whenflagclicked", {}, {}, {topLevel: true, x: 40, y: 40}),
+    add("sound_stopallsounds"),
+    add("motion_gotoxy", {X: num(0), Y: num(0)}),
+    add("looks_setsizeto", {SIZE: num(100)}),
+    add("looks_show"),
+    add("looks_switchcostumeto", {COSTUME: [1, costumeMenu()]}),
+  ];
+  if (sounds.length) main.push(play(sounds[0]));
+  main.push(add("sensing_resettimer"));
+  for (let i = 1; i < sounds.length; i++) main.push(playUntil(sounds[i].start), play(sounds[i]));
+  main.push(playUntil((o.count - .5) / o.fps));
+  main.push(add("looks_switchcostumeto", {COSTUME: [3, item([1, [7, String(o.count)]]), costumeMenu()]}));
+  chain(main);
+  return blocks;
+}
+
+/* ---------- 変換本体 ---------- */
+async function run(job) {
+  if (busy) return;
+  busy = true; cancelled = false;
+  const controls = [...document.querySelectorAll("input,select,#go,#test")];
+  controls.forEach(c => c.disabled = true); video.pause(); video.controls = false;
+  try { await job(settings()); }
+  catch (e) { say(e instanceof Cancel ? "中止しました。" : "⚠ " + e.message); console.error(e); }
+  finally { busy = false; controls.forEach(c => c.disabled = false); video.controls = true; $("cancel").hidden = true; $("bar").hidden = true; }
+}
+$("test").onclick = () => { const now = video.currentTime; run(async o => {
+  const ctx = await prepare(o);
+  const t = Math.min(Math.max(now, o.start), o.end - .001);
+  const data = await renderFrame(o, ctx, t);
+  showPreview(o, ctx, data, `変換後（${fmt(data.length)}）`);
+  say(`全部で ${o.count} コマ。画像の合計はおよそ ${fmt(data.length * o.count)} です。` + (data.length > LIMIT ? "\n⚠ 1コマが10MBを超えています。設定を軽くしてください。" : ""));
+}); };
+$("go").onclick = () => run(async o => {
+  if (o.count > 99999) throw new Error("コマ数が多すぎます。時間かfpsを減らしてください。");
+  if (o.count > 1500 && !confirm(`コスチュームが ${o.count} 個になります。Scratchがとても重くなる可能性があります。続けますか？`)) throw new Cancel();
+  $("dl").hidden = true; if (dlUrl) { URL.revokeObjectURL(dlUrl); dlUrl = null; $("dl").removeAttribute("href"); }   // 前回の結果を解放
+  $("cancel").hidden = false; $("cancel").disabled = false; $("bar").hidden = false; $("bar").value = 0;
+  let audio = {sounds: [], warn: ""};
+  if (o.sound) { say("音声を取り出しています…"); audio = await makeSounds(o); }
+  const ctx = await prepare(o), zip = new Zip(), costumes = [];
+  const ext = o.svg ? "svg" : o.type, res = o.svg ? 1 : ctx.big.width / o.w;
+  const frames = [], seen = new Map(), last = {thumb: null};
+  let total = 0, over = 0, lastTime = -1, number = 0;
+  for (let i = 0; i < o.count; i++) {
+    if (cancelled) throw new Cancel();
+    const t = frameTime(o, i);
+    const data = t === lastTime ? null : await renderFrame(o, ctx, t, last);   // nullなら直前のコマを使い回す
+    lastTime = t;
+    if (data) {
+      const hash = md5(data), file = hash + "." + ext;
+      number = seen.get(file);
+      if (!number) {
+        total += data.length; if (data.length > LIMIT) over++;
+        await zip.add(file, data, ext === "svg");
+        number = costumes.length + 1; seen.set(file, number);
+        costumes.push({name: "f" + String(number).padStart(5, "0"), assetId: hash, md5ext: file, dataFormat: ext,
+          bitmapResolution: res, rotationCenterX: o.w * res / 2, rotationCenterY: o.h * res / 2});
+      }
+    }
+    frames.push(number);
+    $("bar").value = (i + 1) / o.count;
+    say(`変換中… ${i + 1} / ${o.count} コマ（コスチューム ${costumes.length} 個、画像 ${fmt(total)}）`);
+    if (data && i % 5 === 0) showPreview(o, ctx, data, `変換後（${fmt(data.length)}）`);
+    if (i % 5 === 0) await tick();
+  }
+  const sounds = [];
+  for (const s of audio.sounds) {
+    const hash = md5(s.data), file = hash + ".wav";
+    await zip.add(file, s.data, true);
+    sounds.push({name: s.name, assetId: hash, md5ext: file, dataFormat: "wav", format: "", rate: s.rate, sampleCount: s.samples});
+  }
+  const sprite = {isStage: false, name: o.name, variables: {}, lists: {frameList: ["コマ表", frames]}, broadcasts: {}, blocks: makeBlocks(o, audio.sounds), comments: {},
+    currentCostume: 0, costumes, sounds, volume: 100, visible: true, x: 0, y: 0, size: 100, direction: 90, draggable: false, rotationStyle: "don't rotate"};
+  await zip.add("sprite.json", new TextEncoder().encode(JSON.stringify(sprite)), true);
+  const blob = zip.blob();
+  dlUrl = URL.createObjectURL(blob);
+  const a = $("dl"); a.href = dlUrl; a.download = o.name.replace(/[\\/:*?"<>|]/g, "_") + ".sprite3"; a.hidden = false;
+  const memory = costumes.length * o.w * o.h * 4 * res * res;   // 展開後の画像の大きさ
+  const saved = o.count - costumes.length;
+  say(`✅ 完成！ コスチューム ${costumes.length} 個、音声 ${sounds.length} 個（ファイル ${fmt(blob.size)}）` +
+      `\n♻ ${o.count} コマのうち ${saved} コマは使い回し。Scratchで全部表示したときの画像メモリの目安：約 ${fmt(memory)}${o.svg ? "（全画面表示ではさらに増えます）" : ""}` +
+      (audio.warn ? "\n⚠ " + audio.warn : "") + (over ? `\n⚠ 10MBを超えるコマが ${over} 個あります。Scratchに保存できないので設定を軽くしてください。` : ""));
+});
+$("cancel").onclick = () => cancelled = true;
+</script>
+</body>
+</html>

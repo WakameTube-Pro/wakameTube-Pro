@@ -1,0 +1,2505 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>東方月獄録 〜 Lunate-Hell Records（東方Project二次創作ゲーム）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --font-display:'Cormorant Garamond','Noto Serif JP',serif;
+    --font-body:'Noto Serif JP',serif;
+    --color-bg:#0a0a12;
+    --color-text:#e8e8f0;
+    --color-muted:#9a9ab0;
+  }
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--color-bg);
+    color:var(--color-text);
+    font-family:var(--font-body);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    min-height:100vh;overflow:hidden;
+  }
+  #wrap{display:flex;flex-direction:column;align-items:center;gap:8px;}
+  canvas{
+    background:#000;
+    box-shadow:0 0 40px rgba(80,90,160,.25), 0 0 4px rgba(0,0,0,.8);
+    border-radius:4px;
+    max-height:calc(100vh - 60px);
+    max-height:calc(100dvh - 60px);
+    max-width:96vw;
+    height:auto;
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  }
+  #footnote{
+    font-size:11px;color:var(--color-muted);
+    text-align:center;line-height:1.6;
+    max-width:640px;
+  }
+  #footnote a{color:#8fa8ff;}
+  body.fs #footnote, body.tp #footnote{display:none;}
+  body.fs canvas, body.tp canvas{max-height:100vh;max-height:100dvh;}
+  #fsbtn{position:fixed;top:8px;left:8px;z-index:7;width:34px;height:34px;border:1px solid rgba(216,224,255,.5);border-radius:8px;background:rgba(20,26,60,.6);color:#fff;font-size:18px;cursor:pointer;opacity:.5;}
+  #fsbtn:hover{opacity:1;}
+  #tui{display:none;} #tui.on{display:block;}
+  .tb{position:fixed;z-index:6;border:2px solid #d8e0ff;border-radius:16px;background:rgba(20,26,60,.78);color:#fff;font:600 16px "Noto Serif JP",serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;}
+  .tb.act{background:#4a58c8;}
+  #side{position:fixed;z-index:5;display:none;box-sizing:border-box;padding:10px 12px;background:rgba(10,14,36,.78);border:1px solid rgba(216,224,255,.25);border-radius:10px;color:#e8ecff;font:13px "Noto Serif JP",serif;line-height:1.5;pointer-events:none;transform-origin:top left;}
+  #side.on{display:block;}
+  #side .sr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0;}
+  #side .sr span{color:#9aabcf;font-size:11px;letter-spacing:.06em;}
+  #side b{font-weight:600;font-variant-numeric:tabular-nums;}
+  #side .y{color:#ffd840;letter-spacing:.12em;} #side .bo{color:#80c0ff;letter-spacing:.12em;}
+  #side .pw{display:block;flex:1;max-width:110px;height:8px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden;}
+  #side .pw u{display:block;height:100%;background:#d06060;} #side .pw u.max{background:#ffd840;}
+  #side .sm{border-top:1px solid rgba(255,255,255,.12);margin-top:4px;padding-top:6px;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="960" height="1280"></canvas>
+  <div id="footnote">
+    本作品は東方Project（原作：上海アリス幻樂団 / ZUN）の非公式二次創作ゲームです。<br>
+    使用している画像・音楽・文章はすべて独自に制作したもので、原作のデータを含みません。
+  </div>
+</div>
+<script>
+"use strict";
+/* ================================================================
+   東方月獄録 〜 Lunate-Hell Records
+   東方Project二次創作・弾幕STG（全素材プログラム生成）
+================================================================ */
+
+const W = 480, H = 640, SC = 2;
+const canvas = document.getElementById('game');
+canvas.width = W * SC; canvas.height = H * SC;
+const ctx = canvas.getContext('2d');
+ctx.setTransform(SC, 0, 0, SC, 0, 0);
+
+/* ---------------- utils ---------------- */
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+// マスタースパークの輪郭：放物線 y = a·x² + c
+//   x … 魔理沙からの横方向のずれ、y … 魔理沙からの上向きの高さ
+//   頂点(根元)が魔理沙の c px 上にあり、上へ向かって左右対称に開く。
+//   a を大きくすると細く、小さくすると太くなる。
+const MS = { a: 0.0085, c: 30 };
+const COLLECT_Y = 170;   // 自動回収ライン：魔理沙がこれより上に出ると、アイテムが吸い寄せられる
+const msHeight = dx => MS.a * dx * dx + MS.c;
+// 点(x,y)が放物線の内側(ビームの中)にあるか。pad は当たり判定の余白(px)。
+const inMasterSpark = (px, py, x, y, pad = 0) => {
+  const dx = Math.max(0, Math.abs(x - px) - pad);
+  return py - y >= msHeight(dx);
+};
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const randInt = (a, b) => Math.floor(rand(a, b + 1));
+const dist2 = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1; return dx * dx + dy * dy; };
+const aimAngle = (x, y) => Math.atan2(P.y - y, P.x - x);
+function mulberry32(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ---------------- input ---------------- */
+const keys = {}, pressed = {};
+const DEFAULT_BINDINGS = {
+  up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+  shot: 'KeyZ', bomb: 'KeyX', focus: 'ShiftLeft', confirm: 'Enter',
+  pause: 'Escape'
+};
+let bindings = {...DEFAULT_BINDINGS};
+try { const saved = JSON.parse(localStorage.getItem('lunateHellBindings') || 'null'); if (saved) bindings = {...DEFAULT_BINDINGS, ...saved}; } catch (_) {}
+const ACTION_LABELS = {up:'上へ移動',down:'下へ移動',left:'左へ移動',right:'右へ移動',shot:'ショット',bomb:'ボム',focus:'低速・集中',confirm:'決定',pause:'一時停止'};
+let rebinding = null;
+
+/* ---------------- 操作方式（キーボード / ゲームパッド / タッチ） ---------------- */
+const INPUT = { mode: matchMedia('(pointer:coarse)').matches ? 'touch' : 'keyboard', locked: false, sens: 1.4, auto: 0, hand: 1, dz: 0.3, rumble: 1 };
+const PADBIND = { shot: 0, bomb: 1, focus: 5, pause: 9 };
+try { const sv = JSON.parse(localStorage.getItem('lunateHellInput') || 'null'); if (sv) { Object.assign(INPUT, sv.input); Object.assign(PADBIND, sv.pad); } } catch (_) {}
+INPUT.locked = false;
+const saveInput = () => { try { const { mode, sens, auto, hand, dz, rumble } = INPUT; localStorage.setItem('lunateHellInput', JSON.stringify({ input: { mode, sens, auto, hand, dz, rumble }, pad: PADBIND })); } catch (_) {} };
+// ゲーム開始後は選んだ操作方式の入力だけを受け付ける
+const devOK = d => !INPUT.locked || INPUT.mode === d;
+const VOL = { bgm: 5, se: 5 };
+try { Object.assign(VOL, JSON.parse(localStorage.getItem('lunateHellVol') || '{}')); } catch (_) {}
+const saveVol = () => { try { localStorage.setItem('lunateHellVol', JSON.stringify(VOL)); } catch (_) {} };
+const ST = () => G.stats || (G.stats = { miss: 0, bomb: 0, spellCap: 0, spellTot: 0 });   // リザルト用の記録
+const showToast = text => { G.toast = { text, until: G.t + 2800 }; };
+addEventListener('gamepadconnected', e => showToast('ゲームパッド接続: ' + e.gamepad.id.replace(/\s*\(.*$/, '').slice(0, 28)));
+addEventListener('gamepaddisconnected', () => { showToast('ゲームパッドが切断されました'); if (INPUT.mode === 'gamepad' && G.state === 'play') G.state = 'pause'; });
+function rumble(ms, strong, weak) {   // ゲームパッドの振動 / スマホの振動
+  if (!INPUT.rumble) return;
+  if (INPUT.mode === 'gamepad') {
+    const p = navigator.getGamepads && navigator.getGamepads()[PAD.idx], a = p && p.vibrationActuator;
+    if (a && a.playEffect) a.playEffect('dual-rumble', { startDelay: 0, duration: ms, weakMagnitude: weak, strongMagnitude: strong }).catch(() => {});
+  } else if (INPUT.mode === 'touch' && navigator.vibrate) navigator.vibrate(ms);
+}
+const MODE_NAMES = { keyboard: 'キーボード', gamepad: 'ゲームパッド', touch: 'タッチ' };
+const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', '↑', '↓', '←', '→'];
+let lastState = '';
+const TOUCH = { id: null, lx: 0, ly: 0, dx: 0, dy: 0, focusOn: false, btns: [] };
+let padRebind = null, padWait = false;
+function padFirstPressed() {
+  for (const p of (navigator.getGamepads ? navigator.getGamepads() : [])) {
+    if (p && p.connected) for (let i = 0; i < p.buttons.length; i++) if (p.buttons[i].pressed) return i;
+  }
+  return -1;
+}
+const isActionDown = name => !!keys[bindings[name]];
+const wasActionPressed = name => !!pressed[bindings[name]];
+const keyName = code => ({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Space:'Space',ShiftLeft:'左Shift',ShiftRight:'右Shift',ControlLeft:'左Ctrl',ControlRight:'右Ctrl',Escape:'Esc',Enter:'Enter'}[code] || (code.startsWith('Key') ? code.slice(3) : code.startsWith('Digit') ? code.slice(5) : code));
+const PREVENT = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyZ', 'KeyX', 'ControlLeft', 'ControlRight', 'ShiftLeft', 'ShiftRight'];
+addEventListener('keydown', e => {
+  if (!devOK('keyboard')) return;
+  if (rebinding) {
+    e.preventDefault();
+    if (e.code === 'Escape') { rebinding = null; return; }
+    if (e.code !== 'Tab' && e.code !== 'F5') {
+      bindings[rebinding] = e.code;
+      try { localStorage.setItem('lunateHellBindings', JSON.stringify(bindings)); } catch (_) {}
+      rebinding = null;
+    }
+    return;
+  }
+  if (PREVENT.includes(e.code)) e.preventDefault();
+  if (!keys[e.code]) pressed[e.code] = true;
+  keys[e.code] = true;
+  AudioSys.unlock();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('pointerdown', () => AudioSys.unlock());
+{
+  const cv = document.getElementById('game');
+  const toW = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+  cv.addEventListener('pointerdown', e => {
+    if (!devOK('touch')) return;
+    e.preventDefault();
+    const p = toW(e);
+    const b = TOUCH.btns.find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
+    if (b) { b.fn(p); return; }
+    if (INPUT.mode !== 'touch') return;
+    if (G.state === 'play' && TOUCH.id === null) {
+      TOUCH.id = e.pointerId; TOUCH.lx = p.x; TOUCH.ly = p.y;
+      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    } else if (G.state === 'dialogue' || G.state === 'ending') pressed.KeyZ = true;
+  });
+  addEventListener('pointermove', e => {
+    if (e.pointerId !== TOUCH.id) return;
+    const p = toW(e), k = INPUT.sens * (TOUCH.focusOn ? 0.5 : 1);
+    TOUCH.dx += (p.x - TOUCH.lx) * k; TOUCH.dy += (p.y - TOUCH.ly) * k;
+    TOUCH.lx = p.x; TOUCH.ly = p.y;
+  });
+  const up = e => { if (e.pointerId === TOUCH.id) TOUCH.id = null; };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  addEventListener('pointerdown', e => {   // キャンバスの外（余白）からもドラッグで動かせる
+    if (e.target === cv || !devOK('touch') || INPUT.mode !== 'touch') return;
+    if (e.target.closest && e.target.closest('.tb, #fsbtn')) return;
+    if (G.state === 'play' && TOUCH.id === null) { const p = toW(e); TOUCH.id = e.pointerId; TOUCH.lx = p.x; TOUCH.ly = p.y; }
+    else if (G.state === 'dialogue' || G.state === 'ending') pressed.KeyZ = true;
+  });
+}
+/* ---- フルスクリーン ---- */
+const fsOK = !!document.documentElement.requestFullscreen;
+function toggleFS() {
+  if (!fsOK) return;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else document.documentElement.requestFullscreen().catch(() => {});
+}
+document.addEventListener('fullscreenchange', () => document.body.classList.toggle('fs', !!document.fullscreenElement));
+addEventListener('keydown', e => { if (e.code === 'KeyF' && !rebinding && devOK('keyboard') && !Object.values(bindings).includes('KeyF')) toggleFS(); });
+const fsb = document.createElement('button'); fsb.id = 'fsbtn'; fsb.textContent = '⛶'; fsb.title = 'フルスクリーン (Fキー)';
+fsb.onclick = toggleFS; if (fsOK) document.body.appendChild(fsb);
+
+/* ---- タッチボタン：画面の余白（左右 or 下）に置き、余白が無ければキャンバス内に重ねる ---- */
+const tui = document.createElement('div'); tui.id = 'tui';
+tui.innerHTML = '<button class="tb">BOMB</button><button class="tb">低速</button><button class="tb">停止</button>';
+document.body.appendChild(tui);
+const [tbBomb, tbFocus, tbPause] = tui.children;
+const tbDown = (el, fn) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (devOK('touch')) fn(); });
+tbDown(tbBomb, () => { pressed[bindings.bomb] = true; });
+tbDown(tbFocus, () => { TOUCH.focusOn = !TOUCH.focusOn; });
+tbDown(tbPause, () => { pressed[bindings.pause] = true; });
+let tuiSig = '';
+function layoutTouch() {
+  const want = INPUT.mode === 'touch' && G.state === 'play';
+  document.body.classList.toggle('tp', want);
+  if (fsOK) fsb.style.display = want ? 'none' : '';
+  let mode = 0, sig = '0';
+  const r = canvas.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+  if (want) {
+    const side = Math.min(r.left, vw - r.right);
+    mode = side >= 96 ? 1 : (vh - r.bottom >= 120 ? 2 : 0);   // 1: 左右の余白 / 2: 下の余白 / 0: キャンバス内に重ねる
+    sig = [mode, Math.round(r.left), Math.round(r.right), Math.round(r.bottom), vw, vh, INPUT.hand, TOUCH.focusOn].join();
+  }
+  TOUCH.dom = mode > 0;
+  if (sig === tuiSig) return;
+  tuiSig = sig;
+  tui.classList.toggle('on', mode > 0);
+  tbFocus.classList.toggle('act', TOUCH.focusOn);
+  tbFocus.textContent = TOUCH.focusOn ? '低速 ON' : '低速';
+  if (!mode) return;
+  const R = INPUT.hand === 1;
+  const put = (el, x, y, w, h) => { el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; };
+  if (mode === 1) {
+    const s = Math.min(120, Math.min(r.left, vw - r.right) - 24), lx = (r.left - s) / 2, rx = r.right + (vw - r.right - s) / 2, y = vh - s - 36;
+    put(R ? tbBomb : tbFocus, rx, y, s, s); put(R ? tbFocus : tbBomb, lx, y, s, s);   // BOMB は利き手側
+    put(tbPause, lx + s / 2 - 28, 14, 56, 36);
+  } else {
+    const h = Math.min(96, vh - r.bottom - 16), y = vh - h - 8, w = (vw - 48) / 3;
+    put(R ? tbFocus : tbBomb, 12, y, w, h); put(tbPause, 24 + w, y + h * 0.2, w, h * 0.6); put(R ? tbBomb : tbFocus, 36 + 2 * w, y, w, h);
+  }
+}
+/* ---- 横画面：ゲーム画面の右の余白にスコア等を表示（本家風）。どの操作方式でも共通 ---- */
+const side = document.createElement('div'); side.id = 'side';
+side.innerHTML = `
+<div class="sr"><span>HI-SCORE</span><b id="s-hi"></b></div>
+<div class="sr"><span>SCORE</span><b id="s-sc"></b></div>
+<div class="sr"><span>PLAYER</span><b id="s-li" class="y"></b></div>
+<div class="sr"><span>BOMB</span><b id="s-bo" class="bo"></b></div>
+<div class="sr"><span>POWER</span><i class="pw"><u id="s-pw"></u></i></div>
+<div class="sr"><span>GRAZE</span><b id="s-gz"></b></div>
+<div class="sr sm"><span id="s-lv"></span><span id="s-sh"></span></div>`;
+document.body.appendChild(side);
+const sd = id => document.getElementById(id);
+let sideSig = '';
+function updateSideHUD() {
+  const r = canvas.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+  const room = vw - r.right;
+  const on = ['play', 'pause', 'dialogue', 'clear', 'gameover'].includes(G.state) && room >= 150;
+  G.sideHUD = on;
+  side.classList.toggle('on', on);
+  if (!on) return;
+  const w = Math.min(280, room - 24), top = Math.max(r.top + 4, 10);
+  const reserve = INPUT.mode === 'touch' ? Math.min(120, Math.min(r.left, room) - 24) + 48 : 12;   // タッチ時は下のBOMBボタンを避ける
+  side.style.left = (r.right + 12) + 'px'; side.style.top = top + 'px'; side.style.width = w + 'px';
+  const k = Math.min(1, (vh - top - reserve) / side.offsetHeight);
+  side.style.transform = k < 1 ? 'scale(' + k.toFixed(3) + ')' : '';
+  const sig = [G.score, G.hiscore, G.lives, G.bombs, G.power, G.graze, G.diff, G.stage, G.practice, P.focus, Math.round(w)].join();
+  if (sig === sideSig) return;
+  sideSig = sig;
+  sd('s-hi').textContent = fmtScore(Math.max(G.hiscore, G.score));
+  sd('s-sc').textContent = fmtScore(G.score);
+  sd('s-li').textContent = '★'.repeat(Math.max(0, G.lives));
+  sd('s-bo').textContent = '★'.repeat(Math.max(0, G.bombs));
+  sd('s-pw').style.width = Math.min(100, 100 * G.power / 128) + '%';
+  sd('s-pw').className = G.power >= 128 ? 'max' : '';
+  sd('s-gz').textContent = G.graze;
+  sd('s-lv').style.color = DIFFS[G.diff].col;
+  sd('s-lv').textContent = DIFFS[G.diff].name + (G.practice ? ' PRACTICE' : '') + ' / Stage ' + G.stage;
+  sd('s-sh').textContent = P.focus ? '集中' : '広角';
+}
+const hit = (x, y, w, h, fn) => TOUCH.btns.push({ x, y, w, h, fn });   // タップ領域（毎フレーム render() で作り直す）
+function touchBtn(x, y, w, h, label, fn, on) {
+  hit(x, y, w, h, fn);
+  ctx.save();
+  ctx.globalAlpha = on ? 0.85 : 0.5;
+  ctx.fillStyle = on ? '#4a58c8' : '#141a3c'; ctx.strokeStyle = '#d8e0ff'; ctx.lineWidth = 2;
+  ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, 12); else ctx.rect(x, y, w, h);
+  ctx.fill(); ctx.stroke();
+  ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '15px "Noto Serif JP", serif'; ctx.fillText(label, x + w / 2, y + h / 2);
+  ctx.restore();
+}
+function drawTouchUI() {
+  layoutTouch();
+  updateSideHUD();
+  if (INPUT.mode !== 'touch' || G.state !== 'play' || TOUCH.dom) return;
+  const R = INPUT.hand === 1;
+  touchBtn(R ? W - 96 : 12, H - 160, 84, 84, 'BOMB', () => { pressed[bindings.bomb] = true; });
+  touchBtn(R ? 12 : W - 96, H - 160, 84, 56, TOUCH.focusOn ? '低速 ON' : '低速', () => { TOUCH.focusOn = !TOUCH.focusOn; }, TOUCH.focusOn);
+  touchBtn(W - 62, 66, 52, 28, '停止', () => { pressed[bindings.pause] = true; });
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && G.state === 'play') { G.state = 'pause'; }
+});
+addEventListener('blur', () => { if (G.state === 'play') G.state = 'pause'; });
+
+/* ---------------- audio ---------------- */
+const AudioSys = {
+  ctx: null, master: null, bgm: null, sfxG: null, muted: false,
+  seq: { timer: null, nextTime: 0, beat: 0, track: null, playing: false },
+  unlock() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    try {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      this.master = this.ctx.createGain(); this.master.gain.value = 0.9; this.master.connect(this.ctx.destination);
+      this.bgm = this.ctx.createGain(); this.bgm.gain.value = 0.16; this.bgm.connect(this.master);
+      this.sfxG = this.ctx.createGain(); this.sfxG.gain.value = 0.4; this.sfxG.connect(this.master); this.applyVol();
+      this.noiseBuf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.5, this.ctx.sampleRate);
+      const d = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { }
+  },
+  applyVol() { if (!this.bgm) return; this.bgm.gain.value = this.muted ? 0 : 0.16 * VOL.bgm / 5; this.sfxG.gain.value = 0.4 * VOL.se / 5; },
+  toggleMute() { this.muted = !this.muted; this.applyVol(); },
+  tone(freq, dur, type, vol, dest, when, slideTo) {
+    if (!this.ctx) return;
+    const t = when !== undefined ? when : this.ctx.currentTime;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || this.sfxG);
+    o.start(t); o.stop(t + dur + 0.02);
+  },
+  noise(dur, vol, filterFreq, when) {
+    if (!this.ctx) return;
+    const t = when !== undefined ? when : this.ctx.currentTime;
+    const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+    const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filterFreq || 1200;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(this.sfxG);
+    src.start(t); src.stop(t + dur + 0.02);
+  },
+  sfx(name) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    switch (name) {
+      case 'shot': this.tone(1400, 0.04, 'square', 0.012); break;
+      case 'hit': this.tone(220, 0.03, 'square', 0.02); break;
+      case 'kill': this.noise(0.25, 0.18, 2500); this.tone(160, 0.2, 'sawtooth', 0.06, this.sfxG, t, 40); break;
+      case 'bigkill': this.noise(0.5, 0.28, 3000); this.tone(120, 0.4, 'sawtooth', 0.1, this.sfxG, t, 30); break;
+      case 'item': this.tone(880, 0.05, 'square', 0.05); this.tone(1320, 0.06, 'square', 0.05, this.sfxG, t + 0.05); break;
+      case 'bomb': this.tone(80, 0.9, 'sawtooth', 0.12, this.sfxG, t, 600); this.noise(0.8, 0.15, 900); break;
+      case 'die': this.tone(600, 0.6, 'triangle', 0.12, this.sfxG, t, 60); this.noise(0.5, 0.2, 800); break;
+      case 'spell': this.tone(660, 0.1, 'square', 0.08); this.tone(990, 0.12, 'square', 0.08, this.sfxG, t + 0.1); break;
+      case 'extend': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.09, 'square', 0.07, this.sfxG, t + i * 0.09)); break;
+      case 'menu': this.tone(1000, 0.04, 'square', 0.05); break;
+      case 'ok': this.tone(1200, 0.06, 'square', 0.07); break;
+    }
+  },
+  midi(n) { return 440 * Math.pow(2, (n - 69) / 12); },
+  /* ---- BGM sequencer ---- */
+  tracks: {
+    stage1: { bpm: 132, roots: [57, 53, 55, 60], scale: [0, 2, 3, 5, 7, 8, 10], lead: null, arp: 'up' },
+    stage2: { bpm: 138, roots: [55, 51, 57, 53], scale: [0, 2, 3, 5, 7, 8, 10], lead: 41, arp: 'updown' },
+    stage3: { bpm: 126, roots: [60, 57, 55, 62], scale: [0, 2, 3, 5, 7, 9, 10], lead: 48, arp: 'up' },
+    stage4: { bpm: 144, roots: [56, 57, 53, 59], scale: [0, 1, 3, 5, 7, 8, 10], lead: 44, arp: 'updown' },
+    boss: { bpm: 152, roots: [57, 58, 55, 61], scale: [0, 1, 3, 5, 6, 8, 10], lead: 45, arp: 'updown' },
+  },
+  playBGM(trackName) {
+    if (!this.ctx) return;
+    this.stopBGM();
+    const track = this.tracks[trackName]; if (!track) return;
+    this.seq.track = track; this.seq.playing = true;
+    this.seq.beat = 0;
+    this.seq.nextTime = this.ctx.currentTime + 0.06;
+    this.seq.timer = setInterval(() => this._seqTick(), 40);
+  },
+  stopBGM() {
+    if (this.seq.timer) clearInterval(this.seq.timer);
+    this.seq.timer = null; this.seq.playing = false;
+  },
+  _seqTick() {
+    if (!this.ctx || !this.seq.playing) return;
+    if (this.muted) {
+      // keep the schedule anchored to "now" so unmute does not dump stale notes
+      this.seq.nextTime = this.ctx.currentTime + 0.06;
+      return;
+    }
+    const track = this.seq.track;
+    const stepDur = 60 / track.bpm / 2; // 8分音符
+    while (this.seq.nextTime < this.ctx.currentTime + 0.18) {
+      const b = this.seq.beat, t = this.seq.nextTime;
+      const chordIdx = Math.floor(b / 8) % 4;
+      const root = track.roots[chordIdx];
+      // bass
+      if (b % 2 === 0) this.tone(this.midi(root - 24), stepDur * 1.8, 'triangle', 0.5, this.bgm, t);
+      // arp
+      const sc = track.scale;
+      const tones = track.arp === 'updown' ? [0, 1, 2, 3, 4, 3, 2, 1] : [0, 1, 2, 3, 4, 5, 6, 5];
+      const arpNote = root + sc[tones[b % 8] % sc.length];
+      this.tone(this.midi(arpNote), stepDur * 0.9, 'square', 0.14, this.bgm, t);
+      // hat
+      if (b % 2 === 1) this._hat(t);
+      // lead melody (boss / later stages)
+      if (track.lead !== null && b % 4 === 0) {
+        const rng = mulberry32(b * 7919 + chordIdx * 131);
+        const n = track.lead + sc[Math.floor(rng() * sc.length)] + (rng() < 0.25 ? 12 : 0);
+        this.tone(this.midi(n), stepDur * 3.5, 'sawtooth', 0.1, this.bgm, t);
+      }
+      this.seq.beat = (b + 1) % 64;
+      this.seq.nextTime += stepDur;
+    }
+  },
+  _hat(t) {
+    if (!this.ctx) return;
+    const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+    src.playbackRate.value = 2.5;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.12, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+    const f = this.ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 6000;
+    src.connect(f); f.connect(g); g.connect(this.bgm);
+    src.start(t); src.stop(t + 0.06);
+  }
+};
+
+/* ---------------- sprites (all procedurally drawn) ---------------- */
+const spriteCache = {};
+function offscreen(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+function bulletSprite(kind, color, r) {
+  const key = kind + color + r;
+  if (spriteCache[key]) return spriteCache[key];
+  const pad = 4;
+  const size = (r + pad) * 2;
+  const c = offscreen(size, size), g = c.getContext('2d');
+  g.translate(size / 2, size / 2);
+  if (kind === 'dot' || kind === 'big') {
+    g.fillStyle = color;
+    g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    g.beginPath(); g.arc(0, 0, r * 0.45, 0, TAU); g.fill();
+  } else if (kind === 'star') {
+    g.fillStyle = color;
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      const rr = i % 2 === 0 ? r * 1.4 : r * 0.6;
+      const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+      i === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
+    }
+    g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.beginPath(); g.arc(0, 0, r * 0.35, 0, TAU); g.fill();
+  } else if (kind === 'rice') {
+    g.fillStyle = color;
+    const w = r, h = r * 2.6;
+    g.beginPath();
+    g.moveTo(0, -h / 2); g.quadraticCurveTo(w, 0, 0, h / 2); g.quadraticCurveTo(-w, 0, 0, -h / 2);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.8)';
+    g.beginPath();
+    g.moveTo(0, -h / 2 + 2); g.quadraticCurveTo(w * 0.4, 0, 0, h / 2 - 2); g.quadraticCurveTo(-w * 0.4, 0, 0, -h / 2 + 2);
+    g.fill();
+  }
+  spriteCache[key] = c;
+  return c;
+}
+function drawBullet(b) {
+  const s = b.spr;
+  if (b.kind === 'rice') {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
+    ctx.drawImage(s, -s.width / 2, -s.height / 2);
+    ctx.restore();
+  } else if (b.kind === 'star') {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.t * 2);
+    ctx.drawImage(s, -s.width / 2, -s.height / 2);
+    ctx.restore();
+  } else {
+    ctx.drawImage(s, b.x - s.width / 2, b.y - s.height / 2);
+  }
+}
+
+/* ---- player shot sprites ---- */
+function shotSprite(color, r) {
+  const key = 'shot' + color + r;
+  if (spriteCache[key]) return spriteCache[key];
+  const size = r * 2 + 4;
+  const c = offscreen(size, size), g = c.getContext('2d');
+  g.translate(size / 2, size / 2);
+  g.fillStyle = color;
+  g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+  g.fillStyle = '#fff';
+  g.beginPath(); g.arc(0, 0, r * 0.55, 0, TAU); g.fill();
+  spriteCache[key] = c;
+  return c;
+}
+
+/* ---- item sprites ---- */
+function itemSprite(type) {
+  if (spriteCache['item' + type]) return spriteCache['item' + type];
+  const c = offscreen(20, 20), g = c.getContext('2d');
+  g.translate(10, 10);
+  if (type === 'P' || type === 'p') {
+    g.fillStyle = type === 'P' ? '#e04040' : '#f0a0a0';
+    g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill();
+    g.fillStyle = '#fff';
+    g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(type === 'P' ? 'P' : 'p', 0, 1);
+  } else {
+    g.fillStyle = '#4070e0';
+    g.beginPath(); g.moveTo(0, -9); g.lineTo(8, 0); g.lineTo(0, 9); g.lineTo(-8, 0); g.closePath(); g.fill();
+    g.fillStyle = '#fff';
+    g.beginPath(); g.arc(0, 0, 2.4, 0, TAU); g.fill();
+  }
+  spriteCache['item' + type] = c;
+  return c;
+}
+
+/* ---- character drawing helpers (chibi, all hand-coded paths) ---- */
+function drawStar(g, x, y, r, color) {
+  g.fillStyle = color;
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5;
+    const rr = i % 2 === 0 ? r : r * 0.45;
+    const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+    i === 0 ? g.moveTo(px, py) : g.lineTo(px, py);
+  }
+  g.closePath(); g.fill();
+}
+
+/* Marisa (player) — original vector interpretation */
+function drawMarisa(g, x, y, focus, invulnBlink) {
+  g.save();
+  g.translate(x, y);
+  if (invulnBlink) g.globalAlpha = 0.35 + 0.35 * Math.sin(G.t * 0.05);
+  // broom (held diagonally at side)
+  g.strokeStyle = '#8a6a3a'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(10, 4); g.lineTo(20, 18); g.stroke();
+  g.fillStyle = '#c8a44a';
+  g.beginPath(); g.ellipse(21, 20, 4, 7, 0.6, 0, TAU); g.fill();
+  // dress (black & white)
+  g.fillStyle = '#1a1a22';
+  g.beginPath(); g.moveTo(-7, 0); g.lineTo(7, 0); g.lineTo(11, 16); g.lineTo(-11, 16); g.closePath(); g.fill();
+  g.fillStyle = '#e8e8e8';
+  g.beginPath(); g.moveTo(-4, 2); g.lineTo(4, 2); g.lineTo(6, 15); g.lineTo(-6, 15); g.closePath(); g.fill();
+  // arms
+  g.fillStyle = '#1a1a22';
+  g.fillRect(-11, 1, 4, 7); g.fillRect(7, 1, 4, 7);
+  // head
+  g.fillStyle = '#f5d5b0';
+  g.beginPath(); g.arc(0, -7, 6.5, 0, TAU); g.fill();
+  // hair (blonde side locks)
+  g.fillStyle = '#e8c04a';
+  g.beginPath(); g.moveTo(-6, -10); g.quadraticCurveTo(-9, -2, -6, 3); g.quadraticCurveTo(-4, 0, -5, -8); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(6, -10); g.quadraticCurveTo(9, -2, 6, 3); g.quadraticCurveTo(4, 0, 5, -8); g.closePath(); g.fill();
+  // hat
+  g.fillStyle = '#101018';
+  g.beginPath(); g.ellipse(0, -11, 10, 3.5, 0, 0, TAU); g.fill();
+  g.beginPath(); g.moveTo(-6, -11); g.quadraticCurveTo(-1, -25, 3, -11); g.closePath(); g.fill();
+  drawStar(g, -1, -17, 2.6, '#ffffff');
+  // eyes
+  g.fillStyle = '#3a2a10';
+  g.fillRect(-3, -8, 1.6, 2.4); g.fillRect(1.4, -8, 1.6, 2.4);
+  // focus hitbox (exactly at collision point)
+  if (focus) {
+    g.globalAlpha = 1;
+    g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 1;
+    g.beginPath(); g.arc(0, 0, 6, 0, TAU); g.stroke();
+    drawStar(g, 0, 0, 3.2, '#ffffff');
+  }
+  g.restore();
+}
+
+/* Boss chibi drawing — parameterized original designs */
+function drawBossChibi(g, cfg, x, y, t) {
+  g.save();
+  g.translate(x, y);
+  const s = cfg.size || 1;
+  g.scale(s, s);
+  const bob = Math.sin(t * 3) * 2;
+  g.translate(0, bob);
+  // ---- back hair ----
+  if (cfg.backHair) {
+    g.fillStyle = cfg.hair;
+    g.beginPath(); g.moveTo(-14, -8);
+    g.quadraticCurveTo(-20, 14, -10, 30);
+    g.lineTo(10, 30);
+    g.quadraticCurveTo(20, 14, 14, -8);
+    g.closePath(); g.fill();
+  }
+  // ---- ears / special head parts ----
+  if (cfg.ears === 'rabbit') {
+    for (const sx of [-1, 1]) {
+      g.save(); g.translate(sx * 7, -16); g.rotate(sx * 0.35);
+      g.fillStyle = cfg.hair;
+      g.beginPath(); g.ellipse(0, -12, 4, 14, 0, 0, TAU); g.fill();
+      g.fillStyle = '#e8a0b0';
+      g.beginPath(); g.ellipse(0, -11, 1.8, 10, 0, 0, TAU); g.fill();
+      g.restore();
+    }
+  }
+  if (cfg.twintails) {
+    for (const sx of [-1, 1]) {
+      g.fillStyle = cfg.hair;
+      g.beginPath(); g.moveTo(sx * 13, -8);
+      g.quadraticCurveTo(sx * 26, 2, sx * 20, 22);
+      g.quadraticCurveTo(sx * 16, 10, sx * 11, -4);
+      g.closePath(); g.fill();
+    }
+  }
+  // ---- body ----
+  g.fillStyle = cfg.dress;
+  g.beginPath(); g.moveTo(-12, 4); g.lineTo(12, 4); g.lineTo(16, 30); g.lineTo(-16, 30); g.closePath(); g.fill();
+  if (cfg.apron) {
+    g.fillStyle = '#e8e8ee';
+    g.beginPath(); g.moveTo(-7, 6); g.lineTo(7, 6); g.lineTo(10, 28); g.lineTo(-10, 28); g.closePath(); g.fill();
+  }
+  if (cfg.sash) {
+    g.fillStyle = cfg.sash;
+    g.fillRect(-13, 12, 26, 3);
+  }
+  // arms
+  g.fillStyle = cfg.dress;
+  g.fillRect(-17, 5, 5, 12); g.fillRect(12, 5, 5, 12);
+  // ---- head ----
+  g.fillStyle = '#f5d5b0';
+  g.beginPath(); g.arc(0, -10, 11, 0, TAU); g.fill();
+  // front hair
+  g.fillStyle = cfg.hair;
+  g.beginPath(); g.arc(0, -11, 11.5, Math.PI * 0.95, Math.PI * 2.05);
+  g.quadraticCurveTo(6, -8, 4, -5); g.quadraticCurveTo(0, -12, -6, -6);
+  g.closePath(); g.fill();
+  // eyes
+  g.fillStyle = cfg.eyes || '#b03030';
+  g.fillRect(-6, -11, 3, 4); g.fillRect(3, -11, 3, 4);
+  // hat / crown
+  if (cfg.crown) {
+    g.fillStyle = '#d8b040';
+    g.beginPath(); g.moveTo(-7, -21); g.lineTo(-5, -25); g.lineTo(-2, -22); g.lineTo(0, -26); g.lineTo(2, -22); g.lineTo(5, -25); g.lineTo(7, -21); g.closePath(); g.fill();
+  }
+  if (cfg.hat === 'witch') {
+    g.fillStyle = '#101018';
+    g.beginPath(); g.ellipse(0, -20, 15, 4, 0, 0, TAU); g.fill();
+    g.beginPath(); g.moveTo(-9, -20); g.quadraticCurveTo(-2, -40, 5, -20); g.closePath(); g.fill();
+    drawStar(g, -1, -28, 4, '#fff');
+  }
+  g.restore();
+  // orbiting orbs (Hecatia)
+  if (cfg.orbs) {
+    for (let i = 0; i < cfg.orbs.length; i++) {
+      const a = t * 1.5 + i * TAU / 3;
+      const ox = x + Math.cos(a) * 34 * (cfg.size || 1);
+      const oy = y + Math.sin(a) * 10 * (cfg.size || 1) - 6;
+      g.fillStyle = cfg.orbs[i];
+      g.beginPath(); g.arc(ox, oy, 5, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.7)';
+      g.beginPath(); g.arc(ox - 1.5, oy - 1.5, 2, 0, TAU); g.fill();
+    }
+  }
+}
+
+const BOSS_ART = {
+  reisen: { hair: '#b9a0d8', eyes: '#c03040', dress: '#2a2a38', apron: false, backHair: true, ears: 'rabbit' },
+  parsee: { hair: '#4ab060', eyes: '#3080d0', dress: '#284860', apron: false, twintails: true, crown: true },
+  kaguya: { hair: '#181820', eyes: '#a03050', dress: '#d890a8', apron: false, backHair: true, sash: '#e8e8f0' },
+  hecatia: { hair: '#d85030', eyes: '#f0c040', dress: '#181820', apron: false, orbs: ['#e04030', '#4070e0', '#e0c040'] },
+  sakuya: { hair: '#e8e8f0', eyes: '#4060b0', dress: '#2a2a48', apron: true, backHair: true },
+  flan: { hair: '#e8c04a', eyes: '#d03030', dress: '#a82838', apron: false, backHair: true, crown: true },
+};
+
+/* ---------------- game state ---------------- */
+const G = {
+  state: 'title', t: 0, stage: 1, diff: 1, // 0 easy 1 normal 2 hard
+  score: 0, hiscore: 0, lives: 3, bombs: 2, power: 0, graze: 0,
+  style: 0, // 0 wide 1 focus
+  stageT: 0, script: null, scriptIdx: 0,
+  boss: null, dialogue: null, dialogueIdx: 0,
+  banner: null, bannerT: 0,
+  clearT: 0, shake: 0, continues: 0,
+  menuIdx: 0, settingsIdx: 0, paused: false, invin: false,
+  extendNext: 0, stageClearing: false,
+};
+const EXTENDS = [40000, 100000, 200000, 400000];
+
+// ハイスコアをブラウザに保存（これまでは HI が更新されず、保存もされなかった）
+const HIS = [0, 0, 0, 0];   // 難易度別 EASY / NORMAL / HARD
+try {
+  const sv = JSON.parse(localStorage.getItem('lunateHellHi2') || 'null');
+  if (Array.isArray(sv)) sv.forEach((v, i) => { if (i < 4) HIS[i] = +v || 0; });
+  else HIS[1] = +localStorage.getItem('lunateHellHi') || 0;   // 旧形式はNORMALとして引き継ぐ
+} catch (_) {}
+G.hiDiff = 1; G.hiscore = HIS[1];
+function saveHiscore() {
+  if (G.hiscore <= HIS[G.hiDiff]) return;
+  HIS[G.hiDiff] = G.hiscore;
+  try { localStorage.setItem('lunateHellHi2', JSON.stringify(HIS)); } catch (_) {}
+}
+addEventListener('pagehide', saveHiscore);
+
+const P = {
+  x: W / 2, y: H - 90, hitR: 3, r: 4,
+  invuln: 0, dead: false, fireCd: 0, focus: false,
+  bombing: false, bombT: 0, bombR: 0, grace: 0,
+};
+
+const DIFFS = [
+  { name: 'EASY', col: '#7de08a', spd: 0.85, dens: 0.8, hp: 0.85 },
+  { name: 'NORMAL', col: '#7fb4ff', spd: 1.22, dens: 1.45, hp: 1.15 },
+  { name: 'HARD', col: '#ffa050', spd: 1.45, dens: 2.0, hp: 1.5 },
+  { name: 'LUNATIC', col: '#d58cff', spd: 1.65, dens: 2.4, hp: 1.9 },
+];
+
+let bullets = [];      // enemy bullets
+let shots = [];        // player shots
+let enemies = [];
+let items = [];
+let parts = [];        // particles
+const MAXBULLETS = 900;
+
+function eb(x, y, angle, speed, kind, color, r, extra) {
+  if (bullets.length >= MAXBULLETS) return null;
+  const b = {
+    x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+    t: 0, kind, r, spr: bulletSprite(kind, color, r),
+  };
+  if (extra) Object.assign(b, extra);
+  bullets.push(b);
+  return b;
+}
+function ring(x, y, n, speed, kind, color, r, a0, extra) {
+  for (let i = 0; i < n; i++) {
+    eb(x, y, a0 + i * TAU / n, speed, kind, color, r, extra);
+  }
+}
+function fan(x, y, n, spread, speed, kind, color, r, a0, extra) {
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (i - (n - 1) / 2) * spread;
+    eb(x, y, a, speed, kind, color, r, extra);
+  }
+}
+
+function particle(x, y, color, n, spd, life) {
+  for (let i = 0; i < n && parts.length < 400; i++) {
+    const a = rand(0, TAU), v = rand(spd * 0.3, spd);
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: rand(life * 0.5, life), color });
+  }
+}
+function clearBulletsToSparks() {
+  for (const b of bullets) {
+    parts.push({ x: b.x, y: b.y, vx: rand(-40, 40), vy: rand(-80, -20), t: 0, life: 0.4, color: '#ffd040' });
+    G.score += 10;
+  }
+  bullets = [];
+}
+
+/* ---------------- stage scripts ---------------- */
+const STAGE_COLORS = [
+  ['#8fd0e8', '#c8a8e8', '#e8c04a'],
+  ['#f08060', '#e8c05a', '#d85040'],
+  ['#c0c8e8', '#a0b0d8', '#d8d8f0'],
+  ['#e0a0a0', '#c06060', '#e06050'],
+];
+
+function spawnEnemy(type, x, y, opts) {
+  const e = Object.assign({
+    type, x, y, t: 0, hp: 10, r: 12, fireT: rand(0.4, 1.2), dead: false, flash: 0,
+    baseX: x, baseY: y, vx: 0, vy: 0, score: 100, drop: 'p',
+  }, opts);
+  e.hp *= DIFFS[G.diff].hp;   // 難易度で敵の耐久が変わる
+  enemies.push(e);
+}
+
+function makeScript(stage) {
+  const ev = [];
+  const wave = (t, fn) => ev.push({ t, fn });
+  const colors = STAGE_COLORS[stage - 1];
+  const nBig = stage >= 3 ? 2 : 1;
+  const interval = 3.1 - stage * 0.15;
+  let t = 1, wi = 0;
+  while (t < 34) {
+    const kind = wi % 4;
+    if (kind === 0) {
+      const n = Math.min(12, 5 + Math.floor(stage / 2) + (wi >= 8 ? 2 : 0) + G.diff * 2);
+      wave(t, () => {
+        for (let i = 0; i < n; i++)
+          spawnEnemy('f1', 50 + i * (W - 100) / (n - 1), -30 - (i % 3) * 24, { hp: 8 + stage * 2, color: colors[0] });
+      });
+    } else if (kind === 1) {
+      const n = Math.min(8, 4 + Math.floor(stage / 2) + [0, 2, 4, 6][G.diff]);
+      wave(t, () => {
+        for (let i = 0; i < n; i++)
+          spawnEnemy('f2', i % 2 ? W + 30 : -30, 60 + i * 45, { hp: 10 + stage * 2, dir: i % 2 ? -1 : 1, color: colors[1] });
+      });
+    } else if (kind === 2) {
+      const n = 6 + stage + G.diff;
+      wave(t, () => {
+        for (let i = 0; i < n; i++)
+          spawnEnemy('f1', 40 + (i % 4) * 130, -30 - Math.floor(i / 4) * 24, { hp: 8 + stage * 2, color: colors[0] });
+      });
+    } else {
+      wave(t, () => {
+        for (let i = 0; i < nBig; i++)
+          spawnEnemy('f3', 120 + i * (W - 240), -40 - i * 40, { hp: 46 + stage * 12, color: colors[2], score: 400 + stage * 100, drop: i === 0 ? 'P' : 'point' });
+      });
+    }
+    t += interval;
+    wi++;
+  }
+  return ev;
+}
+
+function updateEnemy(e, dt) {
+  e.t += dt;
+  const dens = DIFFS[G.diff].dens;
+  switch (e.type) {
+    case 'f1':
+      e.y += 55 * dt;
+      e.x = e.baseX + Math.sin(e.t * 2.2) * 26;
+      if (e.t > 0.8 && e.y < H * 0.6 && e.fireT <= 0) {
+        e.fireT = 1.8 / dens;
+        const n = [3, 5, 7, 9][G.diff];
+        fan(e.x, e.y, n, 0.3, 120 * DIFFS[G.diff].spd, 'dot', e.color, 5, aimAngle(e.x, e.y));
+      }
+      break;
+    case 'f2':
+      e.x += 70 * e.dir * dt;
+      e.y = e.baseY + Math.sin(e.t * 1.6) * 14;
+      if (e.fireT <= 0 && e.t > 0.5 && e.x > 20 && e.x < W - 20) {
+        e.fireT = 2.0 / dens;
+        ring(e.x, e.y, 9 + [0, 3, 6, 9][G.diff], 90 * DIFFS[G.diff].spd, 'dot', e.color, 5, rand(0, TAU));
+      }
+      break;
+    case 'f3':
+      if (e.t > 11) {
+        // retreat upward after holding position
+        e.y -= 130 * dt;
+        if (e.y < -50) e.dead = true;
+      } else if (e.y < 110) e.y += 60 * dt;
+      if (e.fireT <= 0 && e.t > 1.2) {
+        e.fireT = 1.3 / dens;
+        fan(e.x, e.y, 10, 0.24, 130 * DIFFS[G.diff].spd, 'dot', e.color, 6, aimAngle(e.x, e.y));
+        if (G.diff >= 1) ring(e.x, e.y, 14 + G.diff * 4, 70 * DIFFS[G.diff].spd, 'dot', '#ffffff', 5, rand(0, TAU));
+      }
+      break;
+  }
+  e.fireT -= dt;
+  if (e.flash > 0) e.flash -= dt;
+  if (e.y > H + 50 || e.x < -60 || e.x > W + 60) e.dead = true;
+}
+
+function killEnemy(e) {
+  e.dead = true;
+  G.score += e.score;
+  AudioSys.sfx('kill');
+  particle(e.x, e.y, e.color, 10, 120, 0.5);
+  if (e.drop) spawnItem(e.x, e.y, e.drop);
+  if (Math.random() < 0.3) spawnItem(e.x + rand(-14, 14), e.y, 'point');
+}
+
+function spawnItem(x, y, type) {
+  items.push({ x, y, vx: rand(-20, 20), vy: -40, t: 0, type, spr: itemSprite(type) });
+}
+
+/* ---------------- bosses ---------------- */
+const BOSS_DATA = [
+  {
+    art: 'reisen', name: '鈴仙・優曇華院・イナバ', title: '月の兎の幻術使い',
+    hpBase: 1.0,
+    phases: [
+      { spell: '幻符「マインド・ミラージュ」', hp: 340, time: 34 },
+      { spell: '兎符「ルナ・フラジャイル」', hp: 400, time: 34 },
+    ],
+  },
+  {
+    art: 'parsee', name: '水橋パルスィ', title: '地獄の水妖',
+    hpBase: 1.15,
+    phases: [
+      { spell: '嫉妬符「グリーン・アイズ」', hp: 380, time: 36 },
+      { spell: '怨流「ヘル・ストリーム」', hp: 440, time: 36 },
+    ],
+  },
+  {
+    art: 'kaguya', name: '蓬莱山輝夜', title: '永遠と須臾の罪人',
+    hpBase: 1.3,
+    phases: [
+      { spell: '永劫「エターナル・ブランチ」', hp: 420, time: 38 },
+      { spell: '須臾「フラッシュ・アワー」', hp: 480, time: 38 },
+    ],
+  },
+  {
+    art: 'hecatia', name: 'ヘカーティア・ラピスラズリ', title: '地獄の女神',
+    hpBase: 1.4,
+    phases: [
+      { spell: '地獄相「ヘルファイア・ワルツ」', hp: 440, time: 40 },
+      { spell: '月相「ルナ・ミラージュ」', hp: 460, time: 40 },
+      { spell: '三相「トライニティ」', hp: 560, time: 45 },
+    ],
+  },
+];
+
+const DIALOGUES = [
+  [
+    { who: 'boss', text: '月の兎が地獄に潜るなんて、変な組み合わせだって顔に書いてあるわよ。' },
+    { who: 'marisa', text: '竹林の先から月の光が歪んでるぜ。あんたの仕業かい？' },
+    { who: 'boss', text: '私はただの使い走り。本命はもっと深いところ……地獄の底さ。' },
+  ],
+  [
+    { who: 'boss', text: '地獄の川を渡る者は、誰でも嫉妬に染まるの……うらやましい、うらやましい。' },
+    { who: 'marisa', text: '悪いがあたいは欲深い星で育ったんでね。羨ましがる暇はないぜ。' },
+    { who: 'boss', text: 'その輝き……この川に映る私の顔が、余計にみすぼらしく見えるわ！' },
+  ],
+  [
+    { who: 'cameo', name: '十六夜咲夜', art: 'sakuya', text: '紅魔館の咲夜ですわ。お嬢様が月の都にご興味をお持ちで、私も様子を見に参りました。' },
+    { who: 'marisa', text: '月の都は広いぜ。あたいの異変解決の邪魔をする気かい？' },
+    { who: 'cameo', name: '十六夜咲夜', art: 'sakuya', text: 'いえ、お任せしますわ。ただし時を操るこの目にも留まる活躍、期待しております。' },
+    { who: 'boss', text: '永遠の夜を知り尽くした私に、一瞬の輝きで挑むの？' },
+    { who: 'marisa', text: '永遠なんて長すぎて退屈だろ。一瞬を全力で楽しむのがあたい流さ。' },
+    { who: 'boss', text: 'ふふ、生意気な星屑ね。ならば永遠と須臾、その身で味わわせてあげる。' },
+  ],
+  [
+    { who: 'cameo', name: 'フランドール・スカーレット', art: 'flan', text: '地獄の果てだって？　あたしが壊せるものと同じくらい、素敵な響き！' },
+    { who: 'marisa', text: 'お前、紅魔館からこんなところまで来たのか。帰り道くらいは気をつけろよ。' },
+    { who: 'cameo', name: 'フランドール・スカーレット', art: 'flan', text: 'えへへ、お姉様には内緒よ。地獄の女神に会ったら、よろしくって伝えてね。' },
+    { who: 'boss', text: '月と地獄、たった一人でここまで来るとは芸が細かいね。' },
+    { who: 'marisa', text: 'キノコと星屑の魔法使いを舐めないでくれ。地獄の果てまで付き合うぜ。' },
+    { who: 'boss', text: 'いいだろう。三つの地獄のすべてを、その身で味わい！' },
+  ],
+];
+
+function startBossDialogue() {
+  G.state = 'dialogue';
+  G.dialogueStart = G.t;
+  G.dialogueIdx = 0;
+  AudioSys.stopBGM();
+}
+
+function startBoss() {
+  G.bgm = { text: '♪ ' + BOSS_DATA[G.stage - 1].name + ' のテーマ', until: G.t + 5000 };
+  const bd = BOSS_DATA[G.stage - 1];
+  const d = DIFFS[G.diff];
+  G.boss = {
+    x: W / 2, y: 110, t: 0, phase: 0,
+    phases: bd.phases, art: BOSS_ART[bd.art], name: bd.name, title: bd.title,
+    hp: 0, maxHp: 0, timer: 0, fireT: 0, fireT2: 0, arm: 0,
+    moveT: 0, tx: W / 2, ty: 110, dead: false, entering: true,
+  };
+  setBossPhase(0);
+  G.state = 'play';
+  AudioSys.playBGM('boss');
+}
+
+function setBossPhase(i) {
+  const b = G.boss, bd = BOSS_DATA[G.stage - 1];
+  const d = DIFFS[G.diff];
+  b.phase = i;
+  const ph = b.phases[i];
+  // Boss HP doubled again from the previous tuning so phases last longer.
+  b.hp = ph.hp * bd.hpBase * 3.3 * d.hp;
+  b.maxHp = b.hp;
+  b.timer = ph.time;
+  b.t = 0; b.fireT = 1.2; b.fireT2 = 0; b.arm = rand(0, TAU); b.snipeT = 2.5; G.spellMiss = false;
+  clearBulletsToSparks();
+  AudioSys.sfx('spell');
+  G.banner = { text: ph.spell, t: 3 };
+}
+
+function updateBoss(dt) {
+  const b = G.boss;
+  if (!b) return;
+  b.t += dt;
+  const d = DIFFS[G.diff];
+  if (b.entering) {
+    b.y = lerp(b.y, 110, 0.06);
+    if (b.t > 2.2) b.entering = false;
+    return;
+  }
+  b.timer -= dt;
+  b.fireT -= dt; b.fireT2 -= dt;
+
+  // movement
+  b.moveT -= dt;
+  if (b.moveT <= 0) {
+    b.moveT = rand(1.2, 2.4);
+    b.tx = rand(100, W - 100);
+    b.ty = rand(70, 170);
+  }
+  b.x = lerp(b.x, b.tx, 0.03);
+  b.y = lerp(b.y, b.ty, 0.03);
+
+  const spd = d.spd, dens = d.dens;
+  const stage = G.stage, ph = b.phase;
+  if (G.diff >= 1) {   // ノーマル以上：どのスペルでも、定期的に自機狙いの弾が重なる
+    b.snipeT -= dt;
+    if (b.snipeT <= 0) {
+      b.snipeT = [0, 2.2, 1.3, 0.85][G.diff];
+      fan(b.x, b.y, [0, 3, 5, 7][G.diff], 0.16, 160 * spd, 'rice', '#ffd060', 5, aimAngle(b.x, b.y));
+    }
+  }
+
+  if (stage === 1) {
+    if (ph === 0) {
+      if (b.fireT <= 0) {
+        b.fireT = 1.1 / dens;
+        b.alt = !b.alt;
+        ring(b.x, b.y, 22, 100 * spd, 'dot', b.alt ? '#e05050' : '#5080e0', 5, b.alt ? 0 : TAU / 44);
+      }
+      if (b.fireT2 <= 0) {
+        b.fireT2 = 1.8 / dens;
+        fan(b.x, b.y, 5, 0.42, 130 * spd, 'rice', '#c060d0', 6, aimAngle(b.x, b.y), { kind2: 'curve', turn: 0.5 });
+      }
+    } else {
+      if (b.fireT <= 0) {
+        b.fireT = 0.09 / dens;
+        b.arm += 0.23;
+        eb(b.x, b.y, b.arm, 85 * spd, 'dot', '#e05050', 5);
+        eb(b.x, b.y, b.arm + Math.PI, 85 * spd, 'dot', '#5080e0', 5);
+      }
+      if (b.fireT2 <= 0) {
+        b.fireT2 = 2.2 / dens;
+        ring(b.x, b.y, 26, 60 * spd, 'dot', '#d0d0f0', 6, rand(0, TAU));
+      }
+    }
+  } else if (stage === 2) {
+    if (ph === 0) {
+      if (b.fireT <= 0) {
+        b.fireT = 1.5 / dens;
+        fan(b.x, b.y, 11, 0.16, 150 * spd, 'dot', '#50c860', 5, aimAngle(b.x, b.y));
+      }
+      if (b.fireT2 <= 0) {
+        b.fireT2 = 0.8 / dens;
+        ring(b.x, b.y, 8, 80 * spd, 'dot', '#3080d0', 4, aimAngle(b.x, b.y));
+      }
+    } else {
+      if (b.fireT <= 0) {
+        b.fireT = 0.35 / dens;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const yy = rand(20, 90);
+        for (let i = 0; i < 4; i++) {
+          eb(side < 0 ? -20 : W + 20, yy + i * 40, side < 0 ? 0.5 : Math.PI - 0.5, rand(70, 110) * spd, 'dot', '#40b0d0', 5);
+        }
+      }
+      if (b.fireT2 <= 0) {
+        b.fireT2 = 1.1 / dens;
+        fan(b.x, b.y, 8, 0.24, 170 * spd, 'rice', '#50c860', 6, aimAngle(b.x, b.y));
+      }
+    }
+  } else if (stage === 3) {
+    if (ph === 0) {
+      if (b.fireT <= 0) {
+        b.fireT = 1.1 / dens;
+        for (let i = 0; i < 7; i++) {
+          const a = -Math.PI / 2 + (i - 3) * 0.25;
+          eb(b.x, b.y, a, 70 * spd, 'big', '#e080c0', 8, { kind2: 'split', splitAt: 1.5, splitN: 4 });
+        }
+      }
+    } else {
+      if (b.fireT <= 0) {
+        b.fireT = 1.6 / dens;
+        ring(b.x, b.y, 32, 150 * spd, 'dot', '#d0b0e0', 5, rand(0, TAU), { kind2: 'timed', t1: 0.7, t2: 1.5 });
+      }
+      if (b.fireT2 <= 0) {
+        b.fireT2 = 1.0 / dens;
+        fan(b.x, b.y, 5, 0.34, 60 * spd, 'star', '#f0d060', 7, aimAngle(b.x, b.y));
+      }
+    }
+  } else {
+    if (ph === 0) {
+      if (b.fireT <= 0) {
+        b.fireT = 0.08 / dens;
+        b.arm += 0.31;
+        eb(b.x, b.y, b.arm, 95 * spd, 'dot', '#e04030', 5);
+        eb(b.x, b.y, b.arm + Math.PI * 2 / 3, 95 * spd, 'dot', '#f08030', 5);
+        eb(b.x, b.y, b.arm + Math.PI * 4 / 3, 95 * spd, 'dot', '#e04030', 5);
+      }
+      if (b.fireT2 <= 0) {
+        b.fireT2 = 2.0 / dens;
+        ring(b.x, b.y, 18, 70 * spd, 'big', '#f06040', 8, rand(0, TAU));
+      }
+    } else if (ph === 1) {
+      if (b.fireT <= 0) {
+        b.fireT = 1.4 / dens;
+        ring(b.x, b.y, 30, 80 * spd, 'dot', '#5080e0', 5, 0);
+        fan(b.x, b.y, 13, 0.12, 140 * spd, 'dot', '#80a0f0', 4, aimAngle(b.x, b.y));
+      }
+      if (b.fireT2 <= 0) {
+        b.fireT2 = 0.85 / dens;
+        ring(b.x, b.y, 30, 80 * spd, 'dot', '#5080e0', 5, TAU / 60);
+      }
+    } else {
+      if (b.fireT <= 0) {
+        b.fireT = 0.07 / dens;
+        b.arm += 0.42;
+        for (let k = 0; k < 3; k++) {
+          eb(b.x, b.y, b.arm + k * TAU / 3, 105 * spd, 'dot', ['#e04030', '#4070e0', '#e0c040'][k], 5);
+        }
+      }
+      if (b.fireT2 <= 0) {
+        b.fireT2 = 1.6 / dens;
+        fan(b.x, b.y, 11, 0.2, 160 * spd, 'rice', '#f0d060', 6, aimAngle(b.x, b.y));
+        ring(b.x, b.y, 24, 65 * spd, 'big', '#e04030', 8, rand(0, TAU), { kind2: 'timed', t1: 0.6, t2: 1.3 });
+      }
+    }
+  }
+
+  if (b.hp <= 0 || b.timer <= 0) {
+    nextBossPhase(b.hp <= 0);
+  }
+}
+
+function nextBossPhase(captured = true) {
+  const b = G.boss;
+  ST().spellTot++;
+  if (captured && !G.spellMiss) {
+    ST().spellCap++;   // 被弾もボムもせずに撃破（取得）したスペルにボーナス
+    const bonus = Math.round((3000 + Math.max(0, Math.floor(b.timer)) * 100) * (1 + G.stage * 0.25) / 10) * 10;
+    G.score += bonus; checkExtend();
+    G.pop = { a: 'Spell Card Bonus!!', b: '+' + bonus, until: G.t + 2600, ok: true };
+  } else G.pop = { a: 'Bonus Failed...', b: '', until: G.t + 2000, ok: false };
+  if (b.phase < b.phases.length - 1) setBossPhase(b.phase + 1);
+  else defeatBoss();
+}
+
+function defeatBoss() {
+  const b = G.boss;
+  G.score += 10000 + b.phases.length * 5000;
+  G.score += Math.max(0, G.lives) * 1000 + G.bombs * 500; // clear bonus
+  AudioSys.sfx('bigkill');
+  particle(b.x, b.y, '#ffffff', 40, 220, 1);
+  particle(b.x, b.y, '#ffd040', 40, 160, 1.2);
+  G.shake = 0.6;
+  for (let i = 0; i < 8; i++) spawnItem(b.x + rand(-40, 40), b.y + rand(-20, 20), 'point');
+  G.stageClearing = true;
+  G.boss = null;
+  bullets = [];
+  AudioSys.stopBGM();
+  if (!G.practice && G.stage < 4) {   // 画面を止めずに続ける：余韻のあと、背景が移り変わりながら次のステージへ
+    G.transit = { t: 0, from: G.stage, tFrom: G.stageT, started: false };
+    G.banner = { text: 'STAGE ' + G.stage + ' CLEAR', t: 2.2 };
+  } else { G.state = 'clear'; G.clearT = 0; }
+}
+function updateTransit(dt) {
+  const T = G.transit;
+  if (!T) return;
+  T.t += dt;
+  if (!T.started) {
+    for (const it of items) it.attract = true;      // 残ったアイテムを魔理沙へ吸い寄せる
+    if (T.t >= 2.2) {
+      T.started = true;
+      beginStage(G.stage + 1, true);                // 自機・アイテムはそのまま、敵の出現は少し遅らせる
+      G.bgFade = { from: T.from, tFrom: T.tFrom, mix: 0 };
+    }
+    return;
+  }
+  T.tFrom += dt;
+  G.bgFade.tFrom = T.tFrom;
+  G.bgFade.mix = clamp((T.t - 2.2) / 4, 0, 1);      // 4秒かけて背景を切り替え
+  if (G.bgFade.mix >= 1) { G.bgFade = null; G.transit = null; }
+}
+
+/* ---------------- player ---------------- */
+function updatePlayer(dt) {
+  const ps = PAD.state;
+  P.focus = isActionDown('focus') || (bindings.focus === 'ShiftLeft' && keys['ShiftRight']) || (ps && ps.focus);
+  const speed = P.focus ? 120 : 260;
+  let dx = 0, dy = 0;
+  if (isActionDown('left') || keys['KeyA']) dx -= 1;
+  if (isActionDown('right') || keys['KeyD']) dx += 1;
+  if (isActionDown('up') || keys['KeyW']) dy -= 1;
+  if (isActionDown('down') || keys['KeyS']) dy += 1;
+  if (ps) {
+    dx += ps.ax + (ps.dpRight ? 1 : 0) - (ps.dpLeft ? 1 : 0);
+    dy += ps.ay + (ps.dpDown ? 1 : 0) - (ps.dpUp ? 1 : 0);
+  }
+  { const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } }   // 斜めも一定速度。アナログは倒した量に比例
+  P.x = clamp(P.x + dx * speed * dt, 12, W - 12);
+  P.y = clamp(P.y + dy * speed * dt, 30, H - 20);
+  if (INPUT.mode === 'touch') {
+    P.x = clamp(P.x + TOUCH.dx, 12, W - 12); P.y = clamp(P.y + TOUCH.dy, 30, H - 20);
+    TOUCH.dx = TOUCH.dy = 0;
+  }
+  if (P.invuln > 0) P.invuln -= dt;
+
+  // bomb
+  // 決定ボタン等を押したまま戦闘に入っても、いったん離すまでショット/ボムを受け付けない
+  if (G.guard) {
+    const held = isActionDown('shot') || isActionDown('bomb') || keys['Space'] || (ps && (ps.shot || ps.bomb));
+    if (INPUT.mode === 'touch' || !held) G.guard = false;
+  }
+  if ((wasActionPressed('bomb') || (ps && ps.bomb && !PAD.prevBomb)) && G.bombs > 0 && !P.bombing && !P.dead && !G.guard) {
+    P.bombing = true; P.bombT = 0; P.bombR = 0; P.grace = 0;
+    G.bombs--;
+    AudioSys.sfx('bomb'); rumble(600, 0.5, 0.9); G.spellMiss = true; ST().bomb++;
+    P.invuln = Math.max(P.invuln, 3.2);
+    G.banner = { text: '魔砲「マスタースパーク」', t: 2 };
+  }
+  if (ps) PAD.prevBomb = ps.bomb;
+  if (P.bombing) {
+    P.bombT += dt;
+    P.bombR = P.bombT * 420;
+    // 当たり判定も描画と同じ放物線 y=ax²+c の内側で判定する。
+    bullets = bullets.filter(b => {
+      if (b.y > 0 && inMasterSpark(P.x, P.y, b.x, b.y)) {
+        parts.push({ x: b.x, y: b.y, vx: rand(-20, 20), vy: -60, t: 0, life: 0.4, color: '#fff4b0' });
+        G.score += 10;
+        return false;
+      }
+      return true;
+    });
+    if (G.boss && !G.boss.entering && inMasterSpark(P.x, P.y, G.boss.x, G.boss.y, 35)) {
+      G.boss.hp -= 300 * dt;
+    }
+    for (const e of enemies) {
+      if (!e.dead && inMasterSpark(P.x, P.y, e.x, e.y)) e.hp -= 240 * dt;
+    }
+    for (const it of items) {
+      const a = Math.atan2(P.y - it.y, P.x - it.x);
+      it.vx = Math.cos(a) * 320; it.vy = Math.sin(a) * 320;
+    }
+    if (P.bombT > 5.0) P.bombing = false;
+  }
+
+  // fire
+  P.fireCd -= dt;
+  const firing = isActionDown('shot') || keys['Space'] || (ps && ps.shot);
+  if (firing && P.fireCd <= 0 && !P.dead && !G.guard) {
+    const pw = Math.min(4, 1 + Math.floor(G.power / 32));
+    if (!P.focus) {
+      // wide: star spread (player shots, not enemy bullets)
+      P.fireCd = 0.09;
+      const n = 2 + pw; // 3..6
+      for (let i = 0; i < n; i++) {
+        const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.22;
+        shots.push({
+          x: P.x, y: P.y - 10,
+          vx: Math.cos(a) * 560, vy: Math.sin(a) * 560,
+          dmg: 1.45 + pw * 0.18, spr: bulletSprite('star', '#ffd840', 5), homing: false,
+        });
+      }
+    } else {
+      // focus: twin lasers
+      P.fireCd = 0.07;
+      const dmg = 2.0 + pw * 0.35;
+      for (const sx of [-6, 6]) {
+        shots.push({ x: P.x + sx, y: P.y - 8, vx: 0, vy: -900, dmg: dmg, spr: shotSprite('#c0e8ff', 4), homing: false });
+      }
+      if (pw >= 3) {
+        shots.push({ x: P.x - 14, y: P.y, vx: 0, vy: -700, dmg: 2, spr: shotSprite('#ffd840', 3), homing: true, ang: 0 });
+        shots.push({ x: P.x + 14, y: P.y, vx: 0, vy: -700, dmg: 2, spr: shotSprite('#ffd840', 3), homing: true, ang: 0 });
+      }
+    }
+    AudioSys.sfx('shot');
+  }
+
+  // hit check（決死ボム：被弾しても 0.12 秒だけボムが間に合えば回避できる）
+  if (P.grace > 0) {
+    P.grace -= dt;
+    if (P.grace <= 0) { P.grace = 0; if (!P.dead) playerDie(); }
+  }
+  if (!G.invin && P.invuln <= 0 && !P.dead && P.grace <= 0) {
+    for (const b of bullets) {
+      const d2 = dist2(b.x, b.y, P.x, P.y);
+      if (d2 < (b.r * 0.8 + P.hitR) ** 2) {
+        if (G.bombs > 0 && !P.bombing) P.grace = 0.12; else playerDie();
+        break;
+      }
+      if (!b.grazed && d2 < (b.r + 15) ** 2) {   // かすり：弾すれすれを通ると加点
+        b.grazed = true; G.graze++; G.score += 30; checkExtend();
+        particle(P.x, P.y, '#bfe8ff', 2, 70, 0.25);
+      }
+    }
+  }
+}
+
+function playerDie() {
+  P.dead = true; P.grace = 0; G.spellMiss = true; ST().miss++;
+  P.respawnT = 1.2;
+  if (!G.practice) G.lives--;   // 練習モードは残機が減らない
+  AudioSys.sfx('die'); rumble(400, 1, 0.6);
+  G.shake = 0.4;
+  particle(P.x, P.y, '#ffd840', 26, 180, 0.8);
+  clearBulletsToSparks();
+  G.power = Math.max(0, G.power - 24);
+  G.bombs = 2;
+}
+
+/* ---------------- shots & collisions ---------------- */
+function updateShots(dt) {
+  for (const s of shots) {
+    if (s.homing) {
+      let tgt = null, bd = 1e9;
+      if (G.boss && !G.boss.entering) { tgt = G.boss; }
+      else {
+        for (const e of enemies) {
+          if (e.dead) continue;
+          const d = dist2(e.x, e.y, s.x, s.y);
+          if (d < bd) { bd = d; tgt = e; }
+        }
+      }
+      if (tgt) {
+        const a = Math.atan2(tgt.y - s.y, tgt.x - s.x);
+        if (s.ang === undefined) s.ang = a;
+        else {
+          // 角度差を -PI〜PI に正規化。左側の敵を追う際に反対方向へ回り込む問題を防ぐ。
+          let da = a - s.ang;
+          while (da > Math.PI) da -= TAU;
+          while (da < -Math.PI) da += TAU;
+          s.ang += da * 0.16;
+        }
+        s.vx = Math.cos(s.ang) * 700; s.vy = Math.sin(s.ang) * 700;
+      }
+    }
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    if (s.y < -20 || s.y > H + 20 || s.x < -20 || s.x > W + 20) s.dead = true;
+  }
+  // shot vs enemies
+  for (const s of shots) {
+    if (s.dead) continue;
+    for (const e of enemies) {
+      if (e.dead) continue;
+      if (dist2(e.x, e.y, s.x, s.y) < (e.r + 6) ** 2) {
+        e.hp -= s.dmg; e.flash = 0.06; s.dead = true;
+        AudioSys.sfx('hit');
+        break;
+      }
+    }
+  }
+  // shot vs boss
+  if (G.boss && !G.boss.entering) {
+    for (const s of shots) {
+      if (s.dead) continue;
+      if (dist2(G.boss.x, G.boss.y, s.x, s.y) < 30 ** 2) {
+        G.boss.hp -= s.dmg; s.dead = true;
+        AudioSys.sfx('hit');
+      }
+    }
+  }
+  shots = shots.filter(s => !s.dead);
+}
+
+/* ---------------- bullets update ---------------- */
+function updateBullets(dt) {
+  const keep = [];
+  for (const b of bullets) {
+    b.t += dt;
+    if (b.kind2 === 'curve') {
+      const ang = Math.atan2(b.vy, b.vx) + b.turn * dt;
+      const sp = Math.hypot(b.vx, b.vy);
+      b.vx = Math.cos(ang) * sp; b.vy = Math.sin(ang) * sp;
+    } else if (b.kind2 === 'split') {
+      if (b.t >= b.splitAt) {
+        for (let i = 0; i < b.splitN; i++) {
+          const a = aimAngle(b.x, b.y) + (i - (b.splitN - 1) / 2) * 0.35;
+          eb(b.x, b.y, a, 120 * DIFFS[G.diff].spd, 'dot', '#e080c0', 5);
+        }
+        continue; // remove parent
+      }
+    } else if (b.kind2 === 'timed') {
+      if (!b.ph1 && b.t >= b.t1) { b.ph1 = true; b.vx *= 0.1; b.vy *= 0.1; }
+      if (!b.ph2 && b.t >= b.t2) {
+        b.ph2 = true;
+        const a = aimAngle(b.x, b.y), sp = 170 * DIFFS[G.diff].spd;
+        b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp;
+      }
+    }
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.x > -40 && b.x < W + 40 && b.y > -40 && b.y < H + 40) keep.push(b);
+  }
+  bullets = keep;
+}
+
+/* ---------------- items ---------------- */
+function updateItems(dt) {
+  const keep = [];
+  for (const it of items) {
+    it.t += dt;
+    if (P.y < COLLECT_Y || it.attract) {
+      it.attract = true;
+      const a = Math.atan2(P.y - it.y, P.x - it.x);
+      it.vx = Math.cos(a) * 300; it.vy = Math.sin(a) * 300;
+    } else {
+      it.vy = Math.min(it.vy + 130 * dt, 90);
+      it.vx *= 0.98;
+    }
+    it.x += it.vx * dt; it.y += it.vy * dt;
+    if (dist2(it.x, it.y, P.x, P.y) < 18 ** 2) {
+      collectItem(it.type);
+      continue;
+    }
+    if (it.y > H + 30) continue;
+    keep.push(it);
+  }
+  items = keep;
+}
+function collectItem(type) {
+  AudioSys.sfx('item');
+  if (type === 'P') { G.power = Math.min(128, G.power + 32); G.score += 500; }
+  else if (type === 'p') { G.power = Math.min(128, G.power + 8); G.score += 100; }
+  else { G.score += 1000 + Math.floor((H - P.y) * 2); }
+  checkExtend();
+}
+function checkExtend() {
+  if (G.extendNext < EXTENDS.length && G.score >= EXTENDS[G.extendNext]) {
+    G.extendNext++;
+    G.lives++;
+    AudioSys.sfx('extend');
+    G.banner = { text: 'エクステンド！', t: 2 };
+  }
+}
+
+/* ---------------- backgrounds ---------------- */
+function drawBackground(stageArg, tArg) {
+  if (stageArg === undefined && G.bgFade) {   // ステージ間：前の背景の上に、次の背景を徐々に重ねる
+    drawBackground(G.bgFade.from, G.bgFade.tFrom);
+    ctx.save(); ctx.globalAlpha = G.bgFade.mix; drawBackground(G.stage, G.stageT); ctx.restore();
+    return;
+  }
+  const t = tArg !== undefined ? tArg : G.stageT;
+  const stage = stageArg !== undefined ? stageArg : G.stage;
+  if (stage === 1) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0a0e28'); g.addColorStop(0.7, '#101430'); g.addColorStop(1, '#1a1a3a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // moon
+    ctx.fillStyle = '#f0ead0';
+    ctx.beginPath(); ctx.arc(W - 80, 80, 34, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(200,200,180,0.35)';
+    ctx.beginPath(); ctx.arc(W - 92, 72, 8, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(W - 68, 92, 5, 0, TAU); ctx.fill();
+    // stars
+    const rng = mulberry32(7);
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    for (let i = 0; i < 40; i++) {
+      const x = rng() * W, y = (rng() * H + t * 8) % H;
+      ctx.fillRect(x, y, 1.5, 1.5);
+    }
+    // bamboo layers
+    drawBamboo(0.4, 90, 24, '#0e1a10', t * 20);
+    drawBamboo(0.75, 60, 34, '#152416', t * 38);
+  } else if (stage === 2) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#160a0a'); g.addColorStop(0.6, '#2a0f0c'); g.addColorStop(1, '#501c10');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // river glow at bottom
+    const rg = ctx.createLinearGradient(0, H - 140, 0, H);
+    rg.addColorStop(0, 'rgba(255,120,40,0)'); rg.addColorStop(1, 'rgba(255,120,40,0.25)');
+    ctx.fillStyle = rg; ctx.fillRect(0, H - 140, W, 140);
+    // stone pillars
+    const rng = mulberry32(21);
+    ctx.fillStyle = 'rgba(30,16,14,0.9)';
+    for (let i = 0; i < 6; i++) {
+      const x = rng() * W, hgt = 90 + rng() * 100;
+      const y = (rng() * H + t * 30) % (H + 200) - 100;
+      ctx.fillRect(x, y, 18, hgt);
+    }
+    // embers
+    ctx.fillStyle = 'rgba(255,150,60,0.5)';
+    for (let i = 0; i < 26; i++) {
+      const rng2 = mulberry32(i * 3 + 1);
+      const x = rng2() * W;
+      const y = H - ((rng2() * H + t * 60) % H);
+      ctx.fillRect(x, y, 2, 2);
+    }
+  } else if (stage === 3) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#060818'); g.addColorStop(0.8, '#101428'); g.addColorStop(1, '#1c2038');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // earth in sky
+    ctx.fillStyle = '#2848a0';
+    ctx.beginPath(); ctx.arc(70, 95, 26, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#4068c0';
+    ctx.beginPath(); ctx.arc(64, 88, 8, 0, TAU); ctx.fill();
+    // stars
+    const rng = mulberry32(33);
+    ctx.fillStyle = 'rgba(230,235,255,0.7)';
+    for (let i = 0; i < 60; i++) {
+      const x = rng() * W, y = (rng() * H + t * 6) % H;
+      ctx.fillRect(x, y, 1.5, 1.5);
+    }
+    // pagoda silhouettes
+    const rng3 = mulberry32(5);
+    ctx.fillStyle = 'rgba(14,16,32,0.95)';
+    for (let i = 0; i < 4; i++) {
+      const x = 40 + rng3() * (W - 80);
+      const y = (rng3() * H + t * 26) % (H + 300) - 150;
+      drawPagoda(x, y, 40 + rng3() * 30);
+    }
+  } else {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0c0408'); g.addColorStop(0.6, '#200810'); g.addColorStop(1, '#4a1008');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // hellfire glow
+    const rg = ctx.createLinearGradient(0, H - 200, 0, H);
+    rg.addColorStop(0, 'rgba(255,60,20,0)'); rg.addColorStop(1, 'rgba(255,60,20,0.3)');
+    ctx.fillStyle = rg; ctx.fillRect(0, H - 200, W, 200);
+    // floating chains
+    ctx.strokeStyle = 'rgba(70,40,40,0.6)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 5; i++) {
+      const x = 30 + i * 100 + Math.sin(t * 0.5 + i) * 20;
+      const y = ((t * 45 + i * 130) % (H + 100)) - 50;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 46); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + 4, y + 54, 8, 0, TAU); ctx.stroke();
+    }
+    // flames
+    const rng = mulberry32(11);
+    for (let i = 0; i < 20; i++) {
+      const rng2 = mulberry32(i * 7 + 3);
+      const x = rng2() * W, y = H - ((rng2() * H + t * 80) % H);
+      ctx.fillStyle = rng2() < 0.5 ? 'rgba(255,90,30,0.5)' : 'rgba(255,180,40,0.4)';
+      ctx.beginPath(); ctx.arc(x, y, 2 + rng2() * 2, 0, TAU); ctx.fill();
+    }
+  }
+}
+function drawBamboo(par, gap, w, color, off) {
+  ctx.fillStyle = color;
+  const step = gap;
+  for (let x = -((off) % step); x < W + step; x += step) {
+    const sway = Math.sin(x * 0.05 + off * 0.02) * 4;
+    ctx.fillRect(x + sway, -10, w, H + 20);
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    ctx.fillRect(x + sway + w * 0.3, -10, w * 0.15, H + 20);
+    ctx.fillStyle = color;
+  }
+}
+function drawPagoda(x, y, s) {
+  ctx.fillRect(x - s * 0.35, y, s * 0.7, s * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(x - s * 0.6, y); ctx.lineTo(x + s * 0.6, y); ctx.lineTo(x + s * 0.4, y - s * 0.12); ctx.lineTo(x - s * 0.4, y - s * 0.12); ctx.closePath(); ctx.fill();
+  ctx.fillRect(x - s * 0.25, y - s * 0.3, s * 0.5, s * 0.2);
+  ctx.beginPath();
+  ctx.moveTo(x - s * 0.45, y - s * 0.3); ctx.lineTo(x + s * 0.45, y - s * 0.3); ctx.lineTo(x + s * 0.3, y - s * 0.4); ctx.lineTo(x - s * 0.3, y - s * 0.4); ctx.closePath(); ctx.fill();
+}
+
+/* ---------------- HUD ---------------- */
+function fmtScore(n) { return ('000000000' + Math.floor(n)).slice(-9); }
+
+function drawHUD() {
+  drawFlavor();
+  ctx.font = '13px "Noto Serif JP", serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  if (!G.sideHUD) {
+  // translucent panels behind HUD text for readability
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillRect(6, 4, 152, 38);
+  ctx.fillRect(W - 118, 4, 112, 38);
+  ctx.fillRect(6, H - 40, 214, 36);
+  ctx.fillRect(W - 156, H - 26, 150, 24);
+  ctx.font = '13px "Noto Serif JP", serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  // score
+  ctx.fillStyle = '#fff';
+  ctx.fillText('SCORE ' + fmtScore(G.score), 10, 8);
+  ctx.fillStyle = '#9a9ab0';
+  ctx.fillText('HI    ' + fmtScore(Math.max(G.hiscore, G.score)), 10, 26);
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(6, 44, 104, 18);
+  ctx.fillStyle = '#9fe0ff'; ctx.fillText('GRAZE ' + G.graze, 10, 47);
+  ctx.fillStyle = '#9a9ab0';
+  // lives & bombs (right)
+  ctx.textAlign = 'right';
+  for (let i = 0; i < Math.max(0, G.lives); i++) {
+    drawStar(ctx, W - 14 - i * 16, 16, 6, '#ffd840');
+  }
+  for (let i = 0; i < G.bombs; i++) {
+    drawStar(ctx, W - 14 - i * 16, 34, 5, '#80c0ff');
+  }
+  // power bar
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#9a9ab0';
+  ctx.fillText('POWER', 10, H - 34);
+  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  ctx.fillRect(60, H - 32, 120, 8);
+  ctx.fillStyle = G.power >= 128 ? '#ffd840' : '#d06060';
+  ctx.fillRect(60, H - 32, 120 * G.power / 128, 8);
+  ctx.fillStyle = '#9a9ab0';
+  ctx.fillText(P.focus ? '集中ショット' : '広角ショット', 10, H - 16);
+  ctx.textAlign = 'right';
+  ctx.fillText('Stage ' + G.stage + ' / ' + DIFFS[G.diff].name + (G.practice ? ' PRACTICE' : ''), W - 10, H - 16);
+
+  }
+
+  // boss HP & spell plate
+  if (G.boss && !G.boss.entering) {
+    const b = G.boss;
+    ctx.save(); ctx.translate(0, G.sideHUD ? -40 : 0);   // 横パネル表示中は上が空くので、ボスに重ならないよう上へ寄せる
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(W / 2 - 122, 46, 244, 44);
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.strokeRect(W / 2 - 122, 46, 244, 44);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(b.name, W / 2, 50);
+    // hp bar
+    const r = clamp(b.hp / b.maxHp, 0, 1);
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.fillRect(W / 2 - 110, 64, 220, 6);
+    ctx.fillStyle = r > 0.4 ? '#e05050' : '#f0a030';
+    ctx.fillRect(W / 2 - 110, 64, 220 * r, 6);
+    ctx.fillStyle = '#f0d060';
+    ctx.fillText(b.phases[b.phase].spell + '  残 ' + Math.max(0, Math.ceil(b.timer)), W / 2, 74);
+    ctx.restore();
+  }
+
+  // banner
+  if (G.banner && G.banner.t > 0) {
+    const a = clamp(G.banner.t, 0, 1);
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'center';
+    ctx.font = '22px "Noto Serif JP", serif';
+    ctx.fillStyle = '#fff';
+    ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 6;
+    ctx.fillText(G.banner.text, W / 2, 150);
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------------- screens ---------------- */
+const STAGE_NAMES = ['月夜の竹林', '旧地獄の河', '月の都', '地獄の魔王殿'];
+
+function drawTitle() {
+  ctx.textBaseline = 'alphabetic';
+  // sky
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0a0e28'); g.addColorStop(0.55, '#1c1030'); g.addColorStop(0.56, '#2a0f14'); g.addColorStop(1, '#501c10');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // moon
+  ctx.fillStyle = '#f0ead0';
+  ctx.beginPath(); ctx.arc(W / 2, 150, 56, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(190,190,170,0.4)';
+  ctx.beginPath(); ctx.arc(W / 2 - 18, 136, 12, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(W / 2 + 22, 162, 8, 0, TAU); ctx.fill();
+  // split hell fire at bottom
+  const t = G.t / 1000;
+  for (let i = 0; i < 30; i++) {
+    const rng = mulberry32(i * 13 + 1);
+    const x = rng() * W;
+    const y = H - ((rng() * 200 + t * 70) % 200);
+    ctx.fillStyle = rng() < 0.5 ? 'rgba(255,90,30,0.5)' : 'rgba(255,180,40,0.35)';
+    ctx.beginPath(); ctx.arc(x, y, 2 + rng() * 2.5, 0, TAU); ctx.fill();
+  }
+  // stars
+  const rng = mulberry32(3);
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  for (let i = 0; i < 50; i++) ctx.fillRect(rng() * W, rng() * 300, 1.5, 1.5);
+
+  // title
+  ctx.textAlign = 'center';
+  ctx.font = '44px "Noto Serif JP", serif';
+  ctx.fillStyle = '#f8f4e0';
+  ctx.shadowColor = 'rgba(255,160,60,0.6)'; ctx.shadowBlur = 18;
+  ctx.fillText('東方月獄録', W / 2, 320);
+  ctx.shadowBlur = 0;
+  ctx.font = '14px "Noto Serif JP", serif';
+  ctx.fillStyle = '#d0b0c0';
+  ctx.fillText('〜 Lunate-Hell Records 〜', W / 2, 360);
+  ctx.font = '11px "Noto Serif JP", serif';
+  ctx.fillStyle = '#9a9ab0';
+  ctx.fillText('東方Projectの非公式二次創作ゲーム', W / 2, 382);
+
+  // menu
+  ctx.font = '17px "Noto Serif JP", serif';
+  const items = [
+    '難易度  <  ' + DIFFS[G.diff].name + '  >',
+    'ゲームスタート',
+    '練習モード',
+    '設定（操作・音量）',
+  ];
+  for (let i = 0; i < items.length; i++) {
+    const sel = G.menuIdx === i;
+    ctx.fillStyle = sel ? '#ffd840' : '#c8c8d8';
+    ctx.fillText((sel ? '▶ ' : '   ') + items[i], W / 2, 416 + i * 26);
+  }
+  hit(60, 398, 360, 26, p => { G.menuIdx = 0; G.diff = (G.diff + (p.x < W / 2 ? 3 : 1)) % 4; AudioSys.sfx('menu'); });
+  for (let i = 1; i < 4; i++) hit(60, 398 + i * 26, 360, 26, () => { G.menuIdx = i; pressed.KeyZ = true; });
+  ctx.font = '12px "Noto Serif JP", serif'; ctx.fillStyle = DIFFS[G.diff].col;
+  ctx.fillText('HI-SCORE (' + DIFFS[G.diff].name + ')  ' + fmtScore(HIS[G.diff]), W / 2, 518);
+  if (G.notice && G.t < G.notice.until) { ctx.fillStyle = '#ff9090'; ctx.font = '12px "Noto Serif JP", serif'; ctx.fillText(G.notice.text, W / 2, 534); }
+  ctx.font = '12px "Noto Serif JP", serif';
+  ctx.fillStyle = '#9a9ab0';
+  ctx.fillText('↑↓ 選択   ←→ 変更   決定キーで選択', W / 2, 550);
+  ctx.font = '11px "Noto Serif JP", serif';
+  ctx.fillText({ keyboard: '移動:矢印  低速:Shift  ショット:Z  ボム:X  一時停止:Esc  消音:M', gamepad: 'スティック/十字キーで移動。ボタン割り当ては「操作設定」で変更', touch: 'ドラッグで移動・ショット自動。BOMB/低速ボタンで操作' }[INPUT.mode], W / 2, 568);
+  ctx.fillText('操作方式: ' + MODE_NAMES[INPUT.mode] + '（「操作設定」で変更。ゲーム開始後は変更不可）', W / 2, 584);
+  ctx.fillText('© 東方Project原作: 上海アリス幻樂団 / ZUN　本作: 二次創作', W / 2, 604);
+}
+
+/* ---------------- gamepad ---------------- */
+const PAD = {
+  prev: {},   // previous frame button states
+  connected: false, idx: -1, type: 'other', std: true, name: '',
+  lastNav: 0, // menu navigation repeat timing
+};
+
+const PAD_LABELS = {
+  xbox:   ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS', '↑', '↓', '←', '→', 'Xbox'],
+  ps:     ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Share', 'Options', 'L3', 'R3', '↑', '↓', '←', '→', 'PS', 'タッチパッド'],
+  switch: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '-', '+', 'L3', 'R3', '↑', '↓', '←', '→', 'HOME', 'キャプチャ'],
+};
+const PAD_TYPE_NAMES = { xbox: 'Xbox系', ps: 'PlayStation系', switch: 'Switch系', other: 'その他' };
+function padType(id) {
+  const t = (id || '').toLowerCase();
+  if (/054c|playstation|dualshock|dualsense/.test(t)) return 'ps';
+  if (/057e|nintendo|pro controller|joy-?con/.test(t)) return 'switch';
+  if (/045e|xbox|xinput|microsoft/.test(t)) return 'xbox';
+  return 'other';
+}
+// ボタン番号 → 機種に合わせた表記（標準配置でないパッドは「ボタンN」）
+function padLabel(i) {
+  const l = PAD.std ? PAD_LABELS[PAD.type === 'other' ? 'xbox' : PAD.type] : null;
+  return (l && l[i]) || 'ボタン' + (i + 1);
+}
+function activePad() {   // 複数台つながっていたら、直前に操作された1台を使う
+  const list = Array.from(navigator.getGamepads ? navigator.getGamepads() : []).filter(p => p && p.connected);
+  let pad = list.find(p => p.index === PAD.idx) || list[0] || null;
+  for (const p of list) {
+    if (p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(v => Math.abs(v) > 0.6)) { pad = p; break; }
+  }
+  return pad;
+}
+
+function pollGamepad(dt) {
+  const pad = activePad();
+  PAD.connected = !!pad;
+  if (pad) {
+    PAD.idx = pad.index; PAD.type = padType(pad.id); PAD.std = pad.mapping === 'standard';
+    PAD.name = pad.id.replace(/\s*\(.*$/, '').slice(0, 28);
+  }
+  if (!pad || !devOK('gamepad')) { PAD.prev = {}; return null; }
+
+  const DZ = INPUT.dz;
+  const b = pad.buttons;
+  const btn = i => !!(b[i] && (b[i].pressed || b[i].value > 0.5));
+  const lx = pad.axes[0] || 0, ly = pad.axes[1] || 0;
+  // 十字キー：標準配置はボタン12-15。標準でないパッドは axes[9] のハット値（8方向）で返すことが多い
+  let dU = btn(12), dD = btn(13), dL = btn(14), dR = btn(15);
+  if (!PAD.std && pad.axes.length > 9 && Math.abs(pad.axes[9]) <= 1.01) {
+    const k = Math.round((pad.axes[9] + 1) * 3.5);   // 0上 1右上 2右 3右下 4下 5左下 6左 7左上
+    dU = k === 0 || k === 1 || k === 7; dR = k >= 1 && k <= 3; dD = k >= 3 && k <= 5; dL = k >= 5 && k <= 7;
+  }
+  const sc = v => { const m = Math.abs(v); return m < DZ ? 0 : Math.sign(v) * Math.min(1, (m - DZ) / (1 - DZ)); };
+  return {
+    ax: sc(lx), ay: sc(ly),   // スティックは倒した量に比例して動く
+    dpUp: dU, dpDown: dD, dpLeft: dL, dpRight: dR,
+    shot: btn(PADBIND.shot), bomb: btn(PADBIND.bomb), focus: btn(PADBIND.focus), pause: btn(PADBIND.pause),
+    confirm: btn(0) || btn(PADBIND.pause),
+    menuL: dL || lx < -0.5, menuR: dR || lx > 0.5, menuU: dU || ly < -0.5, menuD: dD || ly > 0.5,
+  };
+}
+
+function padJustPressed(state) {
+  const out = {};
+  for (const k of ['menuU', 'menuD', 'menuL', 'menuR', 'confirm', 'pause']) {
+    out[k] = state[k] && !PAD.prev[k];
+    PAD.prev[k] = state[k];
+  }
+  return out;
+}
+
+function updateTitle() {
+  const t = G.t;
+  if (pressed['ArrowUp'] || pressed['KeyW']) { G.menuIdx = (G.menuIdx + 3) % 4; AudioSys.sfx('menu'); }
+  if (pressed['ArrowDown'] || pressed['KeyS']) { G.menuIdx = (G.menuIdx + 1) % 4; AudioSys.sfx('menu'); }
+  if (G.menuIdx === 0) {
+    if (pressed['ArrowLeft'] || pressed['KeyA']) { G.diff = (G.diff + 3) % 4; AudioSys.sfx('menu'); }
+    if (pressed['ArrowRight'] || pressed['KeyD']) { G.diff = (G.diff + 1) % 4; AudioSys.sfx('menu'); }
+  }
+  if (wasActionPressed('confirm') || pressed['KeyZ'] || pressed['Space']) {
+    if (G.menuIdx === 2) openPractice();
+    if (G.menuIdx === 3) { G.state = 'settings'; G.settingsIdx = 0; G.setPage = 0; rebinding = null; AudioSys.sfx('ok'); }
+    if (G.menuIdx === 1) { AudioSys.sfx('ok'); startGame(); }
+  }
+
+  // gamepad menu control (uses PAD.jp computed once per frame in update())
+  const jp = PAD.jp;
+  if (jp) {
+    if (jp.menuU) { G.menuIdx = (G.menuIdx + 3) % 4; AudioSys.sfx('menu'); }
+    if (jp.menuD) { G.menuIdx = (G.menuIdx + 1) % 4; AudioSys.sfx('menu'); }
+    if (G.menuIdx === 0) {
+      if (jp.menuL) { G.diff = (G.diff + 3) % 4; AudioSys.sfx('menu'); }
+      if (jp.menuR) { G.diff = (G.diff + 1) % 4; AudioSys.sfx('menu'); }
+    }
+    if (jp.confirm && G.menuIdx === 1) { AudioSys.sfx('ok'); startGame(); }
+    if (jp.confirm && G.menuIdx === 2) openPractice();
+    if (jp.confirm && G.menuIdx === 3) { G.state = 'settings'; G.settingsIdx = 0; G.setPage = 0; rebinding = null; AudioSys.sfx('ok'); }
+  }
+}
+
+function openPractice() {
+  G.pr = G.pr || { stage: 1, phase: -1 }; G.prIdx = 0;
+  G.state = 'practice'; AudioSys.sfx('ok');
+}
+function practiceItems() {
+  const n = BOSS_DATA[G.pr.stage - 1].phases.length, N = BOSS_DATA.length;
+  return [
+    { val: true, label: () => 'ステージ : ' + G.pr.stage + '  「' + STAGE_NAMES[G.pr.stage - 1] + '」', act: d => { G.pr.stage = (G.pr.stage - 1 + d + N) % N + 1; G.pr.phase = -1; } },
+    { val: true, label: () => (G.pr.phase < 0 ? '練習 : ステージ通し（道中から）' : '練習 : ' + BOSS_DATA[G.pr.stage - 1].phases[G.pr.phase].spell), act: d => { G.pr.phase = (G.pr.phase + 1 + d + n + 1) % (n + 1) - 1; } },
+    { label: () => '▶ 練習開始', act: () => startPractice() },
+    { label: () => '← タイトルへ戻る', act: () => { G.state = 'title'; G.menuIdx = 2; } },
+  ];
+}
+function startPractice() {
+  if (INPUT.mode === 'gamepad' && !PAD.connected) {
+    G.notice = { text: 'ゲームパッドが見つかりません。ボタンを押して接続を確認してください', until: G.t + 3000 };
+    return;
+  }
+  const { stage, phase } = G.pr;
+  TOUCH.id = null; TOUCH.dx = TOUCH.dy = 0; G.graze = 0; G.stats = null;
+  G.practice = true; G.hiDiff = G.diff; G.hiscore = HIS[G.diff];
+  G.score = 0; G.lives = 3; G.bombs = 2; G.power = Math.min(128, 32 + stage * 32);
+  G.continues = 0; G.extendNext = 0;
+  beginStage(stage);
+  if (phase >= 0) {   // ボスのスペルカードから直接練習（会話は飛ばす）
+    G.scriptIdx = G.script.length;
+    startBoss();
+    if (phase > 0) setBossPhase(phase);
+  }
+}
+function drawPractice() {
+  ctx.fillStyle = '#080b20'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f8f4e0'; ctx.font = '30px "Noto Serif JP", serif';
+  ctx.fillText('練習モード', W / 2, 80);
+  ctx.font = '13px "Noto Serif JP", serif'; ctx.fillStyle = '#9aabcf';
+  ctx.fillText('難易度: ' + DIFFS[G.diff].name + '（タイトルで変更）', W / 2, 112);
+  ctx.fillText('ミスしても残機は減りません。スコアは記録されません', W / 2, 132);
+  practiceItems().forEach((it, i) => {
+    const y = 190 + i * 46, sel = G.prIdx === i;
+    ctx.fillStyle = sel ? '#ffd840' : '#d0d0e0';
+    ctx.font = (sel ? 17 : 15) + 'px "Noto Serif JP", serif';
+    ctx.fillText((sel ? '▶ ' : '  ') + it.label(), W / 2, y);
+    hit(20, y - 26, W - 40, 40, p => { G.prIdx = i; if (it.val) it.act(p.x < W / 2 ? -1 : 1); else it.act(1); });
+  });
+  ctx.font = '12px "Noto Serif JP", serif'; ctx.fillStyle = '#9aabcf';
+  ctx.fillText('↑↓ 選択 / ←→ 変更 / 決定 / Escで戻る（タップ・クリックも可）', W / 2, 600);
+  if (G.notice && G.t < G.notice.until) { ctx.fillStyle = '#ff9090'; ctx.fillText(G.notice.text, W / 2, 580); }
+}
+function updatePractice() {
+  const items = practiceItems(), n = items.length, jp = PAD.jp || {};
+  if (pressed.Escape || pressed.Backspace) { G.state = 'title'; G.menuIdx = 2; return; }
+  if (pressed.ArrowUp || pressed.KeyW || jp.menuU) G.prIdx = (G.prIdx + n - 1) % n;
+  if (pressed.ArrowDown || pressed.KeyS || jp.menuD) G.prIdx = (G.prIdx + 1) % n;
+  const it = items[G.prIdx];
+  const dir = (pressed.ArrowRight || pressed.KeyD || jp.menuR) ? 1 : (pressed.ArrowLeft || pressed.KeyA || jp.menuL) ? -1 : 0;
+  const ok = wasActionPressed('confirm') || pressed.KeyZ || pressed.Space || padConfirm();
+  if (it) { if (dir && it.val) it.act(dir); else if (ok) it.act(1); }
+}
+
+function settingsItems() {
+  const cyc = (arr, v, d) => arr[(arr.indexOf(v) + d + arr.length) % arr.length];
+  if (!G.setPage) return [
+    ...['keyboard', 'gamepad', 'touch'].map(m => ({ label: () => (INPUT.mode === m ? '● ' : '○ ') + MODE_NAMES[m], act: () => { INPUT.mode = m; saveInput(); G.setPage = 1; G.settingsIdx = 0; } })),
+    { val: true, label: () => 'BGM音量 : ' + VOL.bgm + ' / 10', act: d => { VOL.bgm = (VOL.bgm + d + 11) % 11; AudioSys.applyVol(); saveVol(); } },
+    { val: true, label: () => 'SE音量 : ' + VOL.se + ' / 10', act: d => { VOL.se = (VOL.se + d + 11) % 11; AudioSys.applyVol(); saveVol(); AudioSys.sfx('ok'); } },
+    { label: () => 'タイトルへ戻る', act: () => { G.state = 'title'; G.menuIdx = 3; } },
+  ];
+  let it;
+  if (INPUT.mode === 'keyboard') it = Object.keys(ACTION_LABELS).map(n => ({ label: () => ACTION_LABELS[n] + ' : ' + (rebinding === n ? 'キーを押してください…' : keyName(bindings[n])), act: () => { rebinding = n; } }));
+  else if (INPUT.mode === 'gamepad') it = [
+    ...[['shot', 'ショット'], ['bomb', 'ボム'], ['focus', '低速・集中'], ['pause', '一時停止']].map(([k, l]) => ({ label: () => l + ' : ' + (padRebind === k ? 'ボタンを押してください…' : padLabel(PADBIND[k])), act: () => { padRebind = k; padWait = true; } })),
+    { val: true, label: () => 'スティックのあそび : ' + INPUT.dz.toFixed(1), act: d => { INPUT.dz = cyc([0.2, 0.3, 0.4, 0.5], INPUT.dz, d); saveInput(); } },
+    { val: true, label: () => '振動 : ' + (INPUT.rumble ? 'ON' : 'OFF'), act: () => { INPUT.rumble ^= 1; saveInput(); rumble(250, 0.8, 0.8); } },
+  ];
+  else it = [
+    { val: true, label: () => '移動の感度 : ' + INPUT.sens.toFixed(1) + '倍', act: d => { INPUT.sens = cyc([0.8, 1, 1.4, 1.8, 2.2], INPUT.sens, d); saveInput(); } },
+    { val: true, label: () => 'ショット : ' + (INPUT.auto ? 'タッチ中のみ' : '常時オート'), act: () => { INPUT.auto ^= 1; saveInput(); } },
+    { val: true, label: () => 'ボタンの位置 : ' + (INPUT.hand ? '右手' : '左手'), act: () => { INPUT.hand ^= 1; saveInput(); } },
+    { val: true, label: () => '端末の振動 : ' + (INPUT.rumble ? 'ON' : 'OFF'), act: () => { INPUT.rumble ^= 1; saveInput(); rumble(80, 1, 1); } },
+  ];
+  return [...it, { label: () => '← 操作方式の選択へ戻る', act: () => { G.setPage = 0; G.settingsIdx = 0; rebinding = null; padRebind = null; } }];
+}
+function drawSettings() {
+  ctx.fillStyle = '#080b20'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f8f4e0'; ctx.font = '30px "Noto Serif JP", serif';
+  ctx.fillText('設定', W / 2, 80);
+  ctx.font = '13px "Noto Serif JP", serif'; ctx.fillStyle = '#9aabcf';
+  ctx.fillText(G.setPage ? MODE_NAMES[INPUT.mode] + ' の設定' : '使う操作方式を選んでください', W / 2, 110);
+  ctx.fillText('ゲーム開始後は操作方式を変更できず、他の入力は使えません', W / 2, 130);
+  if (G.setPage && INPUT.mode === 'gamepad') ctx.fillText(PAD.connected ? '接続中: ' + PAD_TYPE_NAMES[PAD.type] + '（' + PAD.name + '）' : '未接続（パッドのボタンを押すと認識します）', W / 2, 150);
+  settingsItems().forEach((it, i) => {
+    const y = 175 + i * 40, sel = G.settingsIdx === i;
+    ctx.fillStyle = sel ? '#ffd840' : '#d0d0e0';
+    ctx.font = (sel ? 17 : 15) + 'px "Noto Serif JP", serif';
+    ctx.fillText((sel ? '▶ ' : '  ') + it.label(), W / 2, y);
+    hit(40, y - 24, W - 80, 36, p => { G.settingsIdx = i; if (it.val) it.act(p.x < W / 2 ? -1 : 1); else it.act(1); });
+  });
+  ctx.font = '12px "Noto Serif JP", serif'; ctx.fillStyle = '#9aabcf';
+  const hint = { keyboard: '↑↓ 選択 / 決定でキー変更 / Escで戻る（割当中はEscで取消）', gamepad: '↑↓ 選択 / ←→ 変更 / 決定でボタン割当 / Escで戻る', touch: 'タップで選択・変更（値は左右どちらをタップするかで増減）' }[INPUT.mode];
+  ctx.fillText(G.setPage ? hint : '↑↓ 選択 / 決定 / Escでタイトルへ（タップ・クリックも可）', W / 2, 600);
+}
+function updateSettings() {
+  const items = settingsItems(), n = items.length;
+  if (pressed.Escape && !rebinding) {
+    if (padRebind) padRebind = null;
+    else if (G.setPage) { G.setPage = 0; G.settingsIdx = 0; }
+    else { G.state = 'title'; G.menuIdx = 3; }
+    return;
+  }
+  if (padRebind) {   // ゲームパッドのボタン割り当て待ち（最初は押しっぱなしの決定ボタンが離れるのを待つ）
+    const i = padFirstPressed();
+    if (padWait) { if (i < 0) padWait = false; }
+    else if (i >= 0) { PADBIND[padRebind] = i; padRebind = null; saveInput(); }
+    return;
+  }
+  if (rebinding) return;
+  const jp = PAD.jp || {};
+  if (pressed.ArrowUp || pressed.KeyW || jp.menuU) G.settingsIdx = (G.settingsIdx + n - 1) % n;
+  if (pressed.ArrowDown || pressed.KeyS || jp.menuD) G.settingsIdx = (G.settingsIdx + 1) % n;
+  const it = items[G.settingsIdx];
+  const dir = (pressed.ArrowRight || pressed.KeyD || jp.menuR) ? 1 : (pressed.ArrowLeft || pressed.KeyA || jp.menuL) ? -1 : 0;
+  const ok = wasActionPressed('confirm') || pressed.KeyZ || pressed.Space || padConfirm();
+  if (it) { if (dir && it.val) it.act(dir); else if (ok) it.act(1); }
+  if (pressed.Backspace || pressed.Delete) { G.state = 'title'; G.menuIdx = 3; rebinding = null; }
+}
+function startGame() {
+  if (INPUT.mode === 'gamepad' && !PAD.connected) {   // 入力手段が無いままロックされないように
+    G.notice = { text: 'ゲームパッドが見つかりません。ボタンを押して接続を確認してください', until: G.t + 3000 };
+    return;
+  }
+  TOUCH.id = null; TOUCH.dx = TOUCH.dy = 0; G.graze = 0; G.stats = null;
+  G.practice = false;
+  G.hiDiff = G.diff; G.hiscore = HIS[G.diff];
+  G.score = 0; G.lives = 3; G.bombs = 2; G.power = 0;
+  G.stage = 1; G.continues = 0; G.extendNext = 0;
+  beginStage(1);
+}
+
+function beginStage(n, seamless) {
+  G.bgm = { text: '♪ ' + STAGE_NAMES[n - 1], until: G.t + 5000 };
+  G.stage = n;
+  G.stageT = 0;
+  G.script = makeScript(n);
+  G.scriptIdx = 0;
+  G.boss = null;
+  G.stageClearing = false;
+  if (!seamless) {
+    G.transit = null; G.bgFade = null;
+    bullets = []; shots = []; enemies = []; items = [];
+    P.x = W / 2; P.y = H - 90; P.dead = false; P.invuln = 2; P.bombing = false; P.grace = 0;
+  } else {
+    bullets = [];
+    for (const e of G.script) e.t += 3;   // 最初の敵が出るまで、背景が変わるのを見せる間を置く
+  }
+  G.state = 'play';
+  G.banner = { text: 'STAGE ' + n + '  「' + STAGE_NAMES[n - 1] + '」', t: 3 };
+  AudioSys.playBGM('stage' + n);
+}
+
+function drawDialogue() {
+  drawBackground();
+  const lines = DIALOGUES[G.stage - 1];
+  const d = lines[G.dialogueIdx];
+  const bd = BOSS_DATA[G.stage - 1];
+  // draw the most recent non-Marisa speaker (boss or cameo)
+  let artCfg = BOSS_ART[bd.art];
+  for (let i = G.dialogueIdx; i >= 0; i--) {
+    if (lines[i].who !== 'marisa') { artCfg = BOSS_ART[lines[i].art || bd.art]; break; }
+  }
+  // 立ち絵：魔理沙は左、相手は右。話している側を明るく前に出し、聞き手は暗く下げる。最初は左右からスライドイン。
+  const spk = d.who === 'marisa' ? 'marisa' : 'other';
+  const inK = 1 - Math.pow(1 - clamp((G.t - (G.dialogueStart || 0)) / 500, 0, 1), 3);
+  ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(0, 0, W, H);
+  const portrait = (who, x, y, dir, draw) => {
+    const on = spk === who, sc = 3.4 * (on ? 1.05 : 1);
+    ctx.save();
+    ctx.translate(x + dir * (1 - inK) * 180, y + (on ? 0 : 14));
+    ctx.globalAlpha = on ? 1 : 0.5;
+    ctx.scale(sc, sc);
+    draw();
+    ctx.restore();
+  };
+  portrait('other', W - 118, 380, 1, () => drawBossChibi(ctx, artCfg, 0, 0, G.t / 1000));
+  portrait('marisa', 118, 392, -1, () => drawMarisa(ctx, 0, 0, false, false));
+  // box
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillRect(16, H - 130, W - 32, 114);
+  ctx.strokeStyle = 'rgba(200,180,220,0.5)';
+  ctx.strokeRect(16, H - 130, W - 32, 114);
+  ctx.font = '13px "Noto Serif JP", serif';
+  ctx.fillStyle = d.who === 'boss' ? '#f0a0b0' : d.who === 'cameo' ? '#c060e0' : '#ffd840';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText(d.who === 'boss' ? bd.name : d.who === 'cameo' ? d.name : '霧雨魔理沙', 28, H - 122);
+  ctx.font = '14px "Noto Serif JP", serif';
+  ctx.fillStyle = '#f0f0f0';
+  ctx.fillText(d.text, 28, H - 96, W - 56);
+  ctx.font = '12px "Noto Serif JP", serif';
+  ctx.fillStyle = '#9a9ab0';
+  ctx.textAlign = 'right';
+  ctx.fillText({ keyboard: 'Z ▶', gamepad: padLabel(0) + ' ▶', touch: 'タップ ▶' }[INPUT.mode], W - 28, H - 30);
+  ctx.textBaseline = 'alphabetic';
+}
+function padConfirm() {
+  return !!(PAD.jp && PAD.jp.confirm);
+}
+function padStart() {
+  return !!(PAD.jp && PAD.jp.pause);
+}
+function updateDialogue() {
+  if (pressed['KeyZ'] || pressed['Enter'] || pressed['Space'] || padConfirm()) {
+    G.dialogueIdx++;
+    AudioSys.sfx('menu');
+    if (G.dialogueIdx >= DIALOGUES[G.stage - 1].length) {
+      startBoss();
+    }
+  }
+}
+
+function pauseItems() {
+  return [
+    { label: () => '再開', act: () => { G.state = 'play'; } },
+    { label: () => 'はじめからやり直す', act: () => { if (G.practice) startPractice(); else startGame(); } },
+    { val: true, label: () => 'BGM音量 : ' + VOL.bgm + ' / 10', act: d => { VOL.bgm = (VOL.bgm + d + 11) % 11; AudioSys.applyVol(); saveVol(); } },
+    { val: true, label: () => 'SE音量 : ' + VOL.se + ' / 10', act: d => { VOL.se = (VOL.se + d + 11) % 11; AudioSys.applyVol(); saveVol(); AudioSys.sfx('ok'); } },
+    { label: () => 'タイトルへ戻る', act: () => { G.state = 'title'; G.menuIdx = G.practice ? 2 : 1; AudioSys.stopBGM(); } },
+  ];
+}
+function updatePauseMenu() {
+  const items = pauseItems(), n = items.length, jp = PAD.jp || {};
+  if (pressed.KeyR) { items[n - 1].act(); return; }
+  if (pressed.ArrowUp || pressed.KeyW || jp.menuU) G.pIdx = (G.pIdx + n - 1) % n;
+  if (pressed.ArrowDown || pressed.KeyS || jp.menuD) G.pIdx = (G.pIdx + 1) % n;
+  const it = items[G.pIdx];
+  const dir = (pressed.ArrowRight || pressed.KeyD || jp.menuR) ? 1 : (pressed.ArrowLeft || pressed.KeyA || jp.menuL) ? -1 : 0;
+  const ok = wasActionPressed('confirm') || pressed.KeyZ || pressed.Space || padConfirm();
+  if (it) { if (dir && it.val) it.act(dir); else if (ok) it.act(1); }
+}
+function drawPause() {
+  ctx.fillStyle = 'rgba(0,0,0,0.78)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.font = '30px "Noto Serif JP", serif';
+  ctx.fillStyle = '#fff';
+  ctx.fillText('一時停止', W / 2, 170);
+  ctx.font = '13px "Noto Serif JP", serif';
+  if (INPUT.mode === 'gamepad' && !PAD.connected) { ctx.fillStyle = '#ff9090'; ctx.fillText('ゲームパッドが切断されています。再接続してください', W / 2, 200); }
+  pauseItems().forEach((it, i) => {
+    const y = 250 + i * 46, sel = G.pIdx === i;
+    ctx.fillStyle = sel ? '#ffd840' : '#d0d0e0';
+    ctx.font = (sel ? 18 : 16) + 'px "Noto Serif JP", serif';
+    ctx.fillText((sel ? '▶ ' : '  ') + it.label(), W / 2, y);
+    hit(60, y - 26, W - 120, 40, p => { G.pIdx = i; if (it.val) pressed[p.x < W / 2 ? 'ArrowLeft' : 'ArrowRight'] = true; else pressed.KeyZ = true; });
+  });
+  ctx.font = '12px "Noto Serif JP", serif'; ctx.fillStyle = '#9aabcf';
+  ctx.fillText({ keyboard: '↑↓ 選択 / ←→ 音量 / Z 決定 / Esc 再開 / R タイトルへ', gamepad: '十字キー 選択 / ' + padLabel(0) + ' 決定 / ' + padLabel(PADBIND.pause) + ' 再開', touch: 'タップで選択（音量は左右をタップ）' }[INPUT.mode], W / 2, 530);
+}
+
+function drawGameover() {
+  ctx.fillStyle = 'rgba(10,5,10,0.85)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.font = '36px "Noto Serif JP", serif';
+  ctx.fillStyle = '#e05050';
+  ctx.fillText('GAME OVER', W / 2, H / 2 - 60);
+  ctx.font = '14px "Noto Serif JP", serif';
+  ctx.fillStyle = '#fff';
+  ctx.fillText('SCORE  ' + fmtScore(G.score), W / 2, H / 2 - 10);
+  const lab = { keyboard: ['Z: ', 'X: '], gamepad: [padLabel(0) + ': ', padLabel(PADBIND.bomb) + ': '], touch: ['', ''] }[INPUT.mode];
+  ctx.fillText(lab[0] + 'コンティニュー (' + (3 - G.continues) + ' 回残り)', W / 2, H / 2 + 30);
+  ctx.fillText(lab[1] + 'タイトルへ戻る', W / 2, H / 2 + 58);
+  hit(W / 2 - 140, H / 2 + 8, 280, 32, () => { pressed.KeyZ = true; });
+  hit(W / 2 - 140, H / 2 + 42, 280, 32, () => { pressed.KeyX = true; });
+}
+function updateGameover() {
+  if ((pressed['KeyZ'] || padConfirm()) && G.continues < 3) {
+    G.continues++;
+    G.lives = 3; G.bombs = 2;
+    beginStage(G.stage);
+  }
+  const padBomb = PAD.state ? (PAD.state.bomb && !PAD.prevBomb) : false;
+  if (PAD.state) PAD.prevBomb = PAD.state.bomb;
+  if (pressed['KeyX'] || padBomb) {
+    G.state = 'title'; G.menuIdx = 1;
+    AudioSys.stopBGM();
+  }
+}
+
+function drawEnding() {
+  const t = G.t / 1000;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0a0e28'); g.addColorStop(1, '#2a1030');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const rng = mulberry32(9);
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  for (let i = 0; i < 70; i++) ctx.fillRect(rng() * W, rng() * H, 1.5, 1.5);
+  // moon
+  ctx.fillStyle = '#f0ead0';
+  ctx.beginPath(); ctx.arc(W / 2, 130, 44, 0, TAU); ctx.fill();
+  drawMarisa(ctx, W / 2, 330, false, false);
+  ctx.textAlign = 'center';
+  ctx.font = '30px "Noto Serif JP", serif';
+  ctx.fillStyle = '#f8f4e0';
+  ctx.fillText('全ての異変を解決！', W / 2, 240);
+  ctx.font = '14px "Noto Serif JP", serif';
+  ctx.fillStyle = '#d8d8e8';
+  ctx.fillText('「地獄の底まで付き合うって言ったろ？」', W / 2, 410);
+  ctx.font = '13px "Noto Serif JP", serif';
+  ctx.fillStyle = '#c8c8d8';
+  const st = ST(), pts = st.miss * 2 + st.bomb, rank = pts === 0 ? 'S' : pts <= 3 ? 'A' : pts <= 8 ? 'B' : 'C';
+  ctx.fillText('SCORE  ' + fmtScore(G.score) + '   [' + DIFFS[G.diff].name + ']', W / 2, 438);
+  ctx.fillText('MISS ' + st.miss + '   BOMB ' + st.bomb + '   GRAZE ' + G.graze, W / 2, 458);
+  ctx.fillStyle = '#ffd840';
+  ctx.fillText('スペルカード取得 ' + st.spellCap + ' / ' + st.spellTot + '    RANK  ' + rank, W / 2, 478);
+  ctx.font = '11px "Noto Serif JP", serif';
+  ctx.fillStyle = '#9a9ab0';
+  ctx.fillText('この作品は東方Project（原作：上海アリス幻楽団 / ZUN）の二次創作です。', W / 2, 508);
+  ctx.fillText('画像・音楽・文章はすべて独自制作。 © 2026 東方月獄録制作チーム', W / 2, 526);
+  ctx.font = '13px "Noto Serif JP", serif';
+  ctx.fillStyle = '#ffd840';
+  ctx.fillText({ keyboard: 'Z: タイトルへ', gamepad: padLabel(0) + ': タイトルへ', touch: 'タップ: タイトルへ' }[INPUT.mode], W / 2, 570);
+}
+function updateEnding() {
+  if (pressed['KeyZ'] || pressed['KeyX'] || padConfirm()) {
+    G.state = 'title'; G.menuIdx = 1;
+    AudioSys.stopBGM();
+  }
+}
+
+/* ---------------- main update ---------------- */
+function update(dt) {
+  G.t += dt * 1000;
+  if (G.banner) { G.banner.t -= dt; if (G.banner.t <= -0.5) G.banner = null; }
+  if (G.shake > 0) G.shake -= dt;
+  INPUT.locked = G.state !== 'title' && G.state !== 'settings' && G.state !== 'practice';
+  if (INPUT.locked && !G.practice && G.score > G.hiscore) G.hiscore = G.score;
+  if (G.state !== lastState) { if (G.state === 'play') G.guard = true; if (G.state === 'pause') G.pIdx = 0; lastState = G.state; }
+  if (INPUT.mode === 'touch') {
+    if (G.state === 'title') TOUCH.focusOn = false;
+    keys[bindings.shot] = G.state === 'play' && (INPUT.auto === 0 || TOUCH.id !== null);
+    keys[bindings.focus] = G.state === 'play' && TOUCH.focusOn;
+  }
+  if (G.state !== 'play') saveHiscore();
+
+  // poll gamepad once per frame, compute just-pressed set
+  const psNow = pollGamepad(0);
+  PAD.jp = psNow ? padJustPressed(psNow) : null;
+  PAD.state = psNow;
+
+  // pause toggle (handle once per frame)
+  let toggled = false;
+  if ((G.state === 'play' || G.state === 'pause') &&
+      (wasActionPressed('pause') || pressed['KeyP'] || padStart())) {
+    toggled = true;
+    if (G.state === 'play') G.state = 'pause';
+    else if (G.state === 'pause') G.state = 'play';
+    delete pressed[bindings.pause]; delete pressed['KeyP'];
+  }
+
+  switch (G.state) {
+    case 'title': updateTitle(); break;
+    case 'settings': updateSettings(); break;
+    case 'practice': updatePractice(); break;
+    case 'dialogue': updateDialogue(); break;
+    case 'play': updatePlay(dt); break;
+    case 'pause':
+      if (toggled) break;
+      updatePauseMenu();
+      break;
+    case 'clear':
+      G.clearT += dt;
+      if (G.clearT > 3) {
+        if (G.practice) { G.state = 'practice'; AudioSys.stopBGM(); }
+        else if (G.stage < 4) beginStage(G.stage + 1);
+        else { G.state = 'ending'; AudioSys.stopBGM(); }
+      }
+      break;
+    case 'gameover': updateGameover(); break;
+    case 'ending': updateEnding(); break;
+  }
+
+  // global keys
+  if (pressed['KeyM']) AudioSys.toggleMute();
+}
+
+function updatePlay(dt) {
+  updateTransit(dt);
+  G.stageT += dt;
+  // script
+  while (G.script && G.scriptIdx < G.script.length && G.script[G.scriptIdx].t <= G.stageT) {
+    G.script[G.scriptIdx].fn();
+    G.scriptIdx++;
+  }
+  updatePlayer(dt);
+  updateShots(dt);
+  for (const e of enemies) {
+    if (!e.dead) updateEnemy(e, dt);
+    if (!e.dead && e.hp <= 0) killEnemy(e);
+  }
+  enemies = enemies.filter(e => !e.dead);
+  if (G.boss) updateBoss(dt);
+  updateBullets(dt);
+  updateItems(dt);
+
+  // particles
+  for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  parts = parts.filter(p => p.t < p.life);
+
+  // respawn timer (managed inside game update so pause freezes it)
+  if (P.dead) {
+    P.respawnT -= dt;
+    if (P.respawnT <= 0) {
+      if (G.lives < 0) {
+        G.state = 'gameover';
+        AudioSys.stopBGM();
+      } else {
+        P.dead = false;
+        P.x = W / 2; P.y = H - 90;
+        P.invuln = 3;
+      }
+    }
+  }
+
+  // boss trigger
+  if (!G.stageClearing && !G.boss && G.scriptIdx >= G.script.length && enemies.length === 0 && !P.dead) {
+    startBossDialogue();
+  }
+
+  if (P.dead && G.state === 'play' && G.lives < 0) {
+    // handled in timeout
+  }
+}
+
+/* ---------------- render ---------------- */
+function render() {
+  TOUCH.btns = [];
+  ctx.save();
+  if (G.shake > 0) ctx.translate(rand(-3, 3) * G.shake, rand(-3, 3) * G.shake);
+
+  switch (G.state) {
+    case 'title': drawTitle(); break;
+    case 'settings': drawSettings(); break;
+    case 'practice': drawPractice(); break;
+    case 'dialogue': drawDialogue(); break;
+    case 'play':
+    case 'pause':
+    case 'clear':
+      drawBackground();
+      drawGameWorld();
+      drawHUD();
+      if (G.state === 'clear') {
+        ctx.textAlign = 'center';
+        ctx.font = '30px "Noto Serif JP", serif';
+        ctx.fillStyle = '#fff';
+        ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 8;
+        ctx.fillText('STAGE CLEAR', W / 2, H / 2 - 30);
+        ctx.font = '14px "Noto Serif JP", serif';
+        ctx.fillText('BONUS  ' + (G.lives * 1000 + G.bombs * 500), W / 2, H / 2 + 10);
+        ctx.shadowBlur = 0;
+      }
+      if (G.state === 'pause') drawPause();
+      break;
+    case 'gameover': drawGameover(); break;
+    case 'ending': drawEnding(); break;
+  }
+  ctx.restore();
+  drawTouchUI();
+  if (G.toast && G.t < G.toast.until) {
+    ctx.save(); ctx.font = '12px "Noto Serif JP", serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(G.toast.text).width + 24;
+    ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(W / 2 - w / 2, 6, w, 24);
+    ctx.fillStyle = '#fff'; ctx.fillText(G.toast.text, W / 2, 18);
+    ctx.restore();
+  }
+}
+
+const BOSS_COL = ['#78e0ff', '#ff9ad8', '#ffd060', '#ff7878'];
+function magicCircle(x, y, r, rot, alpha, col) {   // 魔法陣（二重円と、逆回転する六芒星）
+  ctx.save(); ctx.translate(x, y);
+  ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.shadowColor = col; ctx.shadowBlur = 8;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.88, 0, TAU); ctx.stroke();
+  for (let k = 0; k < 2; k++) {
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const a = rot * (k ? -1 : 1) + (k ? Math.PI / 3 : 0) + i * TAU / 3 - Math.PI / 2;
+      const px = Math.cos(a) * r * 0.88, py = Math.sin(a) * r * 0.88;
+      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.stroke();
+  }
+  ctx.rotate(rot * 1.5); ctx.setLineDash([4, 6]);
+  ctx.beginPath(); ctx.arc(0, 0, r * 1.1, 0, TAU); ctx.stroke();
+  ctx.restore();
+}
+// スペルカード取得結果・BGM名の表示
+function drawFlavor() {
+  const now = G.t;
+  ctx.save();
+  if (G.pop && now < G.pop.until) {
+    ctx.globalAlpha = Math.min(1, (G.pop.until - now) / 500);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.shadowColor = G.pop.ok ? '#ff9040' : '#6070a0'; ctx.shadowBlur = 10;
+    ctx.font = 'italic 600 26px "Cormorant Garamond", "Noto Serif JP", serif';
+    ctx.fillStyle = G.pop.ok ? '#ffd860' : '#b0b8d0';
+    ctx.fillText(G.pop.a, W / 2, 250);
+    if (G.pop.b) { ctx.font = '600 22px "Cormorant Garamond", serif'; ctx.fillStyle = '#fff'; ctx.fillText(G.pop.b, W / 2, 280); }
+  }
+  if (G.bgm && now < G.bgm.until) {
+    ctx.globalAlpha = Math.min(1, (G.bgm.until - now) / 600, (now - (G.bgm.until - 5000)) / 400 + 0.01);
+    ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '13px "Noto Serif JP", serif'; ctx.fillStyle = '#ffe9a8';
+    ctx.fillText(G.bgm.text, W - 10, H - 40);
+  }
+  ctx.restore();
+}
+
+function drawGameWorld() {
+  const bossCol = BOSS_COL[(G.stage - 1 + 4) % 4];
+  if (G.boss && !G.boss.entering) {   // スペルカード中：画面を少し暗くし、ボスの背後に大きな魔法陣
+    ctx.fillStyle = 'rgba(20,0,40,0.28)'; ctx.fillRect(0, 0, W, H);
+    magicCircle(G.boss.x, G.boss.y, 150, G.t / 1000 * 0.35, 0.16, bossCol);
+  }
+  if (G.state === 'play') {   // 自動回収ラインの表示（上に出ている間は明るく点滅）
+    const act = P.y < COLLECT_Y, near = P.y < COLLECT_Y + 120;
+    ctx.save();
+    ctx.globalAlpha = act ? 0.55 + 0.2 * Math.sin(G.t / 120) : (near ? 0.35 : 0.2);
+    ctx.strokeStyle = '#ffe070'; ctx.fillStyle = '#ffe070'; ctx.lineWidth = 1; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(0, COLLECT_Y); ctx.lineTo(W, COLLECT_Y); ctx.stroke();
+    ctx.setLineDash([]); ctx.font = '10px "Noto Serif JP", serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillText('ITEM COLLECT LINE', 6, COLLECT_Y - 2);
+    ctx.restore();
+  }
+  // items
+  for (const it of items) {
+    const bob = Math.sin(it.t * 6) * 2;
+    ctx.drawImage(it.spr, it.x - 10, it.y - 10 + bob);
+  }
+  // player shots
+  for (const s of shots) ctx.drawImage(s.spr, s.x - s.spr.width / 2, s.y - s.spr.height / 2);
+  // enemies
+  for (const e of enemies) drawEnemy(e);
+  // boss
+  if (G.boss) {
+    magicCircle(G.boss.x, G.boss.y, 46, G.t / 1000 * 0.8, 0.55, bossCol);
+    drawBossChibi(ctx, G.boss.art, G.boss.x, G.boss.y, G.t / 1000);
+    ctx.save();   // 画面下端のボス位置マーカー
+    ctx.globalAlpha = 0.85; ctx.fillStyle = bossCol;
+    ctx.beginPath(); ctx.moveTo(G.boss.x - 7, H); ctx.lineTo(G.boss.x + 7, H); ctx.lineTo(G.boss.x, H - 9); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  // player
+  if (!P.dead) drawMarisa(ctx, P.x, P.y, P.focus, P.invuln > 0);
+  // bullets
+  for (const b of bullets) drawBullet(b);
+  // マスタースパーク：輪郭が放物線 y=ax²+c の極太ビーム。
+  // 頂点(根元)が魔理沙の少し上にあり、そこから上へ左右対称に開く。
+  if (P.bombing) {
+    ctx.save();
+    const pulse = 0.62 + 0.10 * Math.sin(P.bombT * 7);
+    const beamHalf = 250;
+    const vertexY = P.y - MS.c;                        // 頂点(根元)の画面y
+    const topY = -40;                                  // 画面外まで描いて上端の切れ目を隠す
+    const xTop = Math.sqrt((vertexY - topY) / MS.a);   // 上端での半幅
+    const rainbow = ctx.createLinearGradient(P.x - beamHalf, 0, P.x + beamHalf, 0);
+    rainbow.addColorStop(0.00, '#ff334d');
+    rainbow.addColorStop(0.12, '#ff7a45');
+    rainbow.addColorStop(0.23, '#ffe66d');
+    rainbow.addColorStop(0.34, '#7dff8a');
+    rainbow.addColorStop(0.43, '#63f4ff');
+    rainbow.addColorStop(0.50, '#dffcff');
+    rainbow.addColorStop(0.57, '#63dfff');
+    rainbow.addColorStop(0.68, '#6688ff');
+    rainbow.addColorStop(0.80, '#b66bff');
+    rainbow.addColorStop(0.91, '#ff68d4');
+    rainbow.addColorStop(1.00, '#ff334d');
+    // scale=1 が外側の輪郭。scale<1 は横だけ縮めた同じ頂点の放物線（白い中心部用）。
+    const makeBeamPath = scale => {
+      const n = 96;
+      ctx.beginPath();
+      for (let i = 0; i <= n; i++) {
+        const dx = -xTop + (2 * xTop * i) / n;         // 左端 → 右端
+        const px = P.x + dx * scale;
+        const py = P.y - msHeight(dx);                 // y = a·x² + c
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    };
+    ctx.globalAlpha = pulse;
+    ctx.shadowBlur = 52;
+    ctx.shadowColor = '#8c75ff';
+    ctx.fillStyle = rainbow;
+    makeBeamPath(1);
+    ctx.fill();
+
+    // 中央部は色を混ぜず、白一色にする。虹色は左右の外側だけに残す。
+    ctx.globalAlpha = pulse * 0.88;
+    makeBeamPath(0.72);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    // 細い白熱コア
+    ctx.globalAlpha = pulse * 0.92;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = '#ffffff';
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(P.x, vertexY);
+    ctx.lineTo(P.x, topY);
+    ctx.stroke();
+    ctx.restore();
+  }
+  // particles
+  for (const p of parts) {
+    ctx.globalAlpha = clamp(1 - p.t / p.life, 0, 1);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawEnemy(e) {
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  const flash = e.flash > 0;
+  if (e.type === 'f3') {
+    // big fairy: glowing orb with wings
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = '#e8e8ff';
+    const flap = Math.sin(e.t * 10) * 6;
+    ctx.beginPath(); ctx.ellipse(-12, -2, 9, 4, -0.5 + flap * 0.05, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(12, -2, 9, 4, 0.5 - flap * 0.05, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = flash ? '#fff' : e.color;
+    ctx.beginPath(); ctx.arc(0, 0, 14, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.beginPath(); ctx.arc(-4, -4, 5, 0, TAU); ctx.fill();
+  } else {
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = '#d8d8f0';
+    const flap = Math.sin(e.t * 12) * 5;
+    ctx.beginPath(); ctx.ellipse(-8, -1, 6, 3, -0.4 + flap * 0.06, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(8, -1, 6, 3, 0.4 - flap * 0.06, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = flash ? '#fff' : e.color;
+    ctx.beginPath(); ctx.arc(0, 0, 9, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.arc(-2.5, -2.5, 3.5, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------------- test hooks ---------------- */
+window.GAME_HOOK = {
+  G, P,
+  get bullets() { return bullets; },
+  get enemies() { return enemies; },
+  get boss() { return G.boss; },
+  skipToBoss(stage) { beginStage(stage); G.scriptIdx = G.script.length; startBossDialogue(); },
+  killBoss() { if (G.boss) G.boss.hp = -1; },
+  nextPhase() { if (G.boss) nextBossPhase(); },
+  setInvin(v) { G.invin = v; },
+  start() { startGame(); },
+};
+
+/* ---------------- boot ---------------- */
+let last = 0, acc = 0;
+const STEP = 1000 / 60;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  if (!last) last = ts;
+  let delta = Math.min(ts - last, 100);
+  last = ts;
+  acc += delta;
+  let guard = 0;
+  while (acc >= STEP && guard < 6) {
+    update(STEP / 1000);
+    // 押下(エッジ)入力は1回のアップデートで消費する。
+    // 以前は描画後にまとめて消していたため、重いフレームでは1回の押下が複数回処理され（一時停止が即解除される等）、
+    // 高リフレッシュレートではアップデートの無いフレームで押下が消えて取りこぼされていた。
+    for (const k in pressed) delete pressed[k];
+    acc -= STEP;
+    guard++;
+  }
+  render();
+}
+
+Promise.all([
+  document.fonts.load('16px "Noto Serif JP"'),
+  document.fonts.load('16px "Cormorant Garamond"'),
+]).catch(() => { }).then(() => {
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

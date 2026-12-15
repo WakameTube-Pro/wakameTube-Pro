@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>URL埋め込みビューア</title>
+
+<style>
+html, body {
+    margin: 0;
+    height: 100%;
+    font-family: sans-serif;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+}
+
+#toolbar {
+    background: #f0f0f0;
+    padding: 10px;
+    display: flex;
+    gap: 8px;
+}
+
+#toolbar.hidden {
+    display: none;
+}
+
+#urlInput {
+    flex: 1;
+    padding: 8px;
+    font-size: 16px;
+}
+
+button {
+    padding: 8px 12px;
+    cursor: pointer;
+}
+
+#viewer {
+    flex: 1;
+    width: 100%;
+    border: none;
+}
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+    <input
+        type="url"
+        id="urlInput"
+        placeholder="https://example.com"
+    >
+
+    <button onclick="loadPage()">表示</button>
+    <button onclick="toggleToolbar()">バー非表示</button>
+    <button onclick="toggleFullscreen()">全画面</button>
+</div>
+
+<iframe id="viewer"></iframe>
+
+<script>
+function loadPage() {
+    let url = document.getElementById("urlInput").value.trim();
+
+    if (!url) {
+        alert("URLを入力してください");
+        return;
+    }
+
+    if (!url.startsWith("http://") &&
+        !url.startsWith("https://")) {
+        url = "https://" + url;
+    }
+
+    document.getElementById("viewer").src = url;
+}
+
+function toggleToolbar() {
+    const toolbar = document.getElementById("toolbar");
+    toolbar.classList.toggle("hidden");
+}
+
+async function toggleFullscreen() {
+    const toolbar = document.getElementById("toolbar");
+
+    if (!document.fullscreenElement) {
+        toolbar.classList.add("hidden");
+
+        try {
+            await document.documentElement.requestFullscreen();
+        } catch (e) {
+            console.error(e);
+        }
+    } else {
+        await document.exitFullscreen();
+    }
+}
+
+document.addEventListener("fullscreenchange", () => {
+    const toolbar = document.getElementById("toolbar");
+
+    if (!document.fullscreenElement) {
+        toolbar.classList.remove("hidden");
+    }
+});
+
+document.getElementById("urlInput")
+.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+        loadPage();
+    }
+});
+</script>
+
+</body>
+</html>

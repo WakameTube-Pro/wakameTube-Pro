@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Industrial City — 工業都市シミュレーション</title>
+<style>
+:root{color-scheme:dark;--bg:#10161d;--panel:#1b252f;--panel2:#24323e;--line:#3a4a57;--text:#e8eef4;--muted:#9fb0bd;--accent:#78c7a4;--warn:#f0b35a;--bad:#ef7b72}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 system-ui,"Hiragino Sans","Yu Gothic",sans-serif;overflow:hidden}
+button{font:inherit;color:inherit}
+#app{height:100vh;min-height:520px;display:grid;grid-template-columns:292px 1fr}
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:2;min-width:0;min-height:0}
+.brand{padding:11px 14px 8px;border-bottom:1px solid var(--line)}
+h1{font-size:16px;margin:0;letter-spacing:.04em}.brand p{font-size:11px;color:var(--muted);margin:2px 0 0}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;padding:8px 10px}
+.stat{background:var(--panel2);border-radius:7px;padding:5px 7px;min-width:0}
+.stat span{display:block;color:var(--muted);font-size:10px}.stat strong{display:block;font-size:13px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tools{padding:0 10px 8px;overflow:auto;flex:1;min-height:0}
+.label{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.08em;margin:9px 2px 5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.tool,.btn{border:1px solid #3a4c5a;background:#263541;border-radius:7px;cursor:pointer}
+.tool{text-align:left;padding:5px 7px;min-height:38px;font-size:12px}
+.tool small{display:block;color:var(--muted);font-size:10px}
+.tool.active{border-color:var(--accent);background:#24443b;box-shadow:inset 0 0 0 1px var(--accent)}
+.tool.locked{opacity:.45}
+.tool:hover,.btn:hover{background:#354957}
+.sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.sizes .tool{text-align:center;min-height:36px;padding:3px}
+.help{font-size:11px;color:var(--muted);line-height:1.5;margin:6px 2px}
+.bottom{padding:8px 10px;border-top:1px solid var(--line)}
+.row{display:flex;gap:4px;margin-bottom:5px}.btn{flex:1;padding:6px 3px;font-size:11px}
+main{position:relative;min-width:0;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.top{position:absolute;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.top>*{pointer-events:auto}
+.pill{background:#101a22ee;border:1px solid #40515d;border-radius:8px;padding:6px 10px;box-shadow:0 4px 16px #0003;max-width:34%;min-width:0}
+.pill strong{font-size:12px}.pill span{font-size:11px;color:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
+.seg button{background:#101a22ee;border:1px solid #40515d;border-radius:7px;padding:5px 8px;font-size:11px;cursor:pointer}
+#camp{display:none;position:absolute;left:10px;top:222px;width:190px;background:#15212bf4;border:1px solid #40515d;border-radius:9px;padding:8px 10px;font-size:11px;z-index:3}#camp label{display:grid;grid-template-columns:44px 1fr 30px;gap:4px;align-items:center;margin:3px 0}#camp input{width:100%;min-width:0}#camp output{text-align:right;color:var(--muted)}
+.seg button.on{border-color:var(--accent);background:#24443b}
+#legend{position:absolute;left:10px;bottom:10px;background:#101a22e8;border:1px solid #40515d;border-radius:8px;padding:6px 10px;font-size:11px;color:var(--muted);max-width:60%;display:none}
+#info{display:none;position:absolute;right:10px;bottom:10px;width:260px;max-height:70%;overflow:auto;background:#15212bf4;border:1px solid #40515d;border-radius:9px;padding:10px;box-shadow:0 8px 24px #0005}
+#info h3{font-size:14px;margin:0 0 4px}#info p{font-size:11px;color:var(--muted);margin:3px 0}
+#info .kv{display:flex;justify-content:space-between;font-size:11px;margin:2px 0}#info .kv b{font-weight:600}
+.bar{height:5px;background:#0d151b;border-radius:3px;overflow:hidden;margin:2px 0 5px}.bar i{display:block;height:100%;background:var(--accent)}
+.ibtn{display:flex;gap:4px;margin-top:7px}.ibtn button{flex:1;padding:6px;border-radius:6px;border:1px solid #52646f;background:#263541;cursor:pointer;font-size:11px}
+.ibtn .del{background:#4b3030;border-color:#865454}
+#panel{display:none;position:absolute;top:50px;right:10px;width:340px;max-height:calc(100% - 70px);overflow:auto;background:#15212bf6;border:1px solid #40515d;border-radius:9px;padding:11px;box-shadow:0 8px 24px #0006}
+#panel h3{margin:0 0 6px;font-size:14px}
+.card{background:#1d2b36;border:1px solid #33444f;border-radius:7px;padding:7px 9px;margin:5px 0;font-size:11px}
+.card b{font-size:12px}.card .muted,.muted{color:var(--muted)}
+.card button{margin-top:4px;padding:4px 9px;border-radius:6px;border:1px solid #52646f;background:#263541;cursor:pointer;font-size:11px}
+.card button:disabled{opacity:.4;cursor:default}
+.ok{color:#8de0ad}.warn{color:var(--warn)}.bad{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:11px}td,th{padding:2px 4px;text-align:right;border-bottom:1px solid #2c3b46}td:first-child,th:first-child{text-align:left}
+#mini{position:absolute;left:10px;top:62px;width:150px;height:150px;border:1px solid #40515d;border-radius:8px;background:#0c1319;cursor:pointer;box-shadow:0 4px 16px #0004}
+#tip{display:none;position:absolute;pointer-events:none;background:#0b141bf0;border:1px solid #4a5d6a;border-radius:6px;padding:4px 8px;font-size:11px;white-space:nowrap;z-index:5}
+#toast{position:absolute;top:56px;left:50%;transform:translateX(-50%);background:#101a22f2;border:1px solid #536674;border-radius:8px;padding:7px 12px;max-width:80%;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s;font-size:12px}
+#toast.show{opacity:1}
+#app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}
+#hud{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:6px 12px;background:linear-gradient(#25333f,#1b252f);border-bottom:1px solid var(--line);position:relative;z-index:4}
+#hud .brand{padding:0;border:0}#hud h1{font-size:14px;white-space:nowrap}
+#hud .stats{display:flex;gap:5px;padding:0;flex:1 1 auto}#hud .stat{min-width:86px;flex:1 1 86px;max-width:130px}
+.clock{text-align:right;line-height:1.3;min-width:120px}.clock strong{font-size:12px}
+.ctl{display:flex;align-items:center;gap:5px;font-size:11px}.ctl .btn{flex:none;padding:6px 10px}.ctl input{width:80px}
+#menu{display:none;position:absolute;right:12px;top:100%;width:190px;background:#15212bf8;border:1px solid #40515d;border-radius:9px;padding:6px;box-shadow:0 8px 24px #0007}
+#menu .btn{display:block;width:100%;margin:3px 0;text-align:left;padding:7px 10px}
+#dock{background:linear-gradient(#1b252f,#131c24);border-top:1px solid var(--line);padding:7px 12px 9px;position:relative;z-index:4}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.tab{padding:5px 14px;border:1px solid #3a4c5a;background:#202c37;border-radius:7px;cursor:pointer;font-size:12px}.tab:hover{background:#2c3d4a}
+.tab.on{background:#24443b;border-color:var(--accent);color:#fff}
+#hint{font-size:11px;color:var(--muted);margin:0 2px 6px;min-height:16px}#hint b{color:var(--text)}
+.dockrow{display:flex;gap:12px;align-items:stretch}
+.tl{display:flex;gap:5px;flex:1;overflow-x:auto;padding-bottom:3px}
+.tl .tool{min-width:98px;flex:none;text-align:center;padding:4px 8px}.tl .tool .ic{display:block;font-size:19px;line-height:1.15}
+.opts{display:flex;gap:4px;align-items:center;border-left:1px solid var(--line);padding-left:12px;flex:none}
+.opts .tool{min-width:50px;text-align:center;flex:none}.opts .lb{font-size:10px;color:var(--muted);margin-right:2px}
+#helpbox{display:block;position:absolute;left:50%;top:52px;transform:translateX(-50%);width:min(620px,92%);background:#15212bf6;border:1px solid #40515d;border-radius:10px;padding:12px 16px;font-size:12px;line-height:1.6;box-shadow:0 8px 28px #0007;z-index:6}
+#helpbox .x{position:absolute;right:8px;top:6px;background:none;border:0;cursor:pointer;font-size:14px}
+#keyd{display:none;position:fixed;inset:0;background:#000a;z-index:30;align-items:center;justify-content:center}#keyd.on{display:flex}
+.kbox{position:relative;width:min(580px,94vw);max-height:88vh;display:flex;flex-direction:column;background:#17232d;border:1px solid #40515d;border-radius:12px;padding:14px 18px;font-size:12px}
+.kbox h3{margin:0 0 4px;font-size:15px}.kbox .x{position:absolute;right:10px;top:8px;background:none;border:0;cursor:pointer;font-size:15px;color:var(--text)}
+.ktw{overflow:auto;margin-top:8px}#keyt{width:100%;border-collapse:collapse}#keyt th{text-align:left;color:var(--accent);padding:9px 0 3px;border-bottom:1px solid var(--line)}#keyt td{padding:3px 4px}#keyt td:first-child{width:48%}
+.ks{min-width:84px;padding:4px 8px;border:1px solid #3d4f5d;background:#22303b;border-radius:6px;cursor:pointer;color:var(--text);font-size:12px}.ks:hover{background:#2e4150}.ks.cap{border-color:var(--accent);background:#24443b;color:#fff}
+.opt{display:flex;gap:16px;flex-wrap:wrap;align-items:center}.opt input[type=range]{width:90px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div id="app">
+<header id="hud">
+ <div class="brand"><h1>🏭 INDUSTRIAL CITY</h1></div>
+ <div class="stats">
+  <div class="stat"><span>資金</span><strong id="sMoney">-</strong></div>
+  <div class="stat"><span>人口</span><strong id="sPop">-</strong></div>
+  <div class="stat"><span>毎月収支</span><strong id="sBal">-</strong></div>
+  <div class="stat"><span>都市評価</span><strong id="sRate">-</strong></div>
+  <div class="stat"><span>電力 供給/需要</span><strong id="sPow">-</strong></div>
+  <div class="stat"><span>労働力 充足</span><strong id="sLab">-</strong></div>
+ </div>
+ <div class="clock"><strong id="date">-</strong><br><span id="demand"></span></div>
+ <div class="ctl"><button class="btn" id="bPause">Ⅱ 一時停止</button><button class="btn" id="bSpeed">速度 ×1</button>
+  <span id="taxL">税率 9%</span><input type="range" id="tax" min="3" max="20" value="9"><button class="btn" id="bMenu">☰ メニュー</button></div>
+ <div id="menu"><button class="btn" id="bSave">💾 保存</button><button class="btn" id="bLoad">📂 読込</button><button class="btn" id="bAuto">🕘 自動保存を読込</button><button class="btn" id="bExport">⬇ ファイル書出</button><button class="btn" id="bImport">⬆ ファイル読込</button><button class="btn" id="bReset">🆕 新規都市</button><button class="btn" id="bKeys">⌨ キー設定 (K)</button><button class="btn" id="bHelp">❓ 操作説明 (H)</button></div>
+</header>
+<main>
+ <canvas id="view"></canvas>
+ <div class="top">
+  <div class="pill"><strong id="status">準備完了</strong><br><span id="substatus"></span></div>
+  <div class="seg" id="seg">
+   <button data-ov="normal" class="on">通常</button><button data-ov="resource">資源</button><button data-ov="power">電力</button><button data-ov="logi">物流</button><button data-ov="status">稼働</button><button data-ov="svc">サービス</button><button data-ov="lv">地価</button><button data-ov="env">環境</button><button data-ov="dist">地区図</button>
+   <button data-panel="research">研究</button><button data-panel="budget">予算</button><button data-panel="policy">政策</button><button data-panel="district">地区</button><button data-panel="stats">統計・診断</button><button data-panel="goals">目標</button><button data-cam="1" class="on">カメラ</button>
+  </div>
+ </div>
+ <canvas id="mini" width="300" height="300" title="ミニマップ(クリックで移動)"></canvas>
+ <div id="tip"></div>
+ <div id="camp" style="display:block"><b>📷 カメラ</b> <span class="muted">右ドラッグで旋回</span>
+  <label>高さ Z<input type="range" id="cZ" min="18" max="170"><output id="oZ"></output></label>
+  <label>傾き°<input type="range" id="cP" min="15" max="75"><output id="oP"></output></label>
+  <label>回転°<input type="range" id="cR" min="0" max="359"><output id="oR"></output></label>
+  <label>X<input type="range" id="cX" min="0" max="48" step=".5"><output id="oX"></output></label>
+  <label>Y<input type="range" id="cY" min="0" max="48" step=".5"><output id="oY"></output></label>
+  <div class="row"><button class="btn" data-v="4">⟲ 90°</button><button class="btn" data-v="5">⟳ 90°</button><button class="btn" data-v="3">初期</button></div>
+  <div class="row"><button class="btn" data-v="0">俯瞰</button><button class="btn" data-v="1">真上</button><button class="btn" data-v="2">低空</button></div></div>
+ <div id="legend"></div>
+ <div id="info"></div>
+ <div id="panel"></div>
+ <div id="helpbox"><button class="x" onclick="this.parentNode.style.display='none'">✕</button><b>操作</b><br>左クリック:建設/選択 ・ ドラッグ:道路・コンベア・ゾーン・撤去を連続設置<br><b>マウス</b> 右ドラッグ:旋回(回転+傾き) ・ ホイール:高さ ・ Shift+ホイール:回転 ・ Alt+ホイール:傾き ・ Shift+右ドラッグ/中ボタン:移動 ・ 右クリック:ツール解除<br><div id="helpKeys"></div><b style="display:block;margin-top:6px">遊び方</b>採掘機→道路/コンベア/パイプ→加工→出荷所の順につなぎ、売って稼ぎます。設備は輸送網に隣接すると接続されます。住宅/商業ゾーンを塗ると、道路沿いに需要に応じて建物が自動で育ちます。電力・水・労働力を保ち、「統計・診断」のボトルネックを解消して拡大しましょう。人口が増えると警察・消防・診療所・学校が解放され、範囲内の住宅の治安・火災・健康・教育を守ります(「サービス」表示で範囲を確認)。<br><b>道路・コンベア・パイプ</b>はドラッグ(または2点クリック)で好きな向きに引けます。PgUp/PgDnで標高を変えると高架になり、別の高さの道とは交差してもつながりません(立体交差)。橋で湖も渡れます。建物は四角い範囲のまま、+/−キーで向きを回せ、道路の近くでは自動で道路に沿って向きます。<br><b>Cities: Skylines風の仕組み</b>: 道路は一方通行・大通り(人口150)・高速道路(人口300)があり、太いほど容量と速度が高い代わりに騒音で地価を下げます(「物流」表示で渋滞の色)。地価は公園・サービス・商店・水辺で上がり、工場や騒音・下水ごみの未整備で下がります(「地価」表示)。住宅と商業は、地価と届くサービス数がそろうとLv5まで成長し、人口・税収・高さが増えます。入居者がいないまま電力・水道・道路が足りない住宅は廃墟になります。<br><b>ゾーン</b>は道路に沿って道路と同じ向きの区画で塗られ(奥行き6まで)、道路を消すと一緒に消えます。高密度ゾーン(人口150)には高層の建物が建ちます。「政策」で省エネ・環境規制・商業優遇・教育補助を実施できます。<br><b>地形・地区・バス</b>: 「地形」で盛り土・掘削・平坦化ができます(建物と道路の下は変えられません。平坦にすると大きな建物も置けます)。「地区」で地区を塗り、地区ごとに政策を設定できます。バス停は同じ道路網に2か所以上置くとバスが走り、周囲の車が減って地価と幸福度が上がります。<br><b>貿易</b>: 研究「貿易協定」で輸入所が使えます。外部接続道路につなぐと、選んだ原料・燃料を市場価格の1.6倍で購入して輸送網に流せます(鉱山がなくても工場を回せます)。夜は窓と街灯が灯り、「環境」表示で公害・騒音の広がりを見られます。幸福度の内訳は「統計・診断」で見られます。</div>
+ <div id="keyd"><div class="kbox"><button class="x" id="keyClose">✕</button><h3>⌨ キー設定</h3>
+  <div class="muted">ボタンを押してから割り当てたいキーを押します(Esc:取消 / Backspace:解除)。同じキーは他の操作から移ります。設定は自動保存されます。</div>
+  <div class="row" style="margin:8px 0"><button class="btn" data-pre="cs2">Cities: Skylines II 風(初期)</button><button class="btn" data-pre="classic">従来の配置</button></div>
+  <div class="opt"><label><input type="checkbox" id="optEdge"> 画面端スクロール</label><label>移動速度 <input type="range" id="optPan" min="40" max="250" value="100"></label><label>回転速度 <input type="range" id="optRot" min="40" max="250" value="100"></label></div>
+  <div class="ktw"><table id="keyt"></table></div></div></div>
+ <div id="toast"></div>
+</main>
+<footer id="dock"><div id="tools"></div></footer>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('view'),ctx=canvas.getContext('2d');
+const N=48,ZS=12,ZN=4,BASE=22,MONTH=60,DAY=90,SAVEKEY='industrialCity.v2';
+const SZ=[
+ {k:'S',n:'小型',w:1,h:1,a:1,cm:1,rm:1,job:2},
+ {k:'M',n:'中型',w:2,h:2,a:4,cm:3.4,rm:3.7,job:6},
+ {k:'L',n:'大型',w:3,h:2,a:6,cm:5,rm:5.6,job:9},
+ {k:'X',n:'特大',w:3,h:3,a:9,cm:7.2,rm:8.4,job:13}];
+const ITEMS={ore:{n:'鉱石',p:6,m:'s'},coal:{n:'石炭',p:8,m:'s'},oil:{n:'原油',p:10,m:'f'},ingot:{n:'鋼材',p:30,m:'s'},fuel:{n:'燃料',p:28,m:'f'},goods:{n:'製品',p:80,m:'s'},mach:{n:'機械',p:220,m:'s'}};
+const SELL=['mach','goods','ingot','fuel','coal','ore','oil'];
+const D={
+ mine_ore:{n:'鉱石採掘機',cat:'mine',cost:400,res:1,out:{ore:1},rate:.5,pw:2.2,h:.35,col:['#d2ad7a','#8e6d49','#aa8556'],ds:'鉱床の上に置く。覆った鉱床マスに比例して鉱石を採掘'},
+ mine_coal:{n:'炭鉱',cat:'mine',cost:400,res:2,out:{coal:1},rate:.5,pw:2.2,h:.35,col:['#59606a','#2f3439','#42484f'],ds:'石炭層の上に置く。石炭を採掘'},
+ mine_oil:{n:'油井',cat:'mine',cost:700,res:3,out:{oil:1},rate:.45,pw:3,h:.35,tech:'oil',col:['#8a7aa6','#4a3a66','#62507f'],ds:'油田の上に置く。原油はパイプラインで輸送'},
+ smelter:{n:'製鉄所',cat:'proc',cost:1400,in:{ore:2,coal:1},out:{ingot:1},rate:.4,pw:6,h:.8,col:['#c7a68a','#7e5c47','#9c7860'],ds:'鉱石2+石炭1 → 鋼材1'},
+ refinery:{n:'精製所',cat:'proc',cost:2200,in:{oil:2},out:{fuel:1},rate:.35,pw:8,h:.6,tech:'oil',col:['#b7c1c8','#74818b','#929fa8'],ds:'原油2 → 燃料1(パイプ接続)'},
+ factory:{n:'製品工場',cat:'proc',cost:2400,in:{ingot:2},out:{goods:1},rate:.25,pw:8,h:.7,col:['#a9b9c9','#667b8e','#8196aa'],ds:'鋼材2 → 製品1'},
+ afactory:{n:'機械工場',cat:'proc',cost:4800,in:{ingot:2,fuel:1},out:{mach:1},rate:.12,pw:12,h:.9,tech:'mech',col:['#c9a2a2','#85545a','#a47077'],ds:'鋼材2+燃料1 → 機械1(コンベアとパイプ両方に接続)'},
+ solar:{n:'太陽光発電',cat:'gen',cost:650,gen:6,pw:0,h:.12,col:['#355a96','#243e68','#2d4d82'],ds:'燃料不要の小出力発電'},
+ gen_coal:{n:'火力発電所',cat:'gen',cost:1500,gen:22,burn:.25,fuel:'coal',pw:0,h:.7,col:['#a5a8ac','#5f656b','#7b8187'],ds:'石炭を燃やして発電。燃料切れで停止'},
+ gen_fuel:{n:'燃料発電所',cat:'gen',cost:2600,gen:36,burn:.16,fuel:'fuel',pw:0,h:.7,tech:'oil',col:['#d1b27a','#8a6e3c','#a98c58'],ds:'燃料(パイプ)で発電。高出力'},
+ warehouse:{n:'倉庫',cat:'store',cost:700,med:'s',cap:80,pw:.5,h:.45,col:['#bfa27e','#7d6548','#9a7f5e'],ds:'固体資源・製品を貯蔵し、不足時に供給'},
+ tank:{n:'タンク',cat:'store',cost:900,med:'f',cap:80,pw:.5,h:.45,tech:'oil',col:['#aeb9c4','#6b7883','#8895a1'],ds:'原油・燃料の貯蔵'},
+ market:{n:'出荷所',cat:'market',cost:1500,sell:4,pw:2,h:.4,col:['#d9b45f','#8f7230','#b2924a'],ds:'接続網の資源・製品を売却して収入に変える'},
+ house:{n:'住宅',cat:'house',cost:500,pw:1,h:.5,col:['#e7e0cf','#a7a090','#c4bcaa'],ds:'人口(労働力)を供給。道路・電力・水が必要'},
+ shop:{n:'商業施設',cat:'shop',cost:700,pw:1.5,h:.5,col:['#8ed0dc','#4d8a98','#6aaebb'],ds:'人口に応じて収入。評価も向上'},
+ water:{n:'給水塔',cat:'water',cost:900,sup:60,pw:3,h:.5,col:['#9bcce4','#5f90ae','#7bb0cc'],ds:'水を供給。不足すると住宅が減少'},
+ park:{n:'公園',cat:'park',cost:350,pw:0,h:.05,col:['#4ba463','#3b8750','#44985a'],ds:'都市評価を向上'},
+ police:{n:'警察署',cat:'svc',svc:'police',r:9,need:60,cost:1800,pw:3,h:.7,col:['#a9bde8','#5c78ad','#7d97c9'],ds:'半径内の治安を維持。範囲外が多いと犯罪で税収が減少'},
+ fire:{n:'消防署',cat:'svc',svc:'fire',r:9,need:60,cost:1600,pw:3,h:.7,col:['#eaa593','#a8493a','#c9695a'],ds:'半径内の火災を防ぐ。範囲外の建物は火災で焼失することがある'},
+ clinic:{n:'診療所',cat:'svc',svc:'clinic',r:10,need:150,cost:2000,pw:3,h:.7,col:['#eef4f2','#9bb8b2','#b9d2cc'],ds:'半径内の住民の健康を保つ。住民の増加が早くなる'},
+ import:{n:'輸入所',cat:'imp',cost:1800,rate:1.5,pw:2,h:.8,tech:'trade',col:['#a9bccf','#5d7590','#7b93ad'],ds:'外部接続道路につないで使う。選んだ原料・燃料を購入して輸送網へ供給(価格は市場価格の1.6倍)'},
+ bus:{n:'バス停',cat:'svc',svc:'bus',r:5.5,need:150,cost:350,pw:.3,h:.5,col:['#f3df8e','#b99a30','#d4b84e'],ds:'同じ道路網に2か所以上置くとバスが走り、周囲の車が減って地価・幸福度が上がる'},
+ sewer:{n:'下水処理場',cat:'svc',svc:'sewer',r:10,need:150,cost:2200,pw:4,h:.7,col:['#cdbfe8','#7d6bb0','#9c8ccb'],ds:'半径内の下水を処理。未整備だと地価・健康が悪化'},
+ garbage:{n:'ごみ処理場',cat:'svc',svc:'garbage',r:11,need:300,cost:2600,pw:4,h:.7,col:['#d4d8a8','#8d9158','#aeb27d'],ds:'半径内のごみを収集・処理。未整備だと地価・幸福度が低下'},
+ school:{n:'学校',cat:'svc',svc:'school',r:11,need:150,cost:2400,pw:3,h:.7,col:['#f0dc9a','#a98a36','#cbb05a'],ds:'半径内の教育水準を高める。税収が増加'}
+};
+const ZT={zoneR:{z:1,c:6},zoneC:{z:2,c:6},zoneRH:{z:3,c:9,need:150},zoneCH:{z:4,c:9,need:150}};
+const ZINFO={1:{type:'house',lo:0,hi:1},2:{type:'shop',lo:0,hi:1},3:{type:'house',lo:2,hi:3},4:{type:'shop',lo:2,hi:3}},ZCOL={1:'rgba(70,200,110,.42)',2:'rgba(96,110,255,.46)',3:'rgba(34,150,84,.58)',4:'rgba(66,76,225,.6)'};
+const POLS={eco:{n:'省エネ推進',c:60,d:'電力の需要を12%減らす'},env:{n:'環境規制',c:80,d:'公害と工場の地価への悪影響を半減(機械の処理速度は-10%)'},biz:{n:'商業優遇税制',c:50,d:'商業の税収 +30%'},edu:{n:'教育補助',c:70,d:'学校の税収効果 +50%・幸福度 +2'}};
+let POL={};
+const CARC=[['#e6e6e6','#9a9a9a','#b5b5b5'],['#d9534f','#8f302d','#b04541'],['#5b9bd5','#386491','#4a82b8'],['#f0c040','#a8842a','#c9a136'],['#6fbf73','#437a46','#58996b']];
+const TR={road:{n:'道路(2車線)',cost:40,t:1},oneway:{n:'一方通行',cost:34,t:1,rt:'ow'},avenue:{n:'大通り(4車線)',cost:95,t:1,rt:'av',need:150},highway:{n:'高速道路',cost:170,t:1,rt:'hw',need:300},conveyor:{n:'コンベア',cost:25,t:2},pipe:{n:'パイプライン',cost:35,t:3,tech:'oil'}};
+const TOOLN={raise:['盛り土','¥4/頂点・地面を高くする'],lower:['掘削','¥4/頂点・低くする(水が湧くことも)'],level:['平坦化','¥3/頂点・最初にクリックした高さにならす'],dis1:['地区1','塗って地区を作る'],dis2:['地区2','塗って地区を作る'],dis3:['地区3','塗って地区を作る'],dis4:['地区4','塗って地区を作る'],zoneR:['住宅(低密度)','¥6/区画・小〜中'],zoneC:['商業(低密度)','¥6/区画・小〜中'],zoneRH:['住宅(高密度)','¥9/区画・高層'],zoneCH:['商業(高密度)','¥9/区画・大型'],select:['選択・確認','建物/マスの情報'],move:['移動','建物を動かす'],bulldoze:['撤去','40%返金'],expand:['開拓','土地を購入']};
+const CATS=[['基本',['select','move','bulldoze','expand']],['輸送',['road','oneway','avenue','highway','conveyor','pipe']],['採掘',['mine_ore','mine_coal','mine_oil']],['加工',['smelter','refinery','factory','afactory']],['電力',['solar','gen_coal','gen_fuel']],['貯蔵・販売',['warehouse','tank','market','import']],['ゾーン',['zoneR','zoneC','zoneRH','zoneCH']],['公共サービス',['police','fire','clinic','school','bus','sewer','garbage']],['地形',['raise','lower','level']],['地区',['dis1','dis2','dis3','dis4']],['都市',['house','shop','water','park']]];
+const TECHS={
+ trade:{n:'貿易協定',c:3000,t:40,d:'輸入所を解放(外部から原料・燃料を購入)'},
+ smart:{n:'スマート交通',c:5500,t:55,d:'道路の輸送容量 +25%'},
+ clean:{n:'クリーン技術',c:7000,t:65,d:'公害 -25%'},
+ fin:{n:'金融工学',c:9000,t:80,d:'税収 +10%'},
+ conv2:{n:'高速輸送',c:6000,t:60,d:'コンベア・パイプの容量 8→20/秒'},
+ oil:{n:'石油産業',c:4000,t:45,d:'油井・精製所・パイプ・燃料発電・タンクを解放'},
+ mech:{n:'精密機械',c:8000,t:80,req:'oil',d:'機械工場を解放(高付加価値)'},
+ auto:{n:'工場オートメーション',c:7000,t:70,d:'加工施設の処理速度 +25%'},
+ truck:{n:'トラック強化',c:3500,t:40,d:'道路の輸送容量 3→6/秒'},
+ drill:{n:'高性能ドリル',c:5000,t:50,d:'採掘速度 +30%'},
+ eff:{n:'省エネ設計',c:4500,t:50,d:'電力消費 -25%'},
+ auto2:{n:'AI生産管理',c:12000,t:90,req:'auto',d:'加工施設の処理速度 さらに +25%'},
+ drill2:{n:'自動掘削機',c:9000,t:70,req:'drill',d:'採掘速度 さらに +30%'},
+ gen2:{n:'高効率タービン',c:10000,t:80,d:'発電所の出力 +25%'},
+ ship:{n:'出荷強化',c:4800,t:45,d:'出荷所の出荷速度 +50%'},
+ storeX:{n:'大型倉庫技術',c:4000,t:40,d:'倉庫・タンクの貯蔵容量 +50%'}};
+const STN={run:['稼働中','ok'],noinput:['原料不足','warn'],full:['出力満杯(出荷待ち)','warn'],nopower:['電力不足','bad'],idle:['待機中',''],depleted:['鉱床枯渇','bad'],nolink:['輸送網に未接続','bad'],noext:['外部と未接続','bad']};
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+/* ---------- state ---------- */
+let seed=20261014,terr,amt,unl,occ,trans,tileNet,nets=[],buildings=new Map(),arr=[],arrDirty=true,netsDirty=true,nextId=1;
+let money=30000,gtime=0,month=1,year=1,paused=false,speed=1,tool='select',szi=0,rot=0,moving=null,sel=null,selTile=null,overlay='normal';
+let T={},research=null,PS=1,WS=1,LAB=1,rating=50,pop=0,workers=0,jobs=0,upkeep=0,rateIn=0,bal=0,revenue=0,accIn=0,goalsDone={};
+let hist=[],prod={},soldN={},mult={},ev={name:'',until:0,price:{},labor:1,power:1},diag=[],util={mk:0};
+let cam={x:0,y:30,zoom:1,yaw:Math.PI/4,pitch:.5},hover=null,drag=null,painting=null,keys={},acc=0,slow=0,off=0,lastT=performance.now(),cw=800,ch=600,panelTab=null,toastT=0,lastTime=0;
+const SVC={police:['治安','#5b8def'],fire:['消防','#f0613f'],clinic:['医療','#3ec98a'],school:['教育','#e6c14a'],bus:['公共交通','#e6b84a'],sewer:['下水','#8f77d6'],garbage:['ごみ','#a3a866']};
+const MSL=[[60,'集落',3000],[150,'町',6000],[300,'小都市',12000],[600,'都市',25000],[1200,'大都市',50000]];
+let cov={},cvR={police:0,fire:0,clinic:0,school:0,bus:0,sewer:0,garbage:0},maxPop=0,msN=0;for(const k in SVC)cov[k]=new Uint8Array(N*N);
+let impSpent=0,lastImp=0,impR=0,taxR=0,saleR=0,lastRev=0,rp={},rs={},pL={},sL={},ZC=[],ZH=new Map(),zhDirty=true,TAX=9,cars=[],roadL=[],roadT=0,spawnT=0;
+const idx=(i,j)=>i*N+j, zoneOf=(i,j)=>Math.floor(i/ZS)*ZN+Math.floor(j/ZS);
+const money0=v=>'¥'+Math.round(v).toLocaleString('ja-JP');
+const bsz=b=>SZ[b.sz];
+const price=it=>ITEMS[it].p*(mult[it]||1)*(ev.price[it]||1);
+const tileCap=t=>t===1?(T.truck?6:3)*(T.smart?1.25:1):(T.conv2?20:8);
+const unlockedCount=()=>unl.reduce((a,b)=>a+b,0);
+const isUnlocked=n=>!n||T[n];
+
+/* ---------- terrain / init ---------- */
+const EH=1.5,RW={1:.5,2:.2,3:.13},TRK=()=>({1:TR.road,2:TR.conveyor,3:TR.pipe}),RTD={st:{hw:.5,cap:1,spd:1,noise:0,lanes:2},ow:{hw:.4,cap:.85,spd:1.1,noise:0,lanes:1},av:{hw:.9,cap:2.2,spd:1.3,noise:5,lanes:4},hw:{hw:1.05,cap:3.6,spd:1.9,noise:12,lanes:4}};
+const rtOf=sg=>RTD[sg.rt||'st'],hwOf=sg=>sg.kind===1?rtOf(sg).hw:RW[sg.kind],trOf=(k,rt)=>k===1?(rt==='av'?TR.avenue:rt==='hw'?TR.highway:rt==='ow'?TR.oneway:TR.road):TRK()[k];
+let RNn=new Map(),RNs=new Map(),nId=1,sId=1,NS=new Map(),ELV=0,CURVE=false,ANG=0,RS=null,hoverW=null,XF=null,CB=new Map(),BB=new Map(),buses=[],LG=false,netUpk=0,roadLen=0;
+let ENT={dir:0,k0:-1,n:0},PROT=new Uint8Array(N*N);
+const entDirOf=sd=>((sd%4)+4)%4,medOf=k=>k===3?'f':'s';
+const extTile=k=>{const n=nets[tileNet[k]];return!!(n&&n.ext)};
+const segLen=sg=>{const a=RNn.get(sg.a),b=RNn.get(sg.b);return Math.hypot(b.x-a.x,b.y-a.y)};
+const ground=sg=>RNn.get(sg.a).e===0&&RNn.get(sg.b).e===0;
+function mkNode(x,y,e,m){const n={id:nId++,x,y,e,m};RNn.set(n.id,n);return n}
+function mkSeg(a,b,kind,prot,rt){if(a===b)return null;for(const q of RNs.values())if(q.kind===kind&&((q.a===a.id&&q.b===b.id)||(q.a===b.id&&q.b===a.id)))return q;const q={id:sId++,a:a.id,b:b.id,kind,prot:prot?1:0,net:-1,rt:rt||undefined};RNs.set(q.id,q);netsDirty=true;return q}
+function nearSeg(x,y,sg){const A=RNn.get(sg.a),B=RNn.get(sg.b),dx=B.x-A.x,dy=B.y-A.y,l2=dx*dx+dy*dy||1e-9;let t=((x-A.x)*dx+(y-A.y)*dy)/l2;t=Math.max(0,Math.min(1,t));const px=A.x+dx*t,py=A.y+dy*t;return{d:Math.hypot(x-px,y-py),t,x:px,y:py}}
+function segInter(x1,y1,x2,y2,x3,y3,x4,y4){const d=(x2-x1)*(y4-y3)-(y2-y1)*(x4-x3);if(Math.abs(d)<1e-9)return null;const t=((x3-x1)*(y4-y3)-(y3-y1)*(x4-x3))/d,u=((x3-x1)*(y2-y1)-(y3-y1)*(x2-x1))/d;return(t>=0&&t<=1&&u>=0&&u<=1)?{t,u}:null}
+function splitSeg(sg,u){const A=RNn.get(sg.a),B=RNn.get(sg.b);if(u<.03)return A;if(u>.97)return B;const n=mkNode(A.x+(B.x-A.x)*u,A.y+(B.y-A.y)*u,A.e,A.m);RNs.delete(sg.id);mkSeg(A,n,sg.kind,sg.prot,sg.rt);mkSeg(n,B,sg.kind,sg.prot,sg.rt);netsDirty=true;return n}
+function snapPt(x,y,e,kind){const m=medOf(kind);let best=null,bd=.85;
+ for(const n of RNn.values()){if(n.e!==e||n.m!==m)continue;const d=Math.hypot(n.x-x,n.y-y);if(d<bd){bd=d;best=n}}
+ if(best)return{x:best.x,y:best.y,e,node:best};
+ let bs=null;bd=.5;for(const sg of RNs.values()){if(medOf(sg.kind)!==m)continue;const A=RNn.get(sg.a),B=RNn.get(sg.b);if(A.e!==e||B.e!==e)continue;const r=nearSeg(x,y,sg);if(r.d<bd){bd=r.d;bs={sg,r}}}
+ if(bs)return{x:bs.r.x,y:bs.r.y,e,seg:bs.sg.id,t:bs.r.t};
+ return{x,y,e}}
+function resolveEnd(p,kind){if(p.node&&RNn.has(p.node.id))return p.node;if(p.seg&&RNs.has(p.seg))return splitSeg(RNs.get(p.seg),p.t);return mkNode(p.x,p.y,p.e,medOf(kind))}
+function addSeg(a,b,kind,prot,rt){if(a===b)return;const hits=[];
+ if(a.e===b.e){for(const sg of Array.from(RNs.values())){const A=RNn.get(sg.a),B=RNn.get(sg.b);if(A.e!==B.e||A.e!==a.e||medOf(sg.kind)!==medOf(kind))continue;if(sg.a===a.id||sg.a===b.id||sg.b===a.id||sg.b===b.id)continue;
+  const r=segInter(a.x,a.y,b.x,b.y,A.x,A.y,B.x,B.y);if(r&&r.t>.03&&r.t<.97&&r.u>.03&&r.u<.97)hits.push({t:r.t,u:r.u,sg})}}
+ hits.sort((p,q)=>p.t-q.t);let prev=a;for(const h of hits){if(!RNs.has(h.sg.id))continue;const n=splitSeg(h.sg,h.u);mkSeg(prev,n,kind,prot,rt);prev=n}
+ mkSeg(prev,b,kind,prot,rt)}
+function ptRectDist(x,y,b){const cx=b.i+b.w/2,cy=b.j+b.h/2,a=b.ang||0,c=Math.cos(a),s=Math.sin(a),dx=x-cx,dy=y-cy,lx=dx*c+dy*s,ly=-dx*s+dy*c;return Math.hypot(Math.max(Math.abs(lx)-b.w/2,0),Math.max(Math.abs(ly)-b.h/2,0))}
+function segRectDist(ax,ay,bx,by,cx,cy,c,s,hw,hh){
+ const x0=(ax-cx)*c+(ay-cy)*s,y0=-(ax-cx)*s+(ay-cy)*c,x1=(bx-cx)*c+(by-cy)*s,y1=-(bx-cx)*s+(by-cy)*c,dx=x1-x0,dy=y1-y0;let t0=0,t1=1,hit=true;
+ for(const[p,q]of[[-dx,x0+hw],[dx,hw-x0],[-dy,y0+hh],[dy,hh-y0]]){if(p===0){if(q<0){hit=false;break}}else{const r=q/p;if(p<0){if(r>t1){hit=false;break}if(r>t0)t0=r}else{if(r<t0){hit=false;break}if(r<t1)t1=r}}}
+ if(hit)return 0;
+ const pr=(x,y)=>Math.hypot(Math.max(Math.abs(x)-hw,0),Math.max(Math.abs(y)-hh,0));let d=Math.min(pr(x0,y0),pr(x1,y1));
+ for(const[qx,qy]of[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]]){const l2=dx*dx+dy*dy||1e-9;let t=((qx-x0)*dx+(qy-y0)*dy)/l2;t=Math.max(0,Math.min(1,t));d=Math.min(d,Math.hypot(qx-(x0+dx*t),qy-(y0+dy*t)))}
+ return d}
+function validateSeg(p,q,kind,internal,rt){const L=Math.hypot(q.x-p.x,q.y-p.y);if(L<1)return'短すぎます(1マス以上)';if(L>45)return'長すぎます(途中でつないで引いてください)';
+ for(const r of[p,q])if(r.x<.2||r.y<.2||r.x>N-.2||r.y>N-.2)return'マップ外です';
+ if(p.e<0||q.e<0||p.e>2||q.e>2)return'標高が範囲外です';
+ const dz=Math.abs(q.e-p.e)*EH;if(dz>0&&dz/L>.45)return'勾配が急すぎます(もっと長く引いてください)';
+ if(p.e===0&&q.e===0&&Math.abs(gh(q.x,q.y)-gh(p.x,p.y))/L>.5)return'地形の勾配が急すぎます';
+ const hw=kind===1?RTD[rt||'st'].hw:RW[kind],n=Math.ceil(L/.5);
+ for(let i=0;i<=n;i++){const t=i/n,x=p.x+(q.x-p.x)*t,y=p.y+(q.y-p.y)*t,e=p.e+(q.e-p.e)*t,ti=Math.floor(x),tj=Math.floor(y);
+  if(!internal&&!unl[zoneOf(ti,tj)])return'未開拓の土地には敷設できません';
+  if(e<.5){if(isWater(ti,tj))return'水の上には敷設できません(PgUpで高架に)';for(const b of buildings.values())if(ptRectDist(x,y,b)<hw-.02)return'建物と重なっています'}}
+ return''}
+function commitPath(pts,kind,internal,rt){for(const q of pts)if(q.e===undefined)q.e=0;const tr=trOf(kind,rt);let cost=0;
+ for(let i=0;i<pts.length-1;i++){const er=validateSeg(pts[i],pts[i+1],kind,internal,rt);if(er)return{err:er};cost+=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].y-pts[i].y)*tr.cost*(1+.9*Math.max(pts[i].e,pts[i+1].e))}
+ cost=Math.round(cost);if(!internal&&money<cost)return{err:'資金が足りません(必要 '+money0(cost)+')'};
+ const ns=pts.map((q,i)=>(i===0||i===pts.length-1)?resolveEnd(q,kind):mkNode(q.x,q.y,q.e,medOf(kind)));
+ for(let i=0;i<ns.length-1;i++)addSeg(ns[i],ns[i+1],kind,0,rt);
+ if(!internal)money-=cost;netsDirty=true;return{ok:true,cost,end:ns[ns.length-1]}}
+function removeSeg(sg){RNs.delete(sg.id);for(const id of[sg.a,sg.b]){if(id===ENT.n)continue;let used=false;for(const q of RNs.values())if(q.a===id||q.b===id){used=true;break}if(!used)RNn.delete(id)}netsDirty=true}
+function bez(a,c,b){const L=Math.hypot(c.x-a.x,c.y-a.y)+Math.hypot(b.x-c.x,b.y-c.y),n=Math.max(4,Math.ceil(L/2.2)),pts=[a];for(let i=1;i<n;i++){const t=i/n,u=1-t;pts.push({x:u*u*a.x+2*u*t*c.x+t*t*b.x,y:u*u*a.y+2*u*t*c.y+t*t*b.y,e:a.e})}pts.push(b);return pts}
+const roadCount=()=>{let L=0;for(const sg of RNs.values())if(sg.kind===1)L+=segLen(sg);return Math.round(L)+1};
+function loadRN(d){RNn=new Map();RNs=new Map();nId=1;sId=1;
+ if(d.rn){for(const[id,x,y,e,m]of d.rn.n)RNn.set(id,{id,x,y,e,m});for(const[id,a,b,kind,prot,rt]of d.rn.s)RNs.set(id,{id,a,b,kind,prot,net:-1,rt:rt||undefined});nId=d.rn.ni;sId=d.rn.si}
+ else if(d.trans){for(let k=0;k<N*N;k++)if(d.trans[k]){const nd=mkNode(Math.floor(k/N)+.5,k%N+.5,0,medOf(d.trans[k]));nd.kind=d.trans[k]}
+  const pos=new Map();for(const n of RNn.values())pos.set(Math.floor(n.x)*N+Math.floor(n.y),n);
+  for(const n of RNn.values()){const i=Math.floor(n.x),j=Math.floor(n.y);for(const[a,b]of[[1,0],[0,1]]){const o=pos.get((i+a)*N+j+b);if(o&&medOf(o.kind)===medOf(n.kind))mkSeg(n,o,o.kind===3?3:Math.min(n.kind,o.kind),0)}}
+  for(const n of RNn.values())delete n.kind}}
+function setEnt(dir,build){ENT.dir=dir;ENT.n=0;const pos=a=>dir===0?[a,24.5]:dir===1?[N-a,24.5]:dir===2?[24.5,a]:[24.5,N-a],g=pos(.3);ENT.k0=idx(Math.floor(g[0]),Math.floor(g[1]));
+ if(build){let prev=null;[.3,4.5,8.5,12.5,16.5,20.5,23.5].forEach((a,i)=>{const[x,y]=pos(a);let nd=null,bd=.8;for(const n of RNn.values()){const d=Math.hypot(n.x-x,n.y-y);if(n.e===0&&n.m==='s'&&d<bd){bd=d;nd=n}}if(!nd)nd=mkNode(x,y,0,'s');if(i===0)ENT.n=nd.id;if(prev)mkSeg(prev,nd,1,i<=3);prev=nd})}
+ else{let bd=1.6;for(const n of RNn.values()){const d=Math.hypot(n.x-g[0],n.y-g[1]);if(d<bd){bd=d;ENT.n=n.id}}}}
+const WL=0;let HM=new Float32Array((N+1)*(N+1)),TREES=[];
+const hv=(i,j)=>HM[Math.min(N,Math.max(0,i))*(N+1)+Math.min(N,Math.max(0,j))];
+function hraw(u,v){u=Math.min(N,Math.max(0,u));v=Math.min(N,Math.max(0,v));const i=Math.min(N-1,Math.floor(u)),j=Math.min(N-1,Math.floor(v)),fu=u-i,fy=v-j;return(hv(i,j)*(1-fu)+hv(i+1,j)*fu)*(1-fy)+(hv(i,j+1)*(1-fu)+hv(i+1,j+1)*fu)*fy}
+const gh=(u,v)=>Math.max(WL,hraw(u,v));
+const isWater=(i,j)=>(i<0||j<0||i>=N||j>=N)?false:(hv(i,j)+hv(i+1,j)+hv(i,j+1)+hv(i+1,j+1))/4<WL+.02;
+function genHeights(sd,dir){const r=rng(sd*131+7),L=9,A=[],B=[];for(let a=0;a<(L+1)*(L+1);a++){A.push(r());B.push(r())}
+ const sm=t=>t*t*(3-2*t),vn=(a,x,y)=>{const i=Math.floor(x),j=Math.floor(y),fx=sm(x-i),fy=sm(y-j),g=(p,q)=>a[Math.min(L,p)*(L+1)+Math.min(L,q)];return(g(i,j)*(1-fx)+g(i+1,j)*fx)*(1-fy)+(g(i,j+1)*(1-fx)+g(i+1,j+1)*fx)*fy},c=N/2;
+ for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const x=i/N*L,y=j/N*L,n1=vn(A,x,y)*.6+vn(A,x*2.1+3,y*2.1+1)*.3+vn(B,x*4.3,y*4.3)*.1,n2=vn(B,x*1.7,y*1.7),
+   d=Math.max(Math.abs(i-c),Math.abs(j-c))/c,m=sm(Math.min(1,Math.max(0,(d-.5)/.45)));
+  let h=(.25+n2*.35)*(1-m)+(n1-.33)*7*m;
+  {const al=dir===0?i:dir===1?N-i:dir===2?j:N-j,cr=Math.abs((dir<2?j:i)-24),w=Math.max(0,Math.min(1,(3.2-cr)/2.2))*Math.max(0,Math.min(1,(17-al)/3));if(w>0)h=h*(1-w)+.34*w}
+  HM[i*(N+1)+j]=h}}
+function genTrees(sd){const r=rng(sd*977+3);TREES=[];
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){const k=idx(i,j);if(isWater(i,j)||(terr[k]&&amt[k]>0))continue;const h=hraw(i+.5,j+.5),pr=.13+Math.max(0,h-.5)*.1,n=r()<pr?(r()<.4?2:1):0;
+  for(let q=0;q<n;q++)TREES.push({u:i+.15+r()*.7,v:j+.15+r()*.7,s:.7+r()*.6,t:r()<.7?0:1})}}
+function genTerrain(sd){
+ const r=rng(sd);terr=new Uint8Array(N*N);amt=new Float32Array(N*N);
+ const spots=[];
+ function blob(t,cx,cy,rad,rich){for(let x=Math.floor(cx-rad-2);x<=cx+rad+2;x++)for(let y=Math.floor(cy-rad-2);y<=cy+rad+2;y++){if(x<0||y<0||x>=N||y>=N||isWater(x,y))continue;const d=Math.hypot(x-cx,y-cy);if(d<rad+(r()-.5)*1.4&&!terr[idx(x,y)]){terr[idx(x,y)]=t;amt[idx(x,y)]=rich*(.6+r()*.7)*(1-d/(rad+2)*.45)}}}
+ function place(t,rad,rich,ok){for(let k=0;k<200;k++){const x=Math.floor(r()*(N-8))+4,y=Math.floor(r()*(N-8))+4;if(!ok(x,y)||isWater(x,y))continue;if(spots.some(s=>Math.hypot(s[0]-x,s[1]-y)<7))continue;spots.push([x,y]);blob(t,x,y,rad,rich);return}}
+ const inStart=(x,y)=>x>=14&&x<34&&y>=14&&y<34&&!(x>=17&&x<31&&y>=21&&y<28);
+ const dc=(x,y)=>Math.hypot(x-24,y-24);
+ const near=(x,y)=>inStart(x,y)&&dc(x,y)>7&&dc(x,y)<13;
+ const outside=(x,y)=>x<12||x>=36||y<12||y>=36;
+ place(1,2.6,3600,near);place(2,2.5,3200,near);place(1,2.3,3600,near);place(2,2.2,3200,inStart);
+ place(3,2.6,3800,(x,y)=>outside(x,y)&&dc(x,y)<22);
+ for(let k=0;k<3;k++){place(1,2.8,4200,outside);place(2,2.8,3800,outside)}
+ for(let k=0;k<3;k++)place(3,2.8,4200,outside);
+}
+function resetWorld(sd){
+ HED=new Set();hver++;shoreSeed=-1;DIS=new Uint8Array(N*N);DP={};buses=[];seed=sd;genHeights(sd,entDirOf(sd));genTerrain(sd);genTrees(sd);unl=new Uint8Array(16);for(const z of [5,6,9,10])unl[z]=1;
+ occ=new Int32Array(N*N);trans=new Uint8Array(N*N);tileNet=new Int32Array(N*N).fill(-1);nets=[];buildings=new Map();nextId=1;ZC=[];zhDirty=true;POL={};impSpent=0;lastImp=0;impR=0;taxR=0;saleR=0;lastRev=0;TAX=9;cars=[];maxPop=0;msN=0;RNn=new Map();RNs=new Map();nId=1;sId=1;ELV=0;ANG=0;RS=null;CURVE=false;arrDirty=netsDirty=true;
+ money=30000;gtime=0;month=1;year=1;T={};research=null;PS=WS=LAB=1;revenue=0;accIn=0;rateIn=0;bal=0;goalsDone={};prod={};soldN={};hist=[];rp={};rs={};pL={};sL={};
+ for(const k in ITEMS)mult[k]=1;ev={name:'',until:0,price:{},labor:1,power:1};sel=null;selTile=null;moving=null;
+ cam={x:0,y:30,zoom:1.1,yaw:Math.PI/4,pitch:.5};
+ setEnt(entDirOf(sd),true);
+ rebuildNets();recalc();toast('外部接続道路から街を伸ばしましょう。「ゾーン」で住宅を塗り、発電と給水を用意します');
+}
+
+/* ---------- placement ---------- */
+function dimsOf(szIdx,r){let w=SZ[szIdx].w,h=SZ[szIdx].h;if(r)[w,h]=[h,w];return[w,h]}
+function canPlaceR(type,s,cx,cy,a,ignore){
+ const d=D[type],[w,h]=dimsOf(s,0),co=Math.cos(a),si=Math.sin(a),cs=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[cx+u*w/2*co-v*h/2*si,cy+u*w/2*si+v*h/2*co]);
+ for(const[x,y]of cs)if(x<-1e-6||y<-1e-6||x>N+1e-6||y>N+1e-6)return{ok:false,r:'マップ外です'};
+ const tl=tilesOf(cx,cy,a,w,h),sh=cs.map(([x,y])=>[cx+(x-cx)*.9999,cy+(y-cy)*.9999]);
+ for(const k of tl)if(isWater(Math.floor(k/N),k%N))return{ok:false,r:'水の上には建てられません'};
+ for(const[x,y]of sh)if(isWater(Math.floor(x),Math.floor(y)))return{ok:false,r:'水の上には建てられません'};
+ let mn=1e9,mx=-1e9;for(const[x,y]of[...cs,[cx,cy]]){const q=hraw(x,y);mn=Math.min(mn,q);mx=Math.max(mx,q)}
+ if(mx-mn>1)return{ok:false,r:'傾斜が急すぎます(高低差 '+(mx-mn).toFixed(1)+')'};
+ for(const[x,y]of sh)if(!unl[zoneOf(Math.floor(x),Math.floor(y))])return{ok:false,r:'未開拓の土地です(開拓ツールで購入)'};
+ for(const k of tl)if(!unl[zoneOf(Math.floor(k/N),k%N)])return{ok:false,r:'未開拓の土地です(開拓ツールで購入)'};
+ const me=rectOf(cx,cy,a,w,h),R0=Math.hypot(w,h)/2;
+ for(const b of buildings.values()){if(b.id===ignore)continue;if(Math.hypot(b.i+b.w/2-cx,b.j+b.h/2-cy)>Math.hypot(b.w,b.h)/2+R0+.1)continue;if(rectsOverlap(me,rectOf(b.i+b.w/2,b.j+b.h/2,b.ang||0,b.w,b.h)))return{ok:false,r:'他の建物と重なっています'}}
+ for(const sg of RNs.values()){if(!ground(sg))continue;const A=RNn.get(sg.a),B=RNn.get(sg.b);if(Math.min(A.x,B.x)>cx+R0+1||Math.max(A.x,B.x)<cx-R0-1||Math.min(A.y,B.y)>cy+R0+1||Math.max(A.y,B.y)<cy-R0-1)continue;
+  if(segRectDist(A.x,A.y,B.x,B.y,cx,cy,me.c,me.s,w/2,h/2)<hwOf(sg)-.03)return{ok:false,r:'道路・コンベア等と重なっています'}}
+ let cov=0;if(d.res)for(const k of tl)if(terr[k]===d.res&&amt[k]>0)cov++;
+ if(d.res&&!cov)return{ok:false,r:'対応する資源の上に設置してください'};
+ return{ok:true,w,h,cov,tl}}
+function gridXf(s,r,i0,j0){const[w,h]=dimsOf(s,0),[fw,fh]=r?[h,w]:[w,h];return{cx:i0+fw/2,cy:j0+fh/2,a:r?Math.PI/2:0}}
+function canPlace(type,s,r,i0,j0,ign){const g=gridXf(s,r,i0,j0);return canPlaceR(type,s,g.cx,g.cy,g.a,ign)}
+function tilesOf(cx,cy,a,w,h){const c=Math.cos(a),s2=Math.sin(a),R=Math.hypot(w,h)/2+.6,out=[];
+ for(let i=Math.max(0,Math.floor(cx-R));i<=Math.min(N-1,Math.floor(cx+R));i++)for(let j=Math.max(0,Math.floor(cy-R));j<=Math.min(N-1,Math.floor(cy+R));j++){const dx=i+.5-cx,dy=j+.5-cy,lx=dx*c+dy*s2,ly=-dx*s2+dy*c;if(Math.abs(lx)<=w/2+.001&&Math.abs(ly)<=h/2+.001)out.push(idx(i,j))}
+ const ck=idx(Math.min(N-1,Math.max(0,Math.floor(cx))),Math.min(N-1,Math.max(0,Math.floor(cy))));if(!out.includes(ck))out.push(ck);return out}
+function rectsOverlap(A,B){const ax=[[A.c,A.s],[-A.s,A.c]],bx=[[B.c,B.s],[-B.s,B.c]];
+ for(const[ux,uy]of[...ax,...bx]){const dx=B.cx-A.cx,dy=B.cy-A.cy,dist=Math.abs(dx*ux+dy*uy),ra=A.hw*Math.abs(A.c*ux+A.s*uy)+A.hh*Math.abs(-A.s*ux+A.c*uy),rb=B.hw*Math.abs(B.c*ux+B.s*uy)+B.hh*Math.abs(-B.s*ux+B.c*uy);if(dist>ra+rb-.01)return false}return true}
+const rectOf=(cx,cy,a,w,h)=>({cx,cy,c:Math.cos(a),s:Math.sin(a),hw:w/2,hh:h/2});
+const tcB=b=>idx(Math.floor(b.i+b.w/2),Math.floor(b.j+b.h/2));
+const capOf=b=>6*bsz(b).a*(1+.4*((b.cl||1)-1));
+const costOf=(type,s)=>Math.round(D[type].cost*SZ[s].cm/10)*10;
+function addBR(type,s,cx,cy,a,free){
+ const c=canPlaceR(type,s,cx,cy,a,0);if(!c.ok){if(!free)toast(c.r);return null}
+ const cost=free?0:costOf(type,s);if(money<cost){toast('資金が足りません');return null}
+ money-=cost;
+ const b={id:nextId++,type,sz:s,i:cx-c.w/2,j:cy-c.h/2,w:c.w,h:c.h,ang:a,rot:0,lvl:0,in:{},out:{},store:{},st:'idle',util:0,pop:0,paid:free?costOf(type,s)*.6:cost,nets:{s:[],f:[]},roadAdj:false,pw:0,cov:c.cov,tl:c.tl};
+ const d=D[type];if(d.burn)b.in[d.fuel]=15;
+ for(const k of b.tl)occ[k]=b.id;
+ buildings.set(b.id,b);arrDirty=netsDirty=true;return b}
+function addB(type,s,r,i0,j0,free){const g=gridXf(s,r,i0,j0);return addBR(type,s,g.cx,g.cy,g.a,free)}
+function moveBR(b,cx,cy,a){const c=canPlaceR(b.type,b.sz,cx,cy,a,b.id);if(!c.ok){toast(c.r);return false}
+ for(const k of b.tl)if(occ[k]===b.id)occ[k]=0;b.i=cx-c.w/2;b.j=cy-c.h/2;b.ang=a;b.cov=c.cov;b.tl=c.tl;for(const k of b.tl)occ[k]=b.id;netsDirty=true;return true}
+function removeB(b,refund=true){
+ if(refund)money+=Math.floor(b.paid*.4);
+ for(const k of b.tl)if(occ[k]===b.id)occ[k]=0;
+ buildings.delete(b.id);if(sel===b.id)sel=null;arrDirty=netsDirty=true}
+function placeTrans(kindName,i,j){const tr=TR[kindName],kind=tr.t;if(i<0||j<0||i>=N||j>=N)return 0;if(!unl[zoneOf(i,j)])return -1;if(isWater(i,j))return 0;
+ for(const b of buildings.values())if(ptRectDist(i+.5,j+.5,b)<RW[kind]-.02)return 0;
+ for(const n of RNn.values())if(n.e===0&&n.m===medOf(kind)&&Math.abs(n.x-i-.5)<.01&&Math.abs(n.y-j-.5)<.01)return 0;
+ if(money<tr.cost)return -2;money-=tr.cost;const nd=mkNode(i+.5,j+.5,0,medOf(kind));
+ for(const o of RNn.values()){if(o===nd||o.e!==0||o.m!==nd.m)continue;const ax=Math.abs(o.x-nd.x),ay=Math.abs(o.y-nd.y);if(Math.abs(ax+ay-1)<.01&&(ax<.01||ay<.01))mkSeg(o,nd,kind,0)}
+ if(!Array.from(RNs.values()).some(q=>q.a===nd.id||q.b===nd.id)){let bs=null,bd=1.02;for(const q of RNs.values()){if(medOf(q.kind)!==nd.m||!ground(q))continue;const r=nearSeg(nd.x,nd.y,q);if(r.d>.05&&r.d<bd){bd=r.d;bs={q,r}}}if(bs){const n2=splitSeg(bs.q,bs.r.t);mkSeg(nd,n2,kind,0)}}
+ netsDirty=true;return 1}
+function zhBuild(){ZH=new Map();for(const c of ZC){const k=Math.floor(c.x)*64+Math.floor(c.y);let l=ZH.get(k);if(!l){l=[];ZH.set(k,l)}l.push(c)}zhDirty=false}
+function mkCell(x,y,a,z){const c={x,y,a,z,c:Math.cos(a),s:Math.sin(a)};ZC.push(c);zhDirty=true;return c}
+function zoneAt(x,y){if(zhDirty)zhBuild();const bi=Math.floor(x),bj=Math.floor(y);for(let i=bi-1;i<=bi+1;i++)for(let j=bj-1;j<=bj+1;j++){const l=ZH.get(i*64+j);if(!l)continue;for(const c of l){const dx=x-c.x,dy=y-c.y,lx=dx*c.c+dy*c.s,ly=-dx*c.s+dy*c.c;if(Math.abs(lx)<=.5001&&Math.abs(ly)<=.5001)return c.z}}return 0}
+function cellNear(x,y,r){if(zhDirty)zhBuild();const bi=Math.floor(x),bj=Math.floor(y);for(let i=bi-1;i<=bi+1;i++)for(let j=bj-1;j<=bj+1;j++){const l=ZH.get(i*64+j);if(l)for(const c of l)if(Math.hypot(c.x-x,c.y-y)<r)return c}return null}
+function roadFrame(x,y){let best=null,bd=1e9;for(const sg of RNs.values()){if(sg.kind!==1||!ground(sg))continue;const r=nearSeg(x,y,sg);if(r.d<bd){bd=r.d;best={sg,r}}}return best?{sg:best.sg,r:best.r,d:bd}:null}
+const segAng=sg=>{const A=RNn.get(sg.a),B=RNn.get(sg.b);return Math.atan2(B.y-A.y,B.x-A.x)};
+/* cells are laid out along each road, up to 6 deep on both sides, rotated with the road */
+function zoneCands(cx,cy,rad,zt){
+ const out=[],gs=[];
+ for(const sg of RNs.values()){if(sg.kind!==1||!ground(sg))continue;const A=RNn.get(sg.a),B=RNn.get(sg.b),L=segLen(sg);gs.push({sg,A,B,L,hw:hwOf(sg),tx:(B.x-A.x)/L,ty:(B.y-A.y)/L})}
+ /* two road pieces that meet at a plain bend (no junction) form one continuous road */
+ const bend=(p,q)=>{for(const id of[p.sg.a,p.sg.b])if((id===q.sg.a||id===q.sg.b)&&(NS.get(id)||[]).length===2)return true;return false};
+ const R=.47,mkR=(x,y,a)=>({cx:x,cy:y,c:Math.cos(a),s:Math.sin(a),hw:R,hh:R});
+ const add=(x,y,a,own)=>{
+  if(Math.hypot(x-cx,y-cy)>rad)return;
+  if(x<.5||y<.5||x>N-.5||y>N-.5||isWater(Math.floor(x),Math.floor(y))||!unl[zoneOf(Math.floor(x),Math.floor(y))])return;
+  const dOwn=own?nearSeg(x,y,own.sg).d:1e9;
+  for(const q of gs){if(q===own)continue;const d=nearSeg(x,y,q.sg).d;
+   if(own&&d<dOwn-.02)return;                                  /* the inside of a bend belongs to whichever road is nearer */
+   if(d<q.hw+.45&&!(own&&bend(own,q)))return}                   /* never on top of another road */
+  const me=mkR(x,y,a);
+  for(const o of out){if(Math.hypot(o.x-x,o.y-y)<.3)return;if(Math.hypot(o.x-x,o.y-y)<1.4&&rectsOverlap(me,mkR(o.x,o.y,o.a)))return}
+  if(zhDirty)zhBuild();const bi=Math.floor(x),bj=Math.floor(y);
+  for(let i=bi-1;i<=bi+1;i++)for(let j=bj-1;j<=bj+1;j++){const l=ZH.get(i*64+j);if(!l)continue;for(const c of l){const dd=Math.hypot(c.x-x,c.y-y);
+   if(dd<.3){if(c.z!==zt)out.push({x:c.x,y:c.y,a:c.a,ex:c});return}
+   if(dd<1.4&&rectsOverlap(me,mkR(c.x,c.y,c.a)))return}}
+  out.push({x,y,a,ex:null})};
+ /* cells along every road piece, both sides, up to 6 deep, turned with the road */
+ for(const g of gs){if(nearSeg(cx,cy,g.sg).d>rad+g.hw+6.6)continue;const n=Math.max(1,Math.round(g.L)),a=Math.atan2(g.ty,g.tx);
+  for(const side of[1,-1]){const nx=-g.ty*side,ny=g.tx*side;
+   for(let k=0;k<n;k++){const t=(k+.5)/n,px=g.A.x+(g.B.x-g.A.x)*t,py=g.A.y+(g.B.y-g.A.y)*t;
+    for(let d=0;d<6;d++){const off=g.hw+.02+d+.5;add(px+nx*off,py+ny*off,a,g)}}}}
+ /* on the outside of a bend the strips pull apart: fill the wedge with a fan of cells */
+ for(const nd of RNn.values()){const l=NS.get(nd.id);if(!l||l.length!==2||nd.e!==0||Math.hypot(nd.x-cx,nd.y-cy)>rad+7)continue;
+  const[s1,s2]=l;if(s1.kind!==1||s2.kind!==1||!ground(s1)||!ground(s2))continue;
+  const o1=RNn.get(s1.a)===nd?RNn.get(s1.b):RNn.get(s1.a),o2=RNn.get(s2.a)===nd?RNn.get(s2.b):RNn.get(s2.a);
+  let ix=nd.x-o1.x,iy=nd.y-o1.y,ox=o2.x-nd.x,oy=o2.y-nd.y;const il=Math.hypot(ix,iy)||1,ol=Math.hypot(ox,oy)||1;ix/=il;iy/=il;ox/=ol;oy/=ol;
+  const cr=ix*oy-iy*ox,th=Math.atan2(Math.abs(cr),ix*ox+iy*oy);if(th<.12)continue;
+  const side=cr>0?-1:1,f1=Math.atan2(ix*side,-iy*side),f2=Math.atan2(ox*side,-oy*side),dl=((f2-f1+Math.PI*3)%(Math.PI*2))-Math.PI,hw=(hwOf(s1)+hwOf(s2))/2;
+  for(let d=0;d<6;d++){const r=hw+.02+d+.5,m=Math.round(r*Math.abs(dl));for(let k=0;k<m;k++){const an=f1+dl*(k+.5)/m;add(nd.x+Math.cos(an)*r,nd.y+Math.sin(an)*r,an+Math.PI/2,null)}}}
+ return out}
+const zoneR=()=>1.4+szi*.9;
+function paintZone(ci,cj){const zt=ZT[tool],list=zoneCands(ci+.5,cj+.5,zoneR(),zt.z);let n=0;for(const c of list){if(money<zt.c)break;money-=zt.c;if(c.ex)c.ex.z=zt.z;else mkCell(c.x,c.y,c.a,zt.z);n++}if(n)zhDirty=true;return n}
+function clearZoneAt(x,y,r){const b=ZC.length;ZC=ZC.filter(c=>Math.hypot(c.x-x,c.y-y)>=r);if(ZC.length!==b){zhDirty=true;return true}return false}
+function pruneZones(){if(!ZC.length)return;const b=ZC.length;ZC=ZC.filter(c=>{const f=roadFrame(c.x,c.y);return f&&f.d<=hwOf(f.sg)+6.7});if(ZC.length!==b)zhDirty=true}
+function rectInZone(cx,cy,a,w,h,zt){const co=Math.cos(a),si=Math.sin(a),nu=Math.max(2,Math.ceil(w/.5)),nv=Math.max(2,Math.ceil(h/.5));for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=(-w/2+.08)+(w-.16)*i/nu,v=(-h/2+.08)+(h-.16)*j/nv;if(zoneAt(cx+u*co-v*si,cy+u*si+v*co)!==zt)return false}return true}
+function loadZones(d){ZC=[];zhDirty=true;if(d.zc){for(const[x,y,a,z]of d.zc)mkCell(x,y,a,z)}else if(d.zone){for(let k=0;k<N*N;k++)if(d.zone[k]){const x=Math.floor(k/N)+.5,y=k%N+.5,f=roadFrame(x,y);mkCell(x,y,f?segAng(f.sg):0,d.zone[k])}}}
+const tfR=()=>1.6+szi*.9,disR=()=>1.4+szi*.8;
+function vertLocked(i,j){for(const b of arr)if(ptRectDist(i,j,b)<.8)return true;for(const sg of RNs.values()){if(!ground(sg))continue;if(nearSeg(i,j,sg).d<hwOf(sg)+.9)return true}return false}
+function terraform(cx,cy,mode,preview){const r=tfR();let n=0,skipped=0,cost=0;
+ for(let i=Math.max(1,Math.floor(cx-r));i<=Math.min(N-1,Math.ceil(cx+r));i++)for(let j=Math.max(1,Math.floor(cy-r));j<=Math.min(N-1,Math.ceil(cy+r));j++){
+  const d=Math.hypot(i-cx,j-cy);if(d>r)continue;if(!unl[zoneOf(Math.min(N-1,i),Math.min(N-1,j))])continue;
+  const k=i*(N+1)+j,v=HM[k],w=Math.pow(1-d/r,1.4);let nv=mode==='raise'?v+.2*w:mode==='lower'?v-.2*w:v+(tfTarget-v)*.5*w;nv=Math.max(-1.6,Math.min(4.6,nv));if(Math.abs(nv-v)<5e-4)continue;
+  if(vertLocked(i,j)){skipped++;continue}
+  const c1=TF[mode].c*Math.min(1,Math.abs(nv-v)/.2)+.5;if(preview){cost+=c1;n++;continue}if(money<c1)break;money-=c1;cost+=c1;HM[k]=nv;HED.add(k);n++}
+ if(!preview&&n){hver++;shoreSeed=-1}
+ return{n,skipped,cost}}
+function tagAt(u,v,txt,ok){const q=P(u,v,.6);ctx.font='bold 11px sans-serif';ctx.textAlign='center';const w=ctx.measureText(txt).width+10;ctx.fillStyle='#000b';ctx.fillRect(q[0]-w/2,q[1]-24,w,16);ctx.fillStyle=ok?'#bff5d0':'#ffb3ac';ctx.fillText(txt,q[0],q[1]-12)}
+function brushPreview(){if(ZT[tool])return zonePreview();if(!hoverW)return;
+ if(TF[tool]){if(tool==='level'&&!painting)tfTarget=hraw(hoverW.u,hoverW.v);const r=terraform(hoverW.u,hoverW.v,tool,true);ring(hoverW.u,hoverW.v,tfR(),tool==='raise'?'#d9b36a':tool==='lower'?'#6aa8d9':'#ffffff');
+  tagAt(hoverW.u,hoverW.v,TF[tool].n+' '+money0(r.cost)+(r.skipped?' / 建物・道路の下は不可':''),money>=r.cost)}
+ else if(DT[tool]){ring(hoverW.u,hoverW.v,disR(),DCOLH[DT[tool].z]);tagAt(hoverW.u,hoverW.v,'地区'+DT[tool].z,true)}}
+function zonePreview(){if(!hoverW)return;const zt=ZT[tool],list=zoneCands(hoverW.u,hoverW.v,zoneR(),zt.z);ring(hoverW.u,hoverW.v,zoneR(),'#ffffff');
+ for(const c of list){const co=Math.cos(c.a),si=Math.sin(c.a);poly([[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([u,v])=>P(c.x+u*co-v*si,c.y+u*si+v*co,.03)),'rgba(255,255,255,.2)','rgba(255,255,255,.7)',1)}
+ const q=P(hoverW.u,hoverW.v,.6),txt=list.length+'区画 / '+money0(list.length*zt.c);ctx.font='bold 11px sans-serif';ctx.textAlign='center';const w=ctx.measureText(txt).width+10;ctx.fillStyle='#000b';ctx.fillRect(q[0]-w/2,q[1]-24,w,16);ctx.fillStyle=money>=list.length*zt.c?'#bff5d0':'#ffb3ac';ctx.fillText(txt,q[0],q[1]-12)}
+function drawZones(){if(!ZC.length)return;const s=S(),st=ZT[tool]?'rgba(255,255,255,.28)':null;for(const c of ZC){const p0=P(c.x,c.y,0);if(p0[0]<-s*2||p0[0]>cw+s*2||p0[1]<-s*4||p0[1]>ch+s*2)continue;poly([[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([u,v])=>P(c.x+u*c.c-v*c.s,c.y+u*c.s+v*c.c,.02)),ZCOL[c.z],st,1)}}
+function removeAt(i,j){
+ if(i<0||j<0||i>=N||j>=N)return false;const k=idx(i,j);
+ if(occ[k]){removeB(buildings.get(occ[k]));return true}
+ let best=null,bd=.72;for(const sg of RNs.values()){const r=nearSeg(i+.5,j+.5,sg),d=r.d+(ground(sg)?0:.3);if(d<bd){bd=d;best=sg}}
+ if(best){if(best.prot){toast('外部接続道路は撤去できません');return false}money+=Math.floor(segLen(best)*trOf(best.kind,best.rt).cost*.4);removeSeg(best);return true}
+ for(const n of RNn.values())if(n.id!==ENT.n&&Math.hypot(n.x-i-.5,n.y-j-.5)<.6){let used=false;for(const q of RNs.values())if(q.a===n.id||q.b===n.id){used=true;break}if(!used){RNn.delete(n.id);return true}}
+ if(clearZoneAt(i+.5,j+.5,.75))return true;if(DIS[k]){DIS[k]=0;return true}
+ return false}
+function moveB(b,i0,j0,r){const g=gridXf(b.sz,r,i0,j0);return moveBR(b,g.cx,g.cy,g.a)}
+function upgradeCost(b){return Math.round(D[b.type].cost*bsz(b).cm*.7*(b.lvl+1)/10)*10}
+function canUpgrade(b){const c=D[b.type].cat;return b.lvl<3&&(c==='mine'||c==='proc'||c==='gen'||c==='market'||c==='store')&&D[b.type].cat!=='park'&&!(b.type==='solar'&&false)}
+function buyZone(zi,zj){
+ const z=zi*ZN+zj;if(zi<0||zj<0||zi>=ZN||zj>=ZN)return;
+ if(unl[z]){toast('すでに開拓済みです');return}
+ const nb=[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>zi+a>=0&&zi+a<ZN&&zj+b>=0&&zj+b<ZN&&unl[(zi+a)*ZN+zj+b]);
+ if(!nb){toast('開拓済みの土地に隣接する区画のみ購入できます');return}
+ const c=zoneCost();if(money<c){toast('資金が足りません('+money0(c)+')');return}
+ money-=c;unl[z]=1;toast('土地を開拓しました');}
+const zoneCost=()=>Math.round(3000*(1+.4*(unlockedCount()-4))/100)*100;
+
+/* ---------- logistics networks ---------- */
+function rebuildNets(){
+ const old=nets;nets=[];NS=new Map();
+ for(const sg of RNs.values()){sg.net=-1;for(const id of[sg.a,sg.b]){let l=NS.get(id);if(!l){l=[];NS.set(id,l)}l.push(sg)}}
+ netUpk=0;roadLen=0;
+ for(const sg0 of RNs.values()){if(sg0.net>=0)continue;const med=medOf(sg0.kind);
+  const net={id:nets.length,med,tiles:0,cap:99,first:sg0.id,pool:{},bl:[],stores:[],load:0,bp:0,bq:0,pm:0,qm:0};
+  const st=[sg0];sg0.net=net.id;let mc=99;
+  while(st.length){const sg=st.pop(),L=segLen(sg),A=RNn.get(sg.a),B=RNn.get(sg.b);net.tiles+=L;mc=Math.min(mc,tileCap(sg.kind)*(sg.kind===1?rtOf(sg).cap:1));netUpk+=L*.02*(1+Math.max(A.e,B.e)*.5)*(sg.kind===1?1+(rtOf(sg).cap-1)*.5:1);if(sg.kind===1)roadLen+=L;if(sg.id<net.first)net.first=sg.id;
+   if(sg.a===ENT.n||sg.b===ENT.n)net.ext=true;
+   for(const id of[sg.a,sg.b])for(const q of NS.get(id))if(q.net<0&&medOf(q.kind)===med){q.net=net.id;st.push(q)}}
+  net.cap=mc/(1+net.tiles/90);nets.push(net)}
+ for(const o of old){const sg=RNs.get(o.first),n=sg&&sg.net>=0?nets[sg.net]:null;if(n&&n.med===o.med){for(const it in o.pool)n.pool[it]=(n.pool[it]||0)+o.pool[it];if(n.load===0)n.load=o.load}}
+ trans.fill(0);tileNet.fill(-1);
+ for(const sg of RNs.values()){if(!ground(sg))continue;const A=RNn.get(sg.a),B=RNn.get(sg.b),n=Math.max(1,Math.ceil(segLen(sg)/.3));
+  for(let i=0;i<=n;i++){const ti=Math.floor(A.x+(B.x-A.x)*i/n),tj=Math.floor(A.y+(B.y-A.y)*i/n);if(ti<0||tj<0||ti>=N||tj>=N)continue;const k=idx(ti,tj);if(!trans[k]||sg.kind<trans[k]){trans[k]=sg.kind;tileNet[k]=sg.net}}}
+ if(arrDirty){arr=Array.from(buildings.values());arrDirty=false}
+ const gs=[];for(const sg of RNs.values())if(ground(sg)){const A=RNn.get(sg.a),B=RNn.get(sg.b);gs.push({sg,ax:A.x,ay:A.y,bx:B.x,by:B.y,hw:hwOf(sg)})}
+ for(const b of arr){b.nets={s:[],f:[]};b.roadAdj=false;const seen=new Set(),cx=b.i+b.w/2,cy=b.j+b.h/2,a=b.ang||0,c=Math.cos(a),s2=Math.sin(a),rr=Math.hypot(b.w,b.h)/2+1.4;
+  for(const g of gs){const dx=g.bx-g.ax,dy=g.by-g.ay,l2=dx*dx+dy*dy||1e-9;let t=((cx-g.ax)*dx+(cy-g.ay)*dy)/l2;t=Math.max(0,Math.min(1,t));if(Math.hypot(cx-(g.ax+dx*t),cy-(g.ay+dy*t))>rr+g.hw)continue;
+   if(segRectDist(g.ax,g.ay,g.bx,g.by,cx,cy,c,s2,b.w/2,b.h/2)>g.hw+.55)continue;
+   if(g.sg.kind===1)b.roadAdj=true;const n=g.sg.net;if(n<0||seen.has(n))continue;seen.add(n);const net=nets[n];b.nets[net.med].push(net);net.bl.push(b);const d=D[b.type];if(d.cat==='store'&&d.med===net.med)net.stores.push(b)}
+  b.nets.s.sort((p,q)=>q.cap-p.cap);b.nets.f.sort((p,q)=>q.cap-p.cap);b.ext=b.nets.s.some(n=>n.ext)}
+ pruneZones();calcBusAct();planBuses();netsDirty=false}
+const poolCap=net=>12+net.tiles*.6;
+const outCap=b=>10*bsz(b).rm;
+const inCap=(b,it)=>{const d=D[b.type];return d.burn?d.burn*bsz(b).rm*30+2:(d.in[it]*6+4)*bsz(b).rm};
+const storeCap=b=>D[b.type].cap*bsz(b).rm*(1+.5*b.lvl)*(T.storeX?1.5:1);
+const storeSum=b=>{let s=0;for(const k in b.store)s+=b.store[k];return s};
+const lvlM=b=>1+.3*b.lvl;
+function powerUse(b){const d=D[b.type];if(!d.pw)return 0;const rm=bsz(b).rm;return d.pw*(d.cat==='mine'?Math.max(1,b.cov||1):rm)*(T.eff?.75:1)*ev.power*(b.st==='run'||d.cat==='house'||d.cat==='shop'||d.cat==='water'?1:.35)}
+function pullInto(b,it,need){
+ const m=ITEMS[it].m;let got=0;
+ for(const net of b.nets[m]){if(need<=1e-9)break;const av=net.pool[it]||0,t=Math.min(need,av,net.bq);if(t>1e-9){net.pool[it]=av-t;net.bq-=t;net.qm+=t;need-=t;got+=t}}
+ if(need>1e-9)for(const net of b.nets[m]){for(const s of net.stores){if(need<=1e-9)break;const have=s.store[it]||0,t=Math.min(need,have,net.bq);if(t>1e-9){s.store[it]=have-t;net.bq-=t;net.qm+=t;need-=t;got+=t}}}
+ if(got>0)b.in[it]=(b.in[it]||0)+got;return got}
+
+/* ---------- simulation ---------- */
+function step(dt){
+ if(netsDirty)rebuildNets();
+ if(research){research.p+=dt;if(research.p>=TECHS[research.id].t){T[research.id]=true;toast('研究完了: '+TECHS[research.id].n);research=null;netsDirty=true;buildToolbar()}}
+ for(const n of nets){n.bp=n.bq=n.cap*dt;n.pm=0;n.qm=0}
+ const L=arr,len=L.length;off=len?(off+1)%len:0;
+ let supply=0,demand=0;
+ for(const b of L){const d=D[b.type];
+  if(d.cat==='gen'){const rm=bsz(b).rm;if(d.burn){const need=d.burn*rm*dt,have=b.in[d.fuel]||0,f=Math.min(1,have/need);b.in[d.fuel]=have-need*f;b.pw=f;b.st=f>.99?'run':'noinput'}else{b.pw=1;b.st='run'}
+   supply+=d.gen*rm*lvlM(b)*(T.gen2?1.25:1)*b.pw}
+  else demand+=powerUse(b)}
+ const dmd=demand*(POL.eco?.88:1);PS=dmd<=0.01?1:Math.min(1,supply/dmd);
+ const eff=PS*Math.max(.25,LAB)*ev.labor*(POL.env?.9:1);
+ for(let n=0;n<len;n++){const b=L[(n+off)%len];if(!b.out)continue;for(const o in b.out){let a=b.out[o];if(!(a>1e-9))continue;
+  for(const net of b.nets[ITEMS[o].m]){if(a<=1e-9)break;const room=poolCap(net)-(net.pool[o]||0),t=Math.min(a,room,net.bp);if(t>1e-9){net.pool[o]=(net.pool[o]||0)+t;net.bp-=t;net.pm+=t;a-=t;b.out[o]-=t}}}}
+ for(let n=0;n<len;n++){const b=L[(n+off)%len],d=D[b.type];
+  if(d.cat==='gen'&&d.burn){const need=inCap(b,d.fuel)-(b.in[d.fuel]||0);if(need>.01)pullInto(b,d.fuel,need)}}
+ for(let n=0;n<len;n++){const b=L[(n+off)%len],d=D[b.type];
+  if(d.cat==='proc'){for(const it in d.in){const need=inCap(b,it)-(b.in[it]||0);if(need>.01)pullInto(b,it,need)}}}
+ for(const b of L){const d=D[b.type];if(d.cat==='mine'||d.cat==='proc')runMachine(b,d,dt,eff*((dpOf(b)||{}).ind?1.1:1));else if(d.cat==='market')runMarket(b,d,dt);else if(d.cat==='imp')runImport(b,d,dt,eff)}
+ for(const net of nets){if(!net.stores.length)continue;
+  for(const it in net.pool){if(ITEMS[it].m!==net.med)continue;for(const s of net.stores){let av=net.pool[it];if(av<=1e-9)break;const room=storeCap(s)-storeSum(s),t=Math.min(av,room,net.bq);if(t>1e-9){s.store[it]=(s.store[it]||0)+t;net.pool[it]-=t;net.bq-=t;net.qm+=t}}}}
+ for(const b of L){const d=D[b.type];if(d.cat==='house'&&!b.ab){const ok=b.roadAdj&&b.ext&&PS>.5&&WS>.5&&rating>=20,bad=!b.roadAdj||!b.ext||PS<.3||WS<.3,cap=capOf(b);b.pop=Math.max(0,Math.min(cap,b.pop+(ok?dt*cap*.012*(rating/60)*(pop>=150&&!popLock('clinic')?.75+.25*cvR.clinic:1):(bad?-dt*cap*.004:0))))}}
+ for(const net of nets){const u=Math.max(net.pm,net.qm)/Math.max(1e-6,net.cap*dt);net.load+=(Math.min(1.2,u)-net.load)*Math.min(1,dt/4)}
+ gtime+=dt;slow+=dt;
+ if(slow>=1){slow-=1;slowTick()}
+ if(gtime-lastTime>=MONTH){lastTime=gtime;monthTick()}}
+function runMachine(b,d,dt,eff){
+ const rm=bsz(b).rm,lv=lvlM(b);let capRate,tech=1;
+ if(d.cat==='mine'){let cov=0;for(const k of b.tl){if(terr[k]===d.res&&amt[k]>1)cov++}
+  b.cov=cov;if(!cov){b.st='depleted';b.util=0;return}capRate=d.rate*cov*lv*(T.drill?1.3:1)*(T.drill2?1.3:1)}
+ else{capRate=d.rate*rm*lv*(T.auto?1.25:1)*(T.auto2?1.25:1)}
+ if(!b.nets.s.length&&!b.nets.f.length){b.st='nolink';b.util*=.95;return}
+ if(PS<.05){b.st='nopower';b.util*=.9;return}
+ const want=capRate*eff*dt;let room=Infinity,lim=Infinity;
+ for(const o in d.out)room=Math.min(room,(outCap(b)-(b.out[o]||0))/d.out[o]);
+ if(d.in)for(const it in d.in)lim=Math.min(lim,(b.in[it]||0)/d.in[it]);
+ const c=Math.max(0,Math.min(want,room,lim));
+ if(c>1e-9){
+  if(d.in)for(const it in d.in)b.in[it]-=c*d.in[it];
+  for(const o in d.out){b.out[o]=(b.out[o]||0)+c*d.out[o];prod[o]=(prod[o]||0)+c*d.out[o]}
+  if(d.cat==='mine'){let per=c/b.cov;for(const k of b.tl){if(terr[k]===d.res&&amt[k]>0)amt[k]=Math.max(0,amt[k]-per)}}}
+ b.st=c>=want*.97?'run':(room<lim?'full':'noinput');if(c<=1e-9&&want>0)b.st=room<=1e-9?'full':'noinput';
+ b.util+=(Math.min(1,c/(capRate*dt))-b.util)*Math.min(1,dt/5)}
+const IMPORTS=['ore','coal','oil','fuel'],importPrice=it=>price(it)*1.6;
+function runImport(b,d,dt,eff){
+ if(!b.imp){b.st='idle';return}
+ if(!b.nets.s.length&&!b.nets.f.length){b.st='nolink';return}
+ if(!b.ext){b.st='noext';return}
+ if(PS<.05){b.st='nopower';return}
+ const it=b.imp,room=outCap(b)-(b.out[it]||0),cost=importPrice(it);let want=Math.min(d.rate*bsz(b).rm*lvlM(b)*eff*dt,room);
+ if(want*cost>money)want=Math.max(0,money/cost);
+ if(want>1e-9){b.out[it]=(b.out[it]||0)+want;const c=want*cost;money-=c;accIn-=c;impSpent+=c;b.st='run'}else b.st=room<=1e-9?'full':'idle';
+ b.util+=((want>1e-9?1:0)-b.util)*Math.min(1,dt/5)}
+function runMarket(b,d,dt){
+ if(!b.nets.s.length&&!b.nets.f.length){b.st='nolink';return}
+ if(!b.ext){b.st='noext';return}
+ if(PS<.05){b.st='nopower';return}
+ const cap=d.sell*bsz(b).rm*lvlM(b)*(T.ship?1.5:1)*dt,eff=Math.min(1,PS*2);let left=cap*eff,sold=0;
+ for(const it of SELL){if(b.so&&b.so[it])continue;const m=ITEMS[it].m;for(const net of b.nets[m]){if(left<=1e-9)break;const av=net.pool[it]||0,t=Math.min(av,left,net.bq);if(t>1e-9){net.pool[it]=av-t;net.bq-=t;net.qm+=t;left-=t;sold+=t;const v=t*price(it);money+=v;revenue+=v;accIn+=v;soldN[it]=(soldN[it]||0)+t}}}
+ b.st=sold>1e-9?'run':'idle';b.util+=(Math.min(1,sold/cap)-b.util)*Math.min(1,dt/5)}
+const LV=new Float32Array(N*N),POLM=new Float32Array(N*N);let SHORE=null,shoreSeed=-1,HAP=[],hver=0,HED=new Set(),tfTarget=0,DIS=new Uint8Array(N*N),DP={};
+const TF={raise:{n:'盛り土',c:4},lower:{n:'掘削',c:4},level:{n:'平坦化',c:3}},DT={dis1:{z:1},dis2:{z:2},dis3:{z:3},dis4:{z:4}};
+const DCOL={1:'rgba(255,170,60,.4)',2:'rgba(60,200,230,.4)',3:'rgba(200,100,240,.4)',4:'rgba(240,90,110,.4)'},DCOLH={1:'#ffaa3c',2:'#3cc8e6',3:'#c864f0',4:'#f05a6e'};
+const DPOL={quiet:{n:'静穏地区',c:40,d:'騒音・公害による地価の悪化を抑える'},ind:{n:'工業地区',c:30,d:'地区内の機械の処理速度 +10%(地価 -6)'},low:{n:'低税率',c:0,d:'地区内の住宅の税収 ×0.8(地価 +5)'},park:{n:'緑化推進',c:60,d:'地区内の地価 +8'}};
+function calcLV(){
+ if(shoreSeed!==seed||!SHORE){SHORE=new Uint8Array(N*N);shoreSeed=seed;for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(isWater(i,j))for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){const x=i+a,y=j+b;if(x>=0&&y>=0&&x<N&&y<N&&!isWater(x,y)&&Math.hypot(a,b)<=4)SHORE[idx(x,y)]=1}}
+ LV.fill(28);for(let k=0;k<N*N;k++)if(SHORE[k])LV[k]+=10;
+ const add=(cx,cy,r,v)=>{for(let i=Math.max(0,Math.floor(cx-r));i<=Math.min(N-1,Math.floor(cx+r));i++)for(let j=Math.max(0,Math.floor(cy-r));j<=Math.min(N-1,Math.floor(cy+r));j++){const d=Math.hypot(i+.5-cx,j+.5-cy);if(d<=r)LV[idx(i,j)]+=v*(1-d/r)}};
+ for(const b of arr){const d=D[b.type],cx=b.i+b.w/2,cy=b.j+b.h/2;
+  if(d.cat==='park')add(cx,cy,6+b.sz,24);else if(d.cat==='shop')add(cx,cy,3,8);
+  else if(d.cat==='proc'||d.cat==='mine'||(d.cat==='gen'&&d.burn))add(cx,cy,7,-16*(1+b.sz*.3)*(POL.env?.5:1));
+  else if(d.cat==='market'||d.cat==='store')add(cx,cy,3,-4)}
+ for(const sg of RNs.values()){if(sg.kind!==1||!rtOf(sg).noise)continue;const A=RNn.get(sg.a),B=RNn.get(sg.b),n=Math.max(1,Math.ceil(segLen(sg)/1.5));for(let i=0;i<=n;i++)add(A.x+(B.x-A.x)*i/n,A.y+(B.y-A.y)*i/n,3.2,-rtOf(sg).noise*.8)}
+ for(let k=0;k<N*N;k++){for(const q in SVC){if(cov[q][k])LV[k]+=4;else if((q==='sewer'||q==='garbage')&&!popLock(q))LV[k]-=5}LV[k]=Math.max(0,Math.min(100,LV[k]))}calcPOLM();applyDistrict()}
+function paintDistrict(ci,cj){const z=DT[tool].z,r=disR();let n=0;for(let i=Math.max(0,Math.floor(ci-r));i<=Math.min(N-1,Math.ceil(ci+r));i++)for(let j=Math.max(0,Math.floor(cj-r));j<=Math.min(N-1,Math.ceil(cj+r));j++)if(Math.hypot(i-ci,j-cj)<=r&&DIS[idx(i,j)]!==z&&unl[zoneOf(i,j)]){DIS[idx(i,j)]=z;n++}return n}
+const dpOf=b=>{const z=DIS[tcB(b)];return z?DP[z]:null};
+function applyDistrict(){for(let k=0;k<N*N;k++){const z=DIS[k];if(!z||!DP[z])continue;const q=DP[z];if(q.quiet){LV[k]+=Math.min(18,POLM[k]*.7);POLM[k]*=.5}if(q.ind)LV[k]-=6;if(q.low)LV[k]+=5;if(q.park)LV[k]+=8;LV[k]=Math.max(0,Math.min(100,LV[k]))}}
+function drawDistricts(){if(!(DT[tool]||overlay==='dist'))return;const s=S();for(let i=0;i<N;i++)for(let j=0;j<N;j++){const z=DIS[idx(i,j)];if(!z)continue;const c=P(i+.5,j+.5,0);if(c[0]<-s*2||c[0]>cw+s*2||c[1]<-s*3||c[1]>ch+s*2)continue;quad(i,j,1,1,.012,DCOL[z],null,1)}}
+function calcPOLM(){POLM.fill(0);
+ const addP=(cx,cy,r,v)=>{for(let i=Math.max(0,Math.floor(cx-r));i<=Math.min(N-1,Math.floor(cx+r));i++)for(let j=Math.max(0,Math.floor(cy-r));j<=Math.min(N-1,Math.floor(cy+r));j++){const d=Math.hypot(i+.5-cx,j+.5-cy);if(d<=r)POLM[idx(i,j)]+=v*(1-d/r)}};
+ for(const b of arr){const d=D[b.type],cx=b.i+b.w/2,cy=b.j+b.h/2;if(d.cat==='proc'||d.cat==='mine'||(d.cat==='gen'&&d.burn))addP(cx,cy,7,16*(1+b.sz*.3)*(POL.env?.5:1)*(T.clean?.75:1));else if(d.cat==='market'||d.cat==='store'||d.cat==='imp')addP(cx,cy,3,4)}
+ for(const sg of RNs.values()){if(sg.kind!==1||!rtOf(sg).noise)continue;const A=RNn.get(sg.a),B=RNn.get(sg.b),n=Math.max(1,Math.ceil(segLen(sg)/1.5));for(let i=0;i<=n;i++)addP(A.x+(B.x-A.x)*i/n,A.y+(B.y-A.y)*i/n,3.2,rtOf(sg).noise*.8)}}
+const LVNEED=[0,36,48,60,72];
+function levelUp(){if(PS<.7||WS<.7||rating<40)return;const av=Object.keys(SVC).filter(q=>!popLock(q)).length,cand=[];
+ for(const b of arr){const c=D[b.type].cat;if((c!=='house'&&c!=='shop')||b.ab)continue;const cl=b.cl||1;if(cl>=5||gtime-(b.lt||0)<45)continue;
+  if(c==='house'&&b.pop<capOf(b)*.7)continue;const k=tcB(b);let n=0;for(const q in SVC)if(cov[q][k])n++;
+  if(LV[k]>=LVNEED[cl]&&n>=Math.min(cl,av)&&(cl<3||popLock('school')||cov.school[k]))cand.push(b)}
+ if(cand.length){const b=cand[Math.floor(Math.random()*cand.length)];b.cl=(b.cl||1)+1;b.lt=gtime;if(Math.random()<.35)toast('🏙️ '+D[b.type].n+'が Lv'+b.cl+' に成長しました(地価 '+Math.round(LV[tcB(b)])+')')}
+ for(const b of arr){const c=D[b.type].cat;if((c==='house'||c==='shop')&&(b.cl||1)>1&&LV[tcB(b)]<LVNEED[b.cl-1]-12&&Math.random()<.02){b.cl--;b.lt=gtime}}}
+function lifecycle(){for(const b of Array.from(buildings.values())){if(D[b.type].cat!=='house')continue;
+  if(b.ab){b.abt=(b.abt||0)+1;if(b.abt>80){b.paid=0;removeB(b);toast('廃墟が取り壊されました')}continue}
+  const bad=b.pop<=.6&&(!b.ext||!b.roadAdj||PS<.3||WS<.3);b.bt=bad?(b.bt||0)+1:Math.max(0,(b.bt||0)-3);
+  if(b.bt>150){b.ab=true;b.pop=0;b.abt=0;toast('🏚️ 住宅が廃墟になりました(電力・水道・道路の接続を確認)')}}}
+function happyCard(){let h='<div class="card"><b>市民の幸福度の内訳</b> <span class="muted">基準45 → '+rating+'</span>';
+ for(const[n,v]of HAP){const c=v>=0?'#6fd79a':'#ff9b91';h+='<div class="kv"><span>'+n+'</span><b style="color:'+c+'">'+(v>=0?'+':'−')+Math.abs(v).toFixed(1)+'</b></div><div class="bar"><i style="width:'+Math.min(100,Math.abs(v)*4)+'%;background:'+c+'"></i></div>'}
+ return h+'</div>'}
+function calcCov(){const on=PS>=.5;for(const k in SVC)cov[k]=new Uint8Array(N*N);
+ if(on)for(const b of arr){const d=D[b.type];if(d.cat!=='svc'||(d.svc==='bus'&&!b.act))continue;const r=d.r*(1+.2*b.sz),cx=b.i+b.w/2,cy=b.j+b.h/2,c=cov[d.svc];
+  for(let i=Math.max(0,Math.floor(cx-r));i<=Math.min(N-1,Math.ceil(cx+r));i++)for(let j=Math.max(0,Math.floor(cy-r));j<=Math.min(N-1,Math.ceil(cy+r));j++)if(Math.hypot(i+.5-cx,j+.5-cy)<=r)c[i*N+j]=1}
+ for(const k in SVC){let a=0,t=0;for(const b of arr)if(D[b.type].cat==='house'){t+=b.pop;if(cov[k][tcB(b)])a+=b.pop}cvR[k]=t>0?a/t:0}}
+function hazards(){if(pop<60||popLock('fire'))return;
+ const bs=Array.from(buildings.values()).filter(b=>{const c=D[b.type].cat;return(c==='house'||c==='shop')&&!cov.fire[tcB(b)]});
+ if(!bs.length||Math.random()>.004*Math.min(1,bs.length/8))return;
+ const b=bs[Math.floor(Math.random()*bs.length)],nm=D[b.type].n;b.paid=0;removeB(b);toast('🔥 火災で'+nm+'が焼失しました(消防署の範囲外)')}
+function ring(cx,cy,r,col){ctx.globalAlpha=1;const q=[];for(let a=0;a<48;a++){const t=a/48*Math.PI*2;q.push(P(cx+Math.cos(t)*r,cy+Math.sin(t)*r,.03))}
+ ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=col+'22';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke()}
+function msCard(){const nx=MSL[msN],cur=msN?MSL[msN-1][1]:'開拓村';
+ let h='<div class="card"><b>'+cur+'</b> <span class="muted">人口 '+pop+'(最大 '+Math.floor(maxPop)+')</span>';
+ if(nx)h+='<div class="bar"><i style="width:'+Math.min(100,Math.round(maxPop/nx[0]*100))+'%"></i></div><div class="muted">次: '+nx[1]+'(人口 '+nx[0]+') 解放: '+(unlockNames(nx[0]).join('・')||'—')+' / 報酬 '+money0(nx[2])+'</div>';
+ else h+='<div class="muted">最高レベルに到達しました</div>';return h+'</div>'}
+function svcCard(){let h='<div class="card"><b>公共サービスの範囲(人口比)</b>';
+ for(const k in SVC){const lk=popLock(k);h+='<div class="kv"><span>'+SVC[k][0]+'('+D[k].n+')</span><b>'+(lk?'🔒 人口 '+D[k].need:Math.round(cvR[k]*100)+'%')+'</b></div>'+(lk?'':'<div class="bar"><i style="width:'+Math.round(cvR[k]*100)+'%"></i></div>')}return h+'</div>'}
+function slowTick(){
+ let p=0,jb=0,wdem=0,wsup=0,shopA=0,parkA=0,upk=0,houses=[],inds=[],mUtil=0,mN=0;
+ for(const b of arr){const d=D[b.type],s=bsz(b);upk+=b.paid*.00025;
+  if(d.cat==='house'){p+=b.pop;houses.push(b);wdem+=b.pop*.12}
+  else if(d.cat==='shop'){shopA+=s.a;wdem+=.4*s.a}
+  else if(d.cat==='park')parkA+=s.a;
+  else if(d.cat==='svc'){jb+=s.job;b.st='run'}
+  else if(d.cat==='imp')jb+=s.job;
+  else if(d.cat==='water')wsup+=d.sup*s.rm;
+  else if(d.cat==='mine'||d.cat==='proc'||(d.cat==='gen'&&b.type!=='solar')||d.cat==='market'){jb+=s.job;if(d.cat==='proc'||d.cat==='mine'||d.cat==='gen')inds.push(b);if(d.cat==='market'){mUtil+=b.util;mN++}}}
+ calcCov();calcLV();levelUp();lifecycle();
+ upk+=netUpk+Object.keys(POL).reduce((a,k)=>a+(POL[k]?POLS[k].c/MONTH:0),0)+Object.keys(DP).reduce((a,z)=>a+Object.keys(DP[z]).reduce((b,k)=>b+(DP[z][k]?DPOL[k].c/MONTH:0),0),0)+buses.length*.8;
+ pop=Math.floor(p);workers=p*.6;jobs=jb;LAB=jb<=0?1:Math.min(1,workers/jb);upkeep=upk;
+ WS=wdem<=.01?1:Math.min(1,wsup/wdem);
+ let sa=0;for(const k in SVC)if(!popLock(k))sa+=cvR[k]*6-(1-cvR[k])*3;
+ let popW=0,shopW=0;for(const b of arr){const c=D[b.type].cat;if(c==='house')popW+=b.pop*(1+.25*((b.cl||1)-1))*((dpOf(b)||{}).low?.8:1);else if(c==='shop')shopW+=bsz(b).a*(1+.3*((b.cl||1)-1))}
+ let tax=(popW*.04*(.7+rating/100*.6)+.35*shopW*(POL.biz?1.3:1)*Math.min(1,pop/Math.max(1,shopA*14))*Math.min(1,PS))*(TAX/9)*(T.fin?1.1:1)*(1+.2*(POL.edu?1.5:1)*cvR.school*(popLock('school')?0:1))*(1-(pop>=100&&!popLock('police')?.12*(1-cvR.police):0));
+ money+=tax-upk;accIn+=tax;taxR+=(tax-taxR)*.15;impR+=(Math.max(0,impSpent-lastImp)-impR)*.15;lastImp=impSpent;saleR+=(Math.max(0,revenue-lastRev)-saleR)*.15;lastRev=revenue;
+ let polH=0;for(const h of houses){if(inds.some(m=>Math.abs(m.i-h.i)+Math.abs(m.j-h.j)<=5))polH++}
+ const pol=houses.length?polH/houses.length*22*(POL.env?.5:1)*(T.clean?.75:1):0;
+ HAP=[['電力',PS>=.95?8:PS<.6?-18:-6],['水道',WS>=.95?5:-10],['公園',Math.min(20,parkA*2.2)],['商業',Math.min(8,shopA*1.5)]];
+ for(const k in SVC)if(!popLock(k))HAP.push([SVC[k][0]+'サービス',cvR[k]*6-(1-cvR[k])*3]);
+ {let ls=0,ln=0;for(const hh of houses){ls+=LV[tcB(hh)];ln++}HAP.push(['地価',ln?(ls/ln-40)*.18:0])}
+ HAP.push(['公害',-pol],['政策',POL.edu?2:0],['雇用',LAB<.7?-10:0],['税率',(TAX>12?-(TAX-12)*2:0)+(TAX<7?(7-TAX)*1.5:0)]);
+ rating=Math.max(0,Math.min(100,Math.round(45+HAP.reduce((a,x)=>a+x[1],0))));
+ rateIn+=(accIn-rateIn)*.15;accIn=0;bal=(rateIn-upk)*MONTH;
+ if(Math.floor(gtime)%4===0){hist.push([bal,money]);if(hist.length>150)hist.shift()}
+ maxPop=Math.max(maxPop,pop);while(msN<MSL.length&&maxPop>=MSL[msN][0]){const m=MSL[msN++];money+=m[2];toast('🎉 マイルストーン「'+m[1]+'」(人口 '+m[0]+') 報酬 '+money0(m[2])+(unlockNames(m[0]).length?' / 解放: '+unlockNames(m[0]).join('・'):''));buildToolbar()}
+ util.mk=mN?mUtil/mN:0;util.res=jb>workers*1.05?Math.min(1,(jb-workers)/(jb+10)+.34):.05;util.com=pop>shopA*14?.9:.2;util.ind=mN&&util.mk<.7?.9:.3;
+ for(let g=0;g<GOALS.length;g++)if(!goalsDone[g]&&GOALS[g].chk()){goalsDone[g]=true;money+=GOALS[g].r;toast('目標達成! 報酬 '+money0(GOALS[g].r))}
+ for(const k in ITEMS){const a=prod[k]||0,c=soldN[k]||0;if(pL[k]===undefined||a<pL[k]){pL[k]=a;sL[k]=c;rp[k]=rs[k]=0}rp[k]+=((a-pL[k])-rp[k])*.1;rs[k]+=((c-sL[k])-rs[k])*.1;pL[k]=a;sL[k]=c}
+ if(Math.floor(gtime)%2===0)diagnose();
+ growZones();
+ uiStats()}
+const GOALS=[
+ {t:'【はじめに】外部接続道路を延ばす(道路を6マス以上)',chk:()=>roadCount()>=30,r:500},
+ {t:'【はじめに】住宅ゾーンを塗る(ゾーン→住宅ゾーン)',chk:()=>ZC.some(c=>c.z===1||c.z===3),r:300},
+ {t:'【はじめに】発電施設(太陽光など)を建設',chk:()=>arr.some(b=>D[b.type].cat==='gen'),r:500},
+ {t:'【はじめに】給水塔を建設',chk:()=>arr.some(b=>D[b.type].cat==='water'),r:500},
+ {t:'【はじめに】最初の住民(人口 10)',chk:()=>pop>=10,r:800},
+ {t:'【はじめに】商業ゾーンを塗り、出荷所を外部接続道路につなぐ',chk:()=>ZC.some(c=>c.z===2||c.z===4)&&arr.some(b=>D[b.type].cat==='market'&&b.ext),r:1000},
+ {t:'資源を売却して累計収入 ¥2,000',chk:()=>revenue>=2000,r:1500},
+ {t:'鋼材を累計100生産',chk:()=>(prod.ingot||0)>=100,r:2500},
+ {t:'製品を累計80生産',chk:()=>(prod.goods||0)>=80,r:3500},
+ {t:'人口 100 に到達',chk:()=>pop>=100,r:3000},
+ {t:'研究を1つ完了',chk:()=>Object.keys(T).length>=1,r:2000},
+ {t:'毎月収支を +¥3,000 以上に',chk:()=>bal>=3000,r:5000},
+ {t:'燃料を累計150生産(石油産業)',chk:()=>(prod.fuel||0)>=150,r:5000},
+ {t:'機械を累計40生産',chk:()=>(prod.mach||0)>=40,r:8000},
+ {t:'人口 400 に到達',chk:()=>pop>=400,r:8000},
+ {t:'毎月収支を +¥20,000 以上に',chk:()=>bal>=20000,r:15000},
+ {t:'製品を累計500生産',chk:()=>(prod.goods||0)>=500,r:12000},
+ {t:'研究を5つ完了',chk:()=>Object.keys(T).length>=5,r:10000},
+ {t:'人口 1,000 に到達',chk:()=>pop>=1000,r:20000},
+ {t:'公共サービスをすべて建設',chk:()=>Object.keys(SVC).every(k=>arr.some(b=>b.type===k)),r:9000},
+ {t:'区画の建物をLv3に成長させる(地価とサービス)',chk:()=>arr.some(b=>(b.cl||1)>=3),r:6000},
+ {t:'人口 300(小都市)に到達',chk:()=>pop>=300,r:10000},
+ {t:'すべての土地を開拓する',chk:()=>unlockedCount()>=16,r:20000}];
+function monthTick(){
+ month++;if(month>12){month=1;year++}
+ for(const k in ITEMS)mult[k]=Math.max(.8,Math.min(1.25,(mult[k]||1)+(Math.random()-.5)*.14+(1-(mult[k]||1))*.2));
+ if(ev.until&&month+year*12>=ev.until){ev={name:'',until:0,price:{},labor:1,power:1};toast('イベント終了')}
+ if(!ev.until&&Math.random()<.22&&(year>1||month>3)){
+  const E=[
+   {n:'好景気:製品・機械の価格上昇',m:3,f:e=>{e.price={goods:1.35,mach:1.35}}},
+   {n:'資源価格の下落:鉱石・石炭・原油が安値',m:3,f:e=>{e.price={ore:.7,coal:.7,oil:.7}}},
+   {n:'エネルギー危機:電力消費が増大',m:3,f:e=>{e.power=1.3},min:()=>year>=2},
+   {n:'労働争議:労働力が低下',m:2,f:e=>{e.labor=.7},min:()=>pop>=150}];
+  const c=E.filter(x=>!x.min||x.min()),p=c[Math.floor(Math.random()*c.length)];
+  ev={name:p.n,until:month+year*12+p.m,price:{},labor:1,power:1};p.f(ev);toast('イベント発生: '+p.n)}}
+function frameAt(x,y){const f=roadFrame(x,y);if(!f||f.sg.net<0||!nets[f.sg.net]||!nets[f.sg.net].ext||f.d>hwOf(f.sg)+6.7)return null;
+ const A=RNn.get(f.sg.a),B=RNn.get(f.sg.b),L=segLen(f.sg),tx=(B.x-A.x)/L,ty=(B.y-A.y)/L,side=((x-f.r.x)*(-ty)+(y-f.r.y)*tx)>=0?1:-1;
+ return{sg:f.sg,px:f.r.x,py:f.r.y,tx,ty,nx:-ty*side,ny:tx*side}}
+function trySpawn(type,zt){const info=ZINFO[zt],cells=ZC.filter(c=>c.z===zt);if(!info||!cells.length)return false;if((zt===3||zt===4)&&pop<60)return false;
+ const maxS=Math.min(info.hi,info.lo+Math.floor(pop/120));
+ for(let n=0;n<50;n++){const c=cells[Math.floor(Math.random()*cells.length)];let fr=frameAt(c.x,c.y);if(!fr)continue;const sh=(Math.random()-.5)*1.2;
+  for(let sz=info.lo+Math.floor(Math.random()*(maxS-info.lo+1));sz>=info.lo;sz--){const[w,h]=dimsOf(sz,0),off=hwOf(fr.sg)+.12+h/2;
+   let f2=fr,cx=f2.px+f2.nx*off+f2.tx*sh,cy=f2.py+f2.ny*off+f2.ty*sh;
+   /* near a bend, line the building up with the road that is actually nearest to where it ends up */
+   const g=frameAt(cx,cy);if(g&&g.sg!==f2.sg){f2=g;cx=f2.px+f2.nx*off+f2.tx*sh;cy=f2.py+f2.ny*off+f2.ty*sh}
+   const a=Math.atan2(f2.nx,-f2.ny),cc=canPlaceR(info.type,sz,cx,cy,a,0);
+   if(!cc.ok||!rectInZone(cx,cy,a,w,h,zt))continue;const b=addBR(info.type,sz,cx,cy,a,true);if(b){b.auto=true;b.paid=0;b.pop=info.type==='house'?1:0;return true}}}
+ return false}
+function growZones(){if(++spawnT<3)return;spawnT=0;hazards();
+ let cap=0,hp=0,shopA=0;for(const b of arr){const c=D[b.type].cat;if(c==='house'){cap+=capOf(b);hp+=b.pop}else if(c==='shop')shopA+=bsz(b).a}
+ if(PS<.7||WS<.7)return;
+ if((pop<40||util.res>.3)&&(!cap||hp/cap>.55)&&TAX<=15){(Math.random()<.5?[1,3]:[3,1]).some(z=>trySpawn('house',z))}
+ if(pop>=20&&pop>shopA*14){(Math.random()<.5?[2,4]:[4,2]).some(z=>trySpawn('shop',z))}}
+function diagnose(){
+ const d=[],cnt={},first={};let full=0;
+ for(const b of arr){const c=D[b.type].cat;if(c==='mine'||c==='proc'||(c==='gen'&&D[b.type].burn)||c==='market'){cnt[b.st]=(cnt[b.st]||0)+1;first[b.st]=first[b.st]||b}}
+ const dry=arr.filter(b=>D[b.type].burn&&b.st==='noinput').length;if(dry)d.push(['bad','発電所'+dry+'基が燃料切れ: 燃料(石炭/燃料)の供給を増やすか太陽光を併設してください',arr.find(b=>D[b.type].burn&&b.st==='noinput')]);
+ if(PS<.95)d.push(['bad','電力不足: 稼働率が'+Math.round(PS*100)+'%に低下。発電所を増設してください']);
+ if(LAB<.9&&jobs>0)d.push(['warn','労働力不足(充足'+Math.round(LAB*100)+'%): 住宅を増やしてください']);
+ if(WS<.9)d.push(['warn','水不足: 給水塔を増設しないと住宅が減少します']);
+ if(ZC.length>0&&(PS<.7||WS<.7))d.push(['warn','電力か水が不足しているため、ゾーンに新しい建物が建ちません(発電所/給水塔を増設)']);
+ for(const k in SVC)if(!popLock(k)&&pop>=D[k].need&&cvR[k]<.6)d.push(['warn',SVC[k][0]+'サービスの範囲外の住民が多い: '+D[k].n+'を建設してください('+Math.round(cvR[k]*100)+'%)']);
+ {const mk=arr.filter(b=>D[b.type].cat==='market');if(mk.length&&!mk.some(b=>b.ext))d.push(['bad','出荷所が外部接続道路につながっていません(売却できません)',mk[0]]);
+  const he=arr.find(b=>D[b.type].cat==='house'&&!b.ext);if(he)d.push(['warn','外部とつながっていない住宅があります(住民が増えず減っていきます)',he])}
+ {let cap=0,hp=0;for(const b of arr)if(D[b.type].cat==='house'){cap+=capOf(b);hp+=b.pop}if(cap>0&&pop>=40&&hp/cap>.9&&(util.res||0)<=.3)d.push(['ok','住宅が満室で需要が頭打ちです: 工場・採掘・出荷所・商業で仕事を増やすと住民が増えます'])}
+ for(const n of nets)if(n.load>.85&&n.bl.length>1)d.push(['warn',(n.med==='s'?'輸送網':'パイプ網')+' #'+(n.id+1)+'('+n.tiles+'マス)が容量の'+Math.round(n.load*100)+'%使用: 高速化・分割・短縮を検討',n.bl[0]]);
+ if(cnt.nolink)d.push(['bad','輸送網に未接続の設備が'+cnt.nolink+'基あります(道路・コンベア・パイプに隣接させる)',first.nolink]);
+ if(cnt.noinput)d.push(['warn','原料不足の設備が'+cnt.noinput+'基: 上流の生産量か輸送を確認',first.noinput]);
+ if(cnt.full)d.push(['warn','出力満杯の設備が'+cnt.full+'基: 出荷所・輸送・倉庫を増強',first.full]);
+ if(cnt.nopower)d.push(['bad','電力不足で停止中の設備が'+cnt.nopower+'基',first.nopower]);
+ if(cnt.depleted)d.push(['bad','鉱床が枯渇した採掘機が'+cnt.depleted+'基: 移動してください',first.depleted]);
+ if(upkeep>rateIn+1)d.push(['warn','収入が維持費を下回っています']);
+ if(!d.length)d.push(['ok','大きなボトルネックは検出されていません']);
+ diag=d}
+function recalc(){slowTick()}
+
+/* ---------- ambient traffic ---------- */
+function nightLights(na,vis){const s=S();if(s<8)return;const a=Math.min(.95,na*2.8);
+ for(const b of vis){const c=D[b.type].cat;if(c==='park'||b.type==='solar'||b.ab)continue;const H=bh(b);GB=baseOf(b);XF=xfOf(b);
+  const vf=fv(0,1)?b.j+b.h+.02:fv(0,-1)?b.j-.02:null;if(vf===null){GB=null;XF=null;continue}
+  const n=Math.max(3,Math.round(b.w*H*3.4));
+  for(let k=0;k<n;k++){const hs=Math.sin(b.id*12.9898+k*78.233)*43758.5453,r1=hs-Math.floor(hs),r2=hs*7.31-Math.floor(hs*7.31),r3=hs*3.7-Math.floor(hs*3.7);if(r3<.4)continue;
+   const q=P(b.i+.15+r1*(b.w-.3),vf,.18+r2*Math.max(.1,H-.3));ctx.fillStyle='rgba(255,226,150,'+a+')';ctx.fillRect(q[0]-s*.035,q[1]-s*.045,s*.07,s*.09)}
+  GB=null;XF=null}
+ for(const sg of RNs.values()){if(sg.kind!==1||!ground(sg))continue;const A=RNn.get(sg.a),B=RNn.get(sg.b),L=segLen(sg),n=Math.floor(L/3.2);if(n<1)continue;const tx=(B.x-A.x)/L,ty=(B.y-A.y)/L,hw=hwOf(sg);
+  const p0=P(A.x,A.y,0);if(p0[0]<-s*10||p0[0]>cw+s*10||p0[1]<-s*10||p0[1]>ch+s*10)continue;
+  for(let k=0;k<n;k++){const t=(k+.5)/n,sd=k%2?1:-1,q=P(A.x+(B.x-A.x)*t-ty*hw*1.05*sd,A.y+(B.y-A.y)*t+tx*hw*1.05*sd,.55);
+   ctx.fillStyle='rgba(255,226,150,'+(a*.22).toFixed(3)+')';ctx.beginPath();ctx.arc(q[0],q[1],s*.3,0,6.3);ctx.fill();ctx.fillStyle='rgba(255,240,190,'+a+')';ctx.beginPath();ctx.arc(q[0],q[1],Math.max(1.2,s*.055),0,6.3);ctx.fill()}}}
+function calcBusAct(){const cnt=new Map();for(const b of arr)if(b.type==='bus'&&b.roadAdj&&b.nets.s[0])cnt.set(b.nets.s[0],(cnt.get(b.nets.s[0])||0)+1);for(const b of arr)if(b.type==='bus')b.act=!!(b.roadAdj&&b.nets.s[0]&&cnt.get(b.nets.s[0])>=2)}
+function stopNode(b){const f=roadFrame(b.i+b.w/2,b.j+b.h/2);if(!f)return 0;const A=RNn.get(f.sg.a),B=RNn.get(f.sg.b);return Math.hypot(A.x-f.r.x,A.y-f.r.y)<Math.hypot(B.x-f.r.x,B.y-f.r.y)?A.id:B.id}
+function busPath(a,b){const prev=new Map([[a,null]]),q=[a];
+ while(q.length){const n=q.shift();if(n===b)break;for(const sg of NS.get(n)||[]){if(sg.kind!==1)continue;const o=sg.a===n?sg.b:sg.a,dir=sg.a===n?1:-1;if(sg.rt==='ow'&&dir!==1)continue;if(prev.has(o))continue;prev.set(o,{from:n,sg:sg.id,dir});q.push(o)}}
+ if(!prev.has(b))return null;const path=[];let n=b;while(prev.get(n)){const e=prev.get(n);path.unshift({sg:e.sg,dir:e.dir});n=e.from}return path}
+function planBuses(){buses=[];const by=new Map();for(const b of arr)if(b.type==='bus'&&b.act){const id=b.nets.s[0].id;if(!by.has(id))by.set(id,[]);by.get(id).push(b)}
+ for(const list of by.values()){list.sort((p,q)=>p.id-q.id);const na=stopNode(list[0]),nb=stopNode(list[list.length-1]);if(!na||!nb||na===nb)continue;const path=busPath(na,nb);if(!path||!path.length)continue;
+  const m=Math.min(3,Math.max(1,Math.floor(list.length/2)));for(let k=0;k<m;k++)buses.push({path,i:Math.min(path.length-1,Math.floor(path.length*k/m)),t:.3,fwd:true})}}
+function updateBuses(dt){const sp=paused?0:Math.min(speed,3)*dt*1.3;for(const q of buses){const e=q.path[q.i],sg=e&&RNs.get(e.sg);if(!sg){q.dead=true;continue}
+  q.t+=sp*rtOf(sg).spd/Math.max(.6,segLen(sg));
+  if(q.t>=1){q.t=0;if(q.fwd){if(q.i+1<q.path.length)q.i++;else q.fwd=false}else{if(q.i-1>=0)q.i--;else q.fwd=true}}}
+ if(buses.some(q=>q.dead))buses=buses.filter(q=>!q.dead)}
+function drawBus(sg,q){const e=q.path[q.i],A=RNn.get(sg.a),B=RNn.get(sg.b),L=segLen(sg),tx=(B.x-A.x)/L,ty=(B.y-A.y)/L,dir=e.dir*(q.fwd?1:-1),u=dir===1?q.t:1-q.t,
+  x=A.x+(B.x-A.x)*u-ty*dir*.18,y=A.y+(B.y-A.y)*u+tx*dir*.18,an=Math.atan2(ty*dir,tx*dir);
+ GB=gh(x,y)+(A.e+(B.e-A.e)*u)*EH;XF={cx:x,cy:y,c:Math.cos(an),s:Math.sin(an)};prism(x-.33,y-.11,.66,.22,.02,.2,['#f1c440','#b8902a','#d6a935']);GB=null;XF=null}
+function drawGate(){const n=RNn.get(ENT.n);if(!n)return;const al=ENT.dir<2,c=['#e0b83a','#a8841f','#c9a030'],bm=['#2d3a44','#222c34','#27323b'],x=n.x,y=n.y;GB=gh(x,y);
+ if(al){prism(x-.07,y-.64,.14,.14,0,1.1,c);prism(x-.07,y+.5,.14,.14,0,1.1,c);prism(x-.07,y-.64,.14,1.28,1.1,1.28,bm)}
+ else{prism(x-.64,y-.07,.14,.14,0,1.1,c);prism(x+.5,y-.07,.14,.14,0,1.1,c);prism(x-.64,y-.07,1.28,.14,1.1,1.28,bm)}
+ if(S()>8){const[px,py]=P(x,y,1.9);ctx.font='bold 11px sans-serif';ctx.textAlign='center';const w=ctx.measureText('外部接続').width+10;ctx.fillStyle='#000a';ctx.fillRect(px-w/2,py-9,w,16);ctx.fillStyle='#ffe9a8';ctx.fillText('外部接続',px,py+3)}GB=null}
+function updateCars(dt){
+ roadT-=dt;if(roadT<=0){roadT=1;roadL=[];let tot=0;for(const sg of RNs.values())if(sg.kind===1){roadL.push(sg);tot+=segLen(sg)}roadLen=tot}
+ const want=roadL.length?Math.min(70,Math.floor((pop/5+roadLen*.1)*(1-.3*(cvR.bus||0)))):0;
+ while(cars.length<want){const gl=Math.random()<.4&&ENT.n?NS.get(ENT.n):null,sg=gl&&gl[0]&&gl[0].kind===1?gl[0]:roadL[Math.floor(Math.random()*roadL.length)];if(!sg)break;const at=gl&&sg===gl[0]?(sg.a===ENT.n?.05:.95):Math.random(),dir=gl&&sg===gl[0]?(sg.a===ENT.n?1:-1):(Math.random()<.5?1:-1);cars.push({sg:sg.id,t:at,dir:sg.rt==='ow'?1:dir,c:CARC[Math.floor(Math.random()*CARC.length)]})}
+ if(cars.length>want)cars.length=want;
+ const sp=paused?0:Math.min(speed,3)*dt*1.6;
+ for(const c of cars){const sg=RNs.get(c.sg);if(!sg){const r=roadL[Math.floor(Math.random()*roadL.length)];if(r){c.sg=r.id;c.t=Math.random();if(r.rt==='ow')c.dir=1}continue}
+  c.t+=c.dir*sp*rtOf(sg).spd/Math.max(.6,segLen(sg));
+  if(c.t>=1||c.t<=0){const nd=c.t>=1?sg.b:sg.a,A=RNn.get(sg.a),B=RNn.get(sg.b),vx=(B.x-A.x)*c.dir,vy=(B.y-A.y)*c.dir,vl=Math.hypot(vx,vy)||1,o=[];
+   for(const q of NS.get(nd)||[]){if(q.kind!==1||q===sg)continue;const Q=RNn.get(q.a),R=RNn.get(q.b),dir=q.a===nd?1:-1;if(q.rt==='ow'&&dir!==1)continue;const wx=(R.x-Q.x)*dir,wy=(R.y-Q.y)*dir,wl=Math.hypot(wx,wy)||1;o.push([q,dir,.15+Math.max(0,(vx*wx+vy*wy)/(vl*wl))*2])}
+   if(!o.length){if(sg.rt==='ow'){const r=roadL[Math.floor(Math.random()*roadL.length)];if(r){c.sg=r.id;c.dir=r.rt==='ow'?1:(Math.random()<.5?1:-1);c.t=Math.random()}}else{c.dir=-c.dir;c.t=Math.max(0,Math.min(1,c.t))}}
+   else{let tot=0;for(const q of o)tot+=q[2];let r=Math.random()*tot,pk=o[0];for(const q of o){r-=q[2];if(r<=0){pk=q;break}}c.sg=pk[0].id;c.dir=pk[1];c.t=pk[1]===1?.001:.999}}}}
+function drawCar(sg,c){const A=RNn.get(sg.a),B=RNn.get(sg.b),L=segLen(sg),tx=(B.x-A.x)/L,ty=(B.y-A.y)/L,x=A.x+(B.x-A.x)*c.t-ty*c.dir*.16,y=A.y+(B.y-A.y)*c.t+tx*c.dir*.16,an=Math.atan2(ty*c.dir,tx*c.dir);
+ GB=gh(x,y)+(A.e+(B.e-A.e)*c.t)*EH;XF={cx:x,cy:y,c:Math.cos(an),s:Math.sin(an)};prism(x-.17,y-.1,.34,.2,.02,.11,c.c);GB=null;XF=null}
+function drawSeg(sg){const A=RNn.get(sg.a),B=RNn.get(sg.b),s=S(),k=sg.kind,hw=hwOf(sg),L=segLen(sg);
+ const pa=P(A.x,A.y,A.e*EH),pb=P(B.x,B.y,B.e*EH),m=s*3+L*s*.15;if(Math.max(pa[0],pb[0])<-m||Math.min(pa[0],pb[0])>cw+m||Math.max(pa[1],pb[1])<-m-s*3||Math.min(pa[1],pb[1])>ch+m)return;
+ const n=Math.max(2,Math.ceil(L/.55)),dx=(B.x-A.x)/L,dy=(B.y-A.y)/L,px=-dy*hw,py=dx*hw,Lp=[],Rp=[],Cp=[];
+ for(let i=0;i<=n;i++){const t=i/n,x=A.x+(B.x-A.x)*t,y=A.y+(B.y-A.y)*t,z=(A.e+(B.e-A.e)*t)*EH;Lp.push(P(x+px,y+py,z));Rp.push(P(x-px,y-py,z));Cp.push(P(x,y,z))}
+ const raised=Math.max(A.e,B.e)>0,net=nets[sg.net],ld=net?net.load:0,cn=(CB.get(sg.id)||[]).length,dn=Math.min(1,cn/Math.max(.5,L*(k===1?rtOf(sg).lanes:1)*.45)),tint=LG&&net?(k===1?'hsl('+Math.round(125-125*dn)+',62%,40%)':'hsl('+(net.id*67%360)+',70%,'+(35+ld*25)+'%)'):null,tt=performance.now()/1000;
+ const strip=(dz,fill,stroke)=>{ctx.beginPath();for(let i=0;i<=n;i++){const q=Lp[i];i?ctx.lineTo(q[0],q[1]+dz):ctx.moveTo(q[0],q[1]+dz)}for(let i=n;i>=0;i--){const q=Rp[i];ctx.lineTo(q[0],q[1]+dz)}ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}};
+ const line=(col,w,dash,off)=>{ctx.beginPath();for(let i=0;i<=n;i++){const q=Cp[i];i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])}ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.lineDashOffset=off||0;ctx.lineCap=dash?'butt':'round';ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;ctx.lineCap='butt'};
+ if(raised){ctx.strokeStyle='#767d83';ctx.lineWidth=Math.max(1.5,s*.12);const stp=Math.max(1,Math.round(2.4/(L/n)));for(let i=1;i<n;i+=stp){const t=i/n,x=A.x+(B.x-A.x)*t,y=A.y+(B.y-A.y)*t,z=(A.e+(B.e-A.e)*t)*EH;if(z<.3)continue;const q=P(x,y,z),g=P(x,y,0);ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(g[0],g[1]);ctx.stroke()}strip(s*ZK*.22,'#2b3136')}
+ if(k===1){const rt=sg.rt||'st';strip(0,tint||(rt==='hw'?'#2e3438':'#454d53'),rt==='hw'?'#e4e4e4':'#5b656c');
+  if(rt==='av')line('#4f7d47',Math.max(1.5,s*.26));
+  if(rt==='hw')line('#dcdcdc',Math.max(.8,s*.05),[s*.3,s*.25]);else if(rt!=='av')line('#c9c4a4',Math.max(.8,s*.05),[s*.2,s*.2]);
+  if(rt==='ow'){const sz=s*.17;ctx.fillStyle='#e6e0b8';for(let i=1;i<n;i+=Math.max(1,Math.round(1.4/(L/n)))){const a=Cp[i],b=Cp[i+1],ux=b[0]-a[0],uy=b[1]-a[1],ul=Math.hypot(ux,uy)||1,vx=ux/ul,vy=uy/ul;ctx.beginPath();ctx.moveTo(a[0]+vx*sz,a[1]+vy*sz);ctx.lineTo(a[0]-vx*sz*.6+vy*sz*.7,a[1]-vy*sz*.6-vx*sz*.7);ctx.lineTo(a[0]-vx*sz*.6-vy*sz*.7,a[1]-vy*sz*.6+vx*sz*.7);ctx.closePath();ctx.fill()}}}
+ else if(k===2){strip(0,'#22282c');line(tint||'#d8b73e',Math.max(1,s*.14),[s*.16,s*.2],-((ld>.01||(net&&net.tiles&&!paused))?tt*s*.5:0))}
+ else{line('#4a5560',s*.32);line(tint||'#9ab2c4',s*.18)}
+ for(const[nd,q]of[[A,Cp[0]],[B,Cp[n]]]){const l=NS.get(nd.id);if(k===3||!l||l.filter(q=>q.kind===k).length<2)continue;ctx.beginPath();ctx.ellipse(q[0],q[1],hw*s*RT*(k===1?.98:.9),hw*s*RT*(k===1?.98:.9)*cam.pitch,0,0,6.3);ctx.fillStyle=k===1?(tint||'#454d53'):'#22282c';ctx.fill()}
+ const cl=CB.get(sg.id);if(cl&&s>=7)for(const c of cl)drawCar(sg,c);const bl=BB.get(sg.id);if(bl&&s>=6)for(const q of bl)drawBus(sg,q)}
+function rsPts(cur){const a=RS.a;return(CURVE&&RS.c&&a.e===cur.e)?bez(a,RS.c,cur):[a,cur]}
+function drawRoadPreview(){if(!TR[tool]||!hoverW)return;const kind=TR[tool].t,s=S(),cur=snapPt(hoverW.u,hoverW.v,ELV,kind);
+ if(!RS){const q=P(cur.x,cur.y,cur.e*EH);ctx.beginPath();ctx.ellipse(q[0],q[1],s*.3,s*.3*cam.pitch,0,0,6.3);ctx.strokeStyle=cur.node?'#ffe27a':'#fff';ctx.lineWidth=2;ctx.stroke();return}
+ const pts=rsPts(cur);let err='',cost=0;
+ for(let i=0;i<pts.length-1;i++){const e=validateSeg(pts[i],pts[i+1],kind,false,TR[tool].rt);if(e){err=e;break}cost+=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].y-pts[i].y)*TR[tool].cost*(1+.9*Math.max(pts[i].e,pts[i+1].e))}
+ cost=Math.round(cost);const ok=!err&&money>=cost;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=ok?'rgba(110,230,150,.75)':'rgba(240,90,80,.8)';ctx.lineWidth=Math.max(3,(kind===1?RTD[TR[tool].rt||'st'].hw:RW[kind])*2*s*RT*.62);ctx.beginPath();
+ pts.forEach((p,i)=>{const q=P(p.x,p.y,p.e*EH);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.stroke();ctx.lineCap='butt';ctx.lineJoin='miter';
+ const e=pts[pts.length-1],q=P(e.x,e.y,e.e*EH+.4),txt=(err||money0(cost))+' / '+Math.hypot(e.x-pts[0].x,e.y-pts[0].y).toFixed(1)+'マス'+(e.e?' 高架'+e.e:'');
+ ctx.font='bold 11px sans-serif';ctx.textAlign='center';const w=ctx.measureText(txt).width+10;ctx.fillStyle='#000b';ctx.fillRect(q[0]-w/2,q[1]-22,w,16);ctx.fillStyle=ok?'#bff5d0':'#ffb3ac';ctx.fillText(txt,q[0],q[1]-10)}
+function rdCommit(end){const kind=TR[tool].t,pts=(CURVE&&RS.c&&RS.a.e===end.e)?bez(RS.a,RS.c,end):[RS.a,end],r=commitPath(pts,kind,false,TR[tool].rt);if(r.err){toast(r.err);return false}toast('敷設 '+money0(r.cost));RS={a:{x:r.end.x,y:r.end.y,e:r.end.e,node:r.end},c:null,fresh:false};return true}
+function roadDown(e){const q=hoverW?snapPt(hoverW.u,hoverW.v,ELV,TR[tool].t):null;if(!q)return;
+ if(!RS){RS={a:q,c:null,fresh:true,down:{x:e.clientX,y:e.clientY}};return}
+ if(CURVE&&!RS.c&&RS.a.e===q.e){RS.c=q;return}
+ rdCommit(q)}
+function roadUp(e){if(!RS||!RS.fresh)return;RS.fresh=false;if(hoverW&&Math.hypot(e.clientX-RS.down.x,e.clientY-RS.down.y)>6){const q=snapPt(hoverW.u,hoverW.v,ELV,TR[tool].t);if(rdCommit(q))RS=null}}
+function placeXf(sz){if(!hoverW)return null;const[w,h]=dimsOf(sz,0);let cx=hoverW.u,cy=hoverW.v,ang=ANG,best=null,bd=1e9;
+ for(const sg of RNs.values()){if(sg.kind!==1||!ground(sg))continue;const r=nearSeg(cx,cy,sg);if(r.d<bd){bd=r.d;best={sg,r}}}
+ if(best&&bd<h/2+hwOf(best.sg)+1.8){const A=RNn.get(best.sg.a),B=RNn.get(best.sg.b),L=segLen(best.sg)||1,tx=(B.x-A.x)/L,ty=(B.y-A.y)/L,side=((cx-best.r.x)*(-ty)+(cy-best.r.y)*tx)>=0?1:-1,nx=-ty*side,ny=tx*side,off=hwOf(best.sg)+.12+h/2;cx=best.r.x+nx*off;cy=best.r.y+ny*off;ang=Math.atan2(nx,-ny)+ANG}
+ return{cx,cy,ang,w,h}}
+/* ---------- geometry / drawing ---------- *//* ---------- geometry / drawing ---------- */
+const S=()=>BASE*cam.zoom;
+let VC=Math.SQRT1_2,VS=Math.SQRT1_2,ZK=1,vt=null,mouse=null;const RT=Math.SQRT2;
+function trig(){VC=Math.cos(cam.yaw);VS=Math.sin(cam.yaw);ZK=Math.sqrt((1-cam.pitch*cam.pitch)/.75)}
+const fv=(nu,nv)=>{if(XF){const a=nu*XF.c-nv*XF.s;nv=nu*XF.s+nv*XF.c;nu=a}return nu*VS+nv*VC>.001}; /* その面がカメラ側を向いているか */
+let GB=null;
+function P(u,v,z){if(XF){const dx=u-XF.cx,dy=v-XF.cy;u=XF.cx+dx*XF.c-dy*XF.s;v=XF.cy+dx*XF.s+dy*XF.c}const s=S()*RT,a=u-N/2,b=v-N/2,g=GB!==null?GB:gh(u,v);return[cw/2+cam.x+(a*VC-b*VS)*s,ch/2+cam.y+(a*VS+b*VC)*s*cam.pitch-((z||0)+g)*S()*ZK]}
+function flatAt(x,y,g){const s=S()*RT,X=(x-cw/2-cam.x)/s,Y=(y+g*S()*ZK-ch/2-cam.y)/(s*cam.pitch);return{u:X*VC+Y*VS+N/2,v:-X*VS+Y*VC+N/2}}
+function groundAt(x,y){const F=g=>{const q=flatAt(x,y,g);return gh(q.u,q.v)-g};let prev=7;
+ for(let k=1;k<=28;k++){const g=7-k*7/28;if(F(g)>=0){let a=g,b=prev;for(let m=0;m<14;m++){const c=(a+b)/2;if(F(c)>=0)a=c;else b=c}return flatAt(x,y,(a+b)/2)}prev=g}
+ return flatAt(x,y,0)}
+function tileAtScreen(x,y){const g=groundAt(x,y),i=Math.floor(g.u),j=Math.floor(g.v);return(i<0||j<0||i>=N||j>=N)?null:{i,j}}
+function lookAt(u,v){const s=S()*RT,a=u-N/2,b=v-N/2;cam.x=-(a*VC-b*VS)*s;cam.y=-(a*VS+b*VC)*s*cam.pitch+gh(u,v)*S()*ZK}
+function setView(o){vt=null;trig();const g=groundAt(cw/2,ch/2);if(o.yaw!==undefined)cam.yaw=o.yaw;if(o.pitch!==undefined)cam.pitch=Math.max(.26,Math.min(.97,o.pitch));if(o.zoom!==undefined)cam.zoom=Math.max(.35,Math.min(3.4,o.zoom));trig();lookAt(g.u,g.v)}
+function goView(o){vt=Object.assign(vt||{},o)}
+function snapYaw(d){const b=(vt&&vt.yaw!==undefined)?vt.yaw:cam.yaw,k=Math.round((b-Math.PI/4)/(Math.PI/2));return Math.PI/4+(k+d)*Math.PI/2}
+const inPoly=(q,x,y)=>{let r=false;for(let i=0,j=q.length-1;i<q.length;j=i++)if((q[i][1]>y)!==(q[j][1]>y)&&x<(q[j][0]-q[i][0])*(y-q[i][1])/(q[j][1]-q[i][1])+q[i][0])r=!r;return r};
+function bh(b){const c=D[b.type].cat;return c==='house'?(.65+b.sz*.55)*(1+.3*((b.cl||1)-1)):c==='shop'?(.75+b.sz*.5)*(1+.3*((b.cl||1)-1)):c==='mine'?.65:c==='proc'?D[b.type].h*(1+b.sz*.18)+.45:c==='gen'?(b.type==='solar'?.12:1.2+b.sz*.12):c==='store'?.55+b.sz*.1:c==='water'?.9+b.sz*.18:c==='market'?.95:c==='svc'?.85+b.sz*.25:c==='imp'?1+b.sz*.15:.3}
+function pickB(x,y){let best=null,bd=-1e9;
+ for(const b of arr){if(moving===b.id)continue;GB=baseOf(b);XF=xfOf(b);const u=b.i,v=b.j,w=b.w,h=b.h,H=bh(b);
+  const hit=inPoly([P(u,v,H),P(u+w,v,H),P(u+w,v+h,H),P(u,v+h,H)],x,y)||(fv(0,1)&&inPoly([P(u,v+h,0),P(u+w,v+h,0),P(u+w,v+h,H),P(u,v+h,H)],x,y))||(fv(1,0)&&inPoly([P(u+w,v+h,0),P(u+w,v,0),P(u+w,v,H),P(u+w,v+h,H)],x,y))||(fv(0,-1)&&inPoly([P(u,v,0),P(u+w,v,0),P(u+w,v,H),P(u,v,H)],x,y))||(fv(-1,0)&&inPoly([P(u,v,0),P(u,v+h,0),P(u,v+h,H),P(u,v,H)],x,y));
+  if(hit){const d=(u+w/2-N/2)*VS+(v+h/2-N/2)*VC;if(d>bd){bd=d;best=b}}}
+ GB=null;XF=null;return best}
+function resetView(){cam.yaw=Math.PI/4;cam.pitch=.5;cam.zoom=1.1;trig();lookAt(N/2,N/2)}
+function poly(pts,fill,stroke,lw){ctx.beginPath();for(let k=0;k<pts.length;k++)k?ctx.lineTo(pts[k][0],pts[k][1]):ctx.moveTo(pts[k][0],pts[k][1]);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke()}}
+function quad(u,v,w,h,z,fill,stroke,lw){poly([P(u,v,z),P(u+w,v,z),P(u+w,v+h,z),P(u,v+h,z)],fill,stroke,lw)}
+function prism(u,v,w,h,z0,z1,c){
+ if(fv(0,1))poly([P(u,v+h,z0),P(u+w,v+h,z0),P(u+w,v+h,z1),P(u,v+h,z1)],c[1]);
+ if(fv(1,0))poly([P(u+w,v+h,z0),P(u+w,v,z0),P(u+w,v,z1),P(u+w,v+h,z1)],c[2]);
+ if(fv(0,-1))poly([P(u,v,z0),P(u+w,v,z0),P(u+w,v,z1),P(u,v,z1)],c[2]);
+ if(fv(-1,0))poly([P(u,v,z0),P(u,v+h,z0),P(u,v+h,z1),P(u,v,z1)],c[1]);
+ quad(u,v,w,h,z1,c[0])}
+function cyl(cu,cv,r,z0,z1,c,top){
+ const[x,y0]=P(cu,cv,z0),[,y1]=P(cu,cv,z1),rx=r*S()*1.35,ry=rx*cam.pitch;
+ ctx.fillStyle=c[1];ctx.beginPath();ctx.moveTo(x-rx,y1);ctx.lineTo(x-rx,y0);ctx.ellipse(x,y0,rx,ry,0,Math.PI,0,true);ctx.lineTo(x+rx,y1);ctx.ellipse(x,y1,rx,ry,0,0,Math.PI,false);ctx.closePath();ctx.fill();
+ ctx.fillStyle=top||c[0];ctx.beginPath();ctx.ellipse(x,y1,rx,ry,0,0,Math.PI*2);ctx.fill()}
+function windows(u,v,w,h,H,n,col){
+ const nl=Math.max(1,Math.round(w*1.6)),nr=Math.max(1,Math.round(h*1.6)),rows=Math.max(1,Math.floor(H*3.2));
+ for(let r=0;r<rows;r++){const z=.12+r*(H-.2)/rows;
+  for(let k=0;k<nl;k++){const a=u+w*(k+.3)/nl,b2=u+w*(k+.7)/nl;
+   if(fv(0,1))poly([P(a,v+h,z),P(b2,v+h,z),P(b2,v+h,z+.1),P(a,v+h,z+.1)],col);
+   if(fv(0,-1))poly([P(a,v,z),P(b2,v,z),P(b2,v,z+.1),P(a,v,z+.1)],col)}
+  for(let k=0;k<nr;k++){const a=v+h*(k+.3)/nr,b2=v+h*(k+.7)/nr;
+   if(fv(1,0))poly([P(u+w,a,z),P(u+w,b2,z),P(u+w,b2,z+.1),P(u+w,a,z+.1)],col);
+   if(fv(-1,0))poly([P(u,a,z),P(u,b2,z),P(u,b2,z+.1),P(u,a,z+.1)],col)}}}
+const STCOL={run:'#5fd48b',noinput:'#f0b35a',full:'#f0b35a',nopower:'#ef5f55',idle:'#9fb0bd',depleted:'#ef5f55',nolink:'#ef5f55'};
+const baseOf=b=>{if(b.gi!==b.i||b.gj!==b.j||b.gw!==b.w||b.gh2!==b.h){b.gi=b.i;b.gj=b.j;b.gw=b.w;b.gh2=b.h;b.gz=gh(b.i+b.w/2,b.j+b.h/2)}return b.gz};
+const xfOf=b=>b.ang?{cx:b.i+b.w/2,cy:b.j+b.h/2,c:Math.cos(b.ang),s:Math.sin(b.ang)}:null;
+function skirtOf(b){let mn=1e9,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const co=Math.cos(b.ang||0),si=Math.sin(b.ang||0),cx=b.i+b.w/2,cy=b.j+b.h/2;
+ for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const x=cx+u*b.w/2*co-v*b.h/2*si,y=cy+u*b.w/2*si+v*b.h/2*co;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ for(let i=Math.floor(x0);i<=Math.ceil(x1);i++)for(let j=Math.floor(y0);j<=Math.ceil(y1);j++)mn=Math.min(mn,Math.max(WL,hv(i,j)));return Math.max(0,baseOf(b)-mn)}
+function drawB(b,alpha){GB=baseOf(b);XF=xfOf(b);try{const sk=skirtOf(b);if(sk>.02){ctx.globalAlpha=alpha;prism(b.i+.08,b.j+.08,b.w-.16,b.h-.16,-sk-.02,0,['#69737b','#5a4a38','#4b3d2f'])}return drawB0(b,b.ab?alpha*.5:alpha)}finally{GB=null;XF=null}}
+function drawB0(b,alpha){
+ const d=D[b.type],s=SZ[b.sz],t=performance.now()/1000,ins=.08;
+ const u=b.i+ins,v=b.j+ins,w=b.w-2*ins,h=b.h-2*ins,cu=u+w/2,cv=v+h/2,c=d.col,sc=1+b.sz*.3;
+ ctx.globalAlpha=alpha;
+ let H=d.h;
+ switch(d.cat){
+ case 'house':{H=(.45+b.sz*.55)*(1+.3*((b.cl||1)-1));prism(u,v,w,h,0,H,c);
+  if(b.sz===0){const ap=P(cu,cv,H+.35);if(fv(0,1))poly([P(u-.04,v+h+.04,H),P(u+w+.04,v+h+.04,H),ap],'#b4553f');if(fv(1,0))poly([P(u+w+.04,v+h+.04,H),P(u+w+.04,v-.04,H),ap],'#8f4331');if(fv(0,-1))poly([P(u-.04,v-.04,H),P(u+w+.04,v-.04,H),ap],'#8f4331');if(fv(-1,0))poly([P(u-.04,v-.04,H),P(u-.04,v+h+.04,H),ap],'#b4553f')}
+  else{quad(u+.1,v+.1,w-.2,h-.2,H+.04,'#8a8f94');prism(cu-.18,cv-.18,.36,.36,H,H+.22,['#b9bec3','#80868b','#979da2'])}
+  windows(u,v,w,h,H,0,'#46606c');break}
+ case 'shop':{H=(.5+b.sz*.5)*(1+.3*((b.cl||1)-1));prism(u,v,w,h,0,H,c);windows(u,v,w,h,H,0,'#2f5a69');
+  const n=Math.max(2,Math.round(w*2));for(const sd of[0,1]){if(!fv(0,sd?1:-1))continue;const yv=sd?v+h:v,o=sd?.08:-.08;for(let k=0;k<n;k++){const a=u+w*k/n,b2=u+w*(k+1)/n;poly([P(a,yv,.28),P(b2,yv,.28),P(b2,yv+o,.2),P(a,yv+o,.2)],k%2?'#f5f2e8':'#d9534f')}}
+  prism(cu-.1,cv-.1,.2,.2,H,H+.25,['#eee','#aaa','#ccc']);break}
+ case 'mine':{prism(u,v,w,h,0,.12,['#6a6f73','#44484b','#565a5e']);
+  const k=Math.max(1,Math.min(3,Math.round(Math.sqrt(b.w*b.h)))),sp=.06;
+  for(let a=0;a<k;a++){const px=u+w*(a+.5)/k,py=v+h*(a+.5)/k,hh=.45+.12*b.sz;
+   if(b.type==='mine_oil'){const[x0,y0]=P(px,py,.12),[x1,y1]=P(px,py,hh);ctx.strokeStyle='#3a3a46';ctx.lineWidth=Math.max(1.5,S()*.09);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+    const sw=Math.sin(t*(b.st==='run'?3:0))*.15,[xa,ya]=P(px-.28,py-.28,hh+sw),[xb,yb]=P(px+.28,py+.28,hh-sw);ctx.strokeStyle='#c0b3dc';ctx.lineWidth=Math.max(2,S()*.12);ctx.beginPath();ctx.moveTo(xa,ya);ctx.lineTo(xb,yb);ctx.stroke()}
+   else{prism(px-.12,py-.12,.24,.24,.12,hh,[c[0],c[1],c[2]]);const[x0,y0]=P(px,py,hh),[x1,y1]=P(px+.32,py+.32,hh-.12);ctx.strokeStyle=b.type==='mine_coal'?'#8b929a':'#e0c090';ctx.lineWidth=Math.max(1.5,S()*.07);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke()}}
+  H=.5;break}
+ case 'proc':{H=d.h*(1+b.sz*.18);
+  if(b.type==='refinery'){prism(u,v,w,h,0,.12,['#8a949b','#5d666c','#737d84']);const k=Math.max(1,Math.round(Math.sqrt(b.w*b.h)));for(let a=0;a<k;a++){cyl(u+w*(a+.5)/k,v+h*(a+.5)/k,.2+.03*b.sz,.12,H+.12*b.sz,c,'#e4eaee')}}
+  else{prism(u,v,w,h,0,H,c);
+   const nv=Math.max(1,Math.round(w*h/1.5));for(let a=0;a<nv;a++)prism(u+w*(a+.3)/nv,v+h*.2,.14,.14,H,H+.12,['#555','#333','#444']);
+   const ch2=H+.35+b.sz*.1,cx2=u+w*.75,cy2=v+h*.25;cyl(cx2,cy2,.09,H,ch2,['#6d6f72','#55575a','#777'],'#333');
+   if(b.st==='run'&&S()>8)for(let k=0;k<3;k++){const ph=(t*.5+k/3)%1,[sx,sy]=P(cx2,cy2,ch2+ph*.8);ctx.globalAlpha=alpha*.45*(1-ph);ctx.fillStyle='#e8e8e8';ctx.beginPath();ctx.arc(sx+ph*6,sy,S()*(.07+ph*.14),0,6.3);ctx.fill();ctx.globalAlpha=alpha}
+   windows(u,v,w,h,H*.9,0,'#3f525f')}
+  break}
+ case 'gen':{
+  if(b.type==='solar'){prism(u,v,w,h,0,.1,['#2a4678','#1c2f50','#233a64']);const n=Math.max(2,Math.round(w*3));for(let k=1;k<n;k++){const a=u+w*k/n;poly([P(a,v,.1),P(a,v+h,.1)],null,'#7fa4de',1);ctx.stroke()}for(let k=1;k<n;k++){const a=v+h*k/n;poly([P(u,a,.1),P(u+w,a,.1)],null,'#7fa4de',1);ctx.stroke()};H=.1}
+  else{prism(u,v,w,h,0,.3,c);const k=Math.max(1,Math.round(Math.sqrt(b.w*b.h)));for(let a=0;a<k;a++){const px=u+w*(a+.5)/k,py=v+h*(a+.5)/k;cyl(px,py,.2,.3,1.0+b.sz*.12,[c[0],c[1],c[2]],'#4c5156');if(b.st==='run'&&S()>8){const ph=(t*.45+a*.3)%1,[sx,sy]=P(px,py,1.0+b.sz*.12+ph*.9);ctx.globalAlpha=alpha*.5*(1-ph);ctx.fillStyle=b.type==='gen_coal'?'#cfcfcf':'#f2e2b3';ctx.beginPath();ctx.arc(sx,sy,S()*(.08+ph*.16),0,6.3);ctx.fill();ctx.globalAlpha=alpha}}H=1}
+  break}
+ case 'store':{if(d.med==='s'){H=.4+b.sz*.1;prism(u,v,w,h,0,H,c);quad(u+.05,v+.05,w-.1,h-.1,H+.01,'#d9c9aa');if(fv(0,1))poly([P(cu-.18,v+h,0),P(cu+.18,v+h,0),P(cu+.18,v+h,.28),P(cu-.18,v+h,.28)],'#4a3a2a')}
+  else{prism(u,v,w,h,0,.08,['#7d8a94','#58646d','#6a7780']);const k=Math.max(1,Math.round(Math.sqrt(b.w*b.h)));for(let a=0;a<k;a++)cyl(u+w*(a+.5)/k,v+h*(a+.5)/k,.26,.08,.45+b.sz*.1,c,'#cdd5db');H=.5}
+  const f=Math.min(1,storeSum(b)/storeCap(b));if(f>0){const[x,y]=P(cu,cv,H+.15);ctx.fillStyle='#0008';ctx.fillRect(x-S()*.4,y-3,S()*.8,4);ctx.fillStyle='#78c7a4';ctx.fillRect(x-S()*.4,y-3,S()*.8*f,4)}break}
+ case 'market':{H=.35+b.sz*.1;prism(u,v,w,h,0,H,c);const n=Math.max(2,Math.round(w*2));for(const sd of[0,1]){if(!fv(0,sd?1:-1))continue;const yv=sd?v+h:v,o=sd?.14:-.14;for(let k=0;k<n;k++){const a=u+w*k/n,b2=u+w*(k+1)/n;poly([P(a,yv,H),P(b2,yv,H),P(b2,yv+o,H-.12),P(a,yv+o,H-.12)],k%2?'#f4f0e0':'#d4a017')}}
+  const[x,y0]=P(cu,cv,H),[,y1]=P(cu,cv,H+.55);ctx.strokeStyle='#ddd';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();poly([[x,y1],[x+S()*.3,y1+S()*.08],[x,y1+S()*.16]],'#e55');break}
+ case 'water':{H=.55+b.sz*.18;const k=Math.max(1,Math.round(Math.sqrt(b.w*b.h)/1.4));for(let a=0;a<k;a++){const px=u+w*(a+.5)/k,py=v+h*(a+.5)/k,r=Math.min(.34,.2+.04*b.sz);for(const[dx,dy]of[[-.12,-.12],[.12,.12],[-.12,.12],[.12,-.12]]){const[x0,y0]=P(px+dx,py+dy,0),[x1,y1]=P(px+dx,py+dy,H);ctx.strokeStyle='#5a6a73';ctx.lineWidth=Math.max(1,S()*.04);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke()}cyl(px,py,r,H,H+.32,c,'#c9e6f4')}H+=.32;break}
+ case 'imp':{H=.7+b.sz*.15;prism(u,v,w,h,0,H,c);quad(u+.08,v+.08,w-.16,h-.16,H+.02,'#cfd6dc');prism(cu-.18,cv-.18,.36,.36,H,H+.34,['#e0b83a','#a8841f','#c9a030']);break}
+ case 'svc':{H=.55+b.sz*.25;prism(u,v,w,h,0,H,c);windows(u,v,w,h,H,0,'#3b4f66');quad(u+.06,v+.06,w-.12,h-.12,H+.02,'#dfe3e7');
+  const sc2=SVC[d.svc][1];prism(cu-.13,cv-.13,.26,.26,H,H+.3,[sc2,sc2+'cc',sc2+'aa']);break}
+ case 'park':{quad(u,v,w,h,.02,'#3b9758','#72b477');const n=Math.max(2,Math.round(w*h*1.6));const r=rng(b.id*77+3);const tr=[];for(let k=0;k<n;k++)tr.push([u+.15+r()*(w-.3),v+.15+r()*(h-.3)]);tr.sort((a,b2)=>a[0]+a[1]-b2[0]-b2[1]);
+  for(const[px,py]of tr){const[x,y]=P(px,py,0),rr=S()*.2;ctx.fillStyle='#5b4a30';ctx.fillRect(x-1,y-rr*.8,2.5,rr*.9);ctx.fillStyle='#43a863';ctx.beginPath();ctx.arc(x,y-rr*1.2,rr,0,6.3);ctx.fill();ctx.fillStyle='#8bd58c';ctx.beginPath();ctx.arc(x-rr*.25,y-rr*1.4,rr*.45,0,6.3);ctx.fill()}H=.3;break}
+ }
+ if(b.lvl>0&&d.cat!=='park'){for(let k=0;k<b.lvl;k++){const[x,y]=P(u+.1+k*.14,v+h-.08,Math.max(H,.12)+.05);ctx.fillStyle='#ffd45a';ctx.fillRect(x-2,y-2,5,5)}}
+ ctx.globalAlpha=1;return H}
+const mixc=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+function tcol(u,v,lk){const h=hraw(u,v),e=.25,dx=(hraw(u+e,v)-hraw(u-e,v))/(2*e),dy=(hraw(u,v+e)-hraw(u,v-e))/(2*e);let c;
+ if(h<WL){c=mixc([104,194,204],[28,110,146],Math.min(1,(WL-h)/1.1));if(WL-h<.07)c=mixc([206,192,142],c,(WL-h)/.07);const w=1+Math.sin(u*3.1+v*2.3)*.02;c=[c[0]*w,c[1]*w,c[2]*w]}
+ else{const sl=Math.hypot(dx,dy);c=mixc([122,160,102],[86,126,78],Math.min(1,h/1.8));
+  c=mixc(c,[142,136,122],Math.min(1,Math.max(0,(sl-.2)/.3)*.85+Math.max(0,(h-2.6)/1.4)*.5));
+  if(h-WL<.16)c=mixc([206,192,142],c,(h-WL)/.16);
+  const lit=Math.max(.55,Math.min(1.2,.93-(dx*.5+dy*.62)*.9)),mt=1+Math.sin(u*2.3+Math.sin(v*1.9))*Math.cos(v*2.1)*.035;c=[c[0]*lit*mt,c[1]*lit*mt,c[2]*lit*mt]}
+ return lk?[c[0]*.75+5,c[1]*.75+7,c[2]*.75+8]:c}
+function renderGround(c,n){
+ const g=c.createLinearGradient(0,0,0,ch);g.addColorStop(0,'#9fbac6');g.addColorStop(.5,'#86a58e');g.addColorStop(1,'#5b7a54');c.fillStyle=g;c.fillRect(0,0,cw,ch);
+ const fp=(pts,col)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<pts.length;i++)i?c.lineTo(pts[i][0],pts[i][1]):c.moveTo(pts[i][0],pts[i][1]);c.closePath();c.fill()};
+ for(const[nu,nv,x0,y0,x1,y1,col]of[[0,1,0,N,N,N,'#6b5640'],[1,0,N,N,N,0,'#55442f'],[0,-1,N,0,0,0,'#5e4b37'],[-1,0,0,0,0,N,'#4d3e2b']])if(fv(nu,nv))
+  for(let k=0;k<N;k++){const a=k/N,b=(k+1)/N,ax=x0+(x1-x0)*a,ay=y0+(y1-y0)*a,bx=x0+(x1-x0)*b,by=y0+(y1-y0)*b;fp([P(ax,ay,0),P(bx,by,0),P(bx,by,-1.6),P(ax,ay,-1.6)],col)}
+ const s=S(),X=.55;
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){const q=P(i+.5,j+.5,0);if(q[0]<-s*3||q[0]>cw+s*3||q[1]<-s*6||q[1]>ch+s*4)continue;const lk=!unl[zoneOf(i,j)],h1=hv(i,j),h2=hv(i+1,j),h3=hv(i,j+1),h4=hv(i+1,j+1),shore=Math.min(h1,h2,h3,h4)<WL+.05&&Math.max(h1,h2,h3,h4)>=WL-.05,nn=shore?Math.max(n,9):n,st=1/nn;
+  for(let a=0;a<nn;a++)for(let b=0;b<nn;b++){const u0=i+a*st,v0=j+b*st,u1=u0+st,v1=v0+st,p0=P(u0,v0,0),p1=P(u1,v0,0),p2=P(u1,v1,0),p3=P(u0,v1,0),cx=(p0[0]+p1[0]+p2[0]+p3[0])/4,cy=(p0[1]+p1[1]+p2[1]+p3[1])/4,col=tcol(u0+st/2,v0+st/2,lk);
+   c.fillStyle='rgb('+(col[0]|0)+','+(col[1]|0)+','+(col[2]|0)+')';c.beginPath();
+   c.moveTo(p0[0]+(p0[0]>cx?X:-X),p0[1]+(p0[1]>cy?X:-X));c.lineTo(p1[0]+(p1[0]>cx?X:-X),p1[1]+(p1[1]>cy?X:-X));c.lineTo(p2[0]+(p2[0]>cx?X:-X),p2[1]+(p2[1]>cy?X:-X));c.lineTo(p3[0]+(p3[0]>cx?X:-X),p3[1]+(p3[1]>cy?X:-X));c.closePath();c.fill()}}}
+function drawTree(t,p){const s=S(),k=t.s,zk=s*ZK,x=p[0],y=p[1],r=s*.22*k,hh=zk*.95*k,g=t.t?['#2f6b43','#3f8454']:['#3d7a45','#4f9a58'];
+ ctx.fillStyle='#5a4631';ctx.fillRect(x-s*.025,y-zk*.28*k,s*.05,zk*.28*k);
+ ctx.fillStyle=g[0];ctx.beginPath();ctx.moveTo(x-r,y-zk*.25*k);ctx.lineTo(x+r,y-zk*.25*k);ctx.lineTo(x,y-hh*.75);ctx.closePath();ctx.fill();
+ ctx.fillStyle=g[1];ctx.beginPath();ctx.moveTo(x-r*.72,y-zk*.5*k);ctx.lineTo(x+r*.72,y-zk*.5*k);ctx.lineTo(x,y-hh);ctx.closePath();ctx.fill()}
+let gc=null,gctx=null,gKey='',gHiKey='',gChange=0;
+function draw(){
+ GB=null;trig();const t=performance.now()/1000,s=S();
+ {const key=[cam.x.toFixed(1),cam.y.toFixed(1),cam.zoom.toFixed(4),cam.yaw.toFixed(4),cam.pitch.toFixed(4),cw,ch,seed,unl.join(''),hver].join('|'),now=performance.now();
+  if(key!==gKey){gKey=key;gChange=now}
+  if(gHiKey===key&&gc)ctx.drawImage(gc,0,0,gc.width,gc.height,0,0,cw,ch);
+  else if(now-gChange>180){if(!gc||gc.width!==canvas.width||gc.height!==canvas.height){gc=document.createElement('canvas');gc.width=canvas.width;gc.height=canvas.height;gctx=gc.getContext('2d')}
+   gctx.setTransform(canvas.width/cw,0,0,canvas.height/ch,0,0);renderGround(gctx,Math.max(2,Math.min(5,Math.round(S()*1.41/7))));gHiKey=key;ctx.drawImage(gc,0,0,gc.width,gc.height,0,0,cw,ch)}
+  else renderGround(ctx,S()>26?2:1)}
+ const res=overlay==='resource';
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+  const c=P(i+.5,j+.5,0);if(c[0]<-s*2||c[0]>cw+s*2||c[1]<-s*2||c[1]>ch+s*2)continue;
+  const lk=!unl[zoneOf(i,j)],k=idx(i,j);
+  const tp=terr[k];
+  if(tp&&amt[k]>0){const f=Math.min(1,amt[k]/3600);ctx.globalAlpha=lk?.7:1;
+   const col=tp===1?['#9a7552','#d9b98c']:tp===2?['#33383d','#6b737b']:['#4b2f66','#9a78c9'];
+   quad(i+.04,j+.04,.92,.92,0,col[0],res?'#fff':null,1.3);
+   if(s>9){const r=rng(k*13+5);for(let q=0;q<(tp===3?2:4);q++){const px=i+.2+r()*.6,py=j+.2+r()*.6;if(tp===3){const[x,y]=P(px,py,0);ctx.fillStyle=col[1];ctx.globalAlpha=(lk?.5:.8)*(.3+f*.7);ctx.beginPath();ctx.ellipse(x,y,s*.28,s*.28*cam.pitch,0,0,6.3);ctx.fill()}else quad(px-.07,py-.07,.14,.14,.01,col[1])}}
+   ctx.globalAlpha=1;
+   if(res&&s>26){const[x,y]=P(i+.5,j+.5,0);ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText(Math.round(amt[k]),x,y+3)}}}
+ drawZones();drawDistricts();
+ // zone borders & labels
+ for(let a=0;a<ZN;a++)for(let b2=0;b2<ZN;b2++){const lk=!unl[a*ZN+b2];quad(a*ZS,b2*ZS,ZS,ZS,0,null,lk?'rgba(255,255,255,.28)':'rgba(255,255,255,.1)',lk?1.6:1);
+  if(lk&&(tool==='expand'||s>10)){const nb=[[1,0],[-1,0],[0,1],[0,-1]].some(([p,q])=>a+p>=0&&a+p<ZN&&b2+q>=0&&b2+q<ZN&&unl[(a+p)*ZN+b2+q]);const[x,y]=P(a*ZS+ZS/2,b2*ZS+ZS/2,0);ctx.fillStyle='#000a';ctx.fillRect(x-60,y-14,120,28);ctx.fillStyle=nb?'#ffe9a8':'#8896a0';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(nb?'未開拓 '+money0(zoneCost()):'未開拓(隣接区画のみ)',x,y+4)}}
+ if(s>7){const tv=[];for(const t of TREES){if(unl[zoneOf(Math.floor(t.u),Math.floor(t.v))])continue;const p=P(t.u,t.v,0);if(p[0]<-s||p[0]>cw+s||p[1]<-s*5||p[1]>ch+s*3)continue;tv.push([(t.u-N/2)*VS+(t.v-N/2)*VC,t,p])}
+  tv.sort((a,b)=>a[0]-b[0]);for(const q of tv)drawTree(q[1],q[2])}
+ // transport
+ const lg=overlay==='logi';
+ {const cbs=new Map();for(const c of cars){let l=cbs.get(c.sg);if(!l){l=[];cbs.set(c.sg,l)}l.push(c)}CB=cbs;{const bb=new Map();for(const q of buses){const e=q.path[q.i];if(!e)continue;let l=bb.get(e.sg);if(!l){l=[];bb.set(e.sg,l)}l.push(q)}BB=bb}LG=lg;for(const sg of RNs.values())if(ground(sg))drawSeg(sg)}
+ if(overlay==='env'){for(let i=0;i<N;i++)for(let j=0;j<N;j++){const c=P(i+.5,j+.5,0);if(c[0]<-s*2||c[0]>cw+s*2||c[1]<-s*3||c[1]>ch+s*2)continue;const v=POLM[idx(i,j)];if(v<1)continue;quad(i,j,1,1,.006,'hsla('+Math.round(Math.max(0,120-v*4.5))+',75%,45%,'+Math.min(.62,.18+v*.02).toFixed(2)+')',null,1)}}
+ if(overlay==='lv'){for(let i=0;i<N;i++)for(let j=0;j<N;j++){const c=P(i+.5,j+.5,0);if(c[0]<-s*2||c[0]>cw+s*2||c[1]<-s*3||c[1]>ch+s*2)continue;quad(i,j,1,1,.006,'hsla('+Math.round(LV[idx(i,j)]*1.2)+',70%,45%,.55)',null,1)}}
+ if(overlay==='svc'){for(let i=0;i<N;i++)for(let j=0;j<N;j++){const k=idx(i,j);let n=0;for(const q in SVC)n+=cov[q][k];if(!n)continue;const c=P(i+.5,j+.5,0);if(c[0]<-s*2||c[0]>cw+s*2||c[1]<-s*2||c[1]>ch+s*2)continue;quad(i,j,1,1,.006,'rgba(90,205,140,'+(.08+n*.09).toFixed(2)+')',null,1)}
+  for(const b of arr){const d=D[b.type];if(d.cat==='svc')ring(b.i+b.w/2,b.j+b.h/2,d.r*(1+.2*b.sz),SVC[d.svc][1])}}
+ drawGate();
+ // plates
+ const vis=[];
+ for(const b of arr){if(moving===b.id)continue;const c=P(b.i+b.w/2,b.j+b.h/2,0);if(c[0]<-s*6||c[0]>cw+s*6||c[1]<-s*6||c[1]>ch+s*8)continue;vis.push(b);GB=baseOf(b);XF=xfOf(b);
+  quad(b.i,b.j,b.w,b.h,.005,D[b.type].cat==='park'?'#4c9a5e':'#69737b','#a2adb5',1);
+  if(s>14){for(let a=1;a<b.w;a++)poly([P(b.i+a,b.j,.006),P(b.i+a,b.j+b.h,.006)],null,'rgba(255,255,255,.2)',1);for(let a=1;a<b.h;a++)poly([P(b.i,b.j+a,.006),P(b.i+b.w,b.j+a,.006)],null,'rgba(255,255,255,.2)',1)}GB=null;XF=null}
+ const dp=q=>(q.i+q.w/2-N/2)*VS+(q.j+q.h/2-N/2)*VC;vis.sort((a,b2)=>dp(a)-dp(b2)||a.i-b2.i);
+ const el=[];for(const sg of RNs.values()){if(ground(sg))continue;const A=RNn.get(sg.a),B=RNn.get(sg.b);el.push([((A.x+B.x)/2-N/2)*VS+((A.y+B.y)/2-N/2)*VC+.4,sg])}el.sort((a,b)=>a[0]-b[0]);let ei=0;const flushEl=dm=>{while(ei<el.length&&el[ei][0]<=dm){drawSeg(el[ei][1]);ei++}};
+ const dim=(overlay==='svc'||overlay==='lv'||overlay==='env'||overlay==='dist')?.85:overlay!=='normal'?.35:1;
+ const plc=D[tool]||TR[tool]||ZT[tool]||moving,xr=plc&&mouse?pickB(mouse.x,mouse.y):null,pbm=!plc&&mouse&&(tool==='select'||tool==='move'||tool==='bulldoze')?pickB(mouse.x,mouse.y):null;
+ for(const b of vis){flushEl(dp(b));const H=drawB(b,b===xr?.38:dim);
+  const d=D[b.type];
+  if(overlay!=='normal'||b.st==='nopower'||b.st==='nolink'||b.st==='depleted'||(b.st==='full'&&d.cat!=='gen')||b.st==='noinput'){
+   let col=null,show=false;
+   if(overlay==='power'){const need=powerUse(b);if(d.cat==='gen'){col=b.st==='run'?'#5fd48b':'#ef5f55';show=true}else if(need>0){col=PS>.95?'#5fd48b':PS>.6?'#f0b35a':'#ef5f55';show=true}}
+   else if(overlay==='logi'){if(d.cat==='mine'||d.cat==='proc'||d.cat==='market'||d.cat==='store'||d.burn){show=true;col=(b.nets.s.length+b.nets.f.length)?'#5fd48b':'#ef5f55'}}
+   else if(overlay==='status'){if(d.cat==='mine'||d.cat==='proc'||d.cat==='gen'||d.cat==='market'){show=true;col=STCOL[b.st]}else if(d.cat==='house'){show=true;col=b.pop>0?'#5fd48b':'#9fb0bd'}}
+   else if(overlay==='normal'&&(d.cat==='mine'||d.cat==='proc'||d.cat==='market'||d.cat==='gen')){show=true;col=STCOL[b.st]}
+   if(show){const[x,y]=P(b.i+b.w/2,b.j+b.h/2,(H||.5)+.3);ctx.fillStyle='#000b';ctx.beginPath();ctx.arc(x,y,Math.max(5,s*.22),0,6.3);ctx.fill();ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,Math.max(3.5,s*.16),0,6.3);ctx.fill();
+    if(overlay==='status'&&b.util>0&&s>14){ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText(Math.round(b.util*100)+'%',x,y-s*.3)}}}}
+ flushEl(1e9);
+ {const dl=Math.cos(((gtime%DAY)/DAY*24-13)/24*Math.PI*2),na=Math.max(0,Math.min(.34,.45*-dl-.05));if(na>.005){ctx.fillStyle='rgba(10,18,52,'+na.toFixed(3)+')';ctx.fillRect(0,0,cw,ch);nightLights(na,vis)}}
+ flushEl(1e9);
+ if(s>11)for(const b of vis){const c=D[b.type].cat;if(c!=='house'&&c!=='shop')continue;const ic=b.ab?'🏚️':PS<.5?'⚡':WS<.5?'💧':!b.roadAdj?'🚧':'';if(!ic)continue;const[x,y]=P(b.i+b.w/2,b.j+b.h/2,1.3+b.sz*.5);ctx.fillStyle='#000b';ctx.beginPath();ctx.arc(x,y-s*.22,s*.42,0,6.3);ctx.fill();ctx.font=Math.round(s*.62)+'px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(ic,x,y)}
+ {ctx.globalAlpha=1;const sb=sel&&buildings.get(sel),pv2=hover?previewInfo():null;
+  if(sb&&D[sb.type].svc)ring(sb.i+sb.w/2,sb.j+sb.h/2,D[sb.type].r*(1+.2*sb.sz),SVC[D[sb.type].svc][1]);
+  if(pv2&&pv2.type&&D[pv2.type].svc){const m=moving&&buildings.get(moving);ring(pv2.i0+pv2.w/2,pv2.j0+pv2.h/2,D[pv2.type].r*(1+.2*(m?m.sz:szi)),SVC[D[pv2.type].svc][1])}}
+ // selection
+ if(sel&&buildings.get(sel)){const b=buildings.get(sel);XF=xfOf(b);quad(b.i,b.j,b.w,b.h,.02,'rgba(255,240,150,.18)','#ffe27a',2.5);XF=null}
+ else if(selTile)quad(selTile.i,selTile.j,1,1,.02,'rgba(255,240,150,.2)','#ffe27a',2)
+ // hover / preview
+ drawRoadPreview();
+ if(hover){
+  const pv=previewInfo();
+  if(pv){const ok=pv.c.ok&&(pv.free||money>=pv.cost);
+   if(pv.type){const tmp={id:-1,type:pv.type,sz:pv.sz,i:pv.cx-pv.w/2,j:pv.cy-pv.h/2,w:pv.w,h:pv.h,ang:pv.ang,lvl:pv.lvl||0,st:'idle',nets:{s:[],f:[]},store:{},pop:0,cov:1};XF=xfOf(tmp);quad(tmp.i,tmp.j,tmp.w,tmp.h,.03,ok?'rgba(110,230,150,.38)':'rgba(240,90,80,.4)',ok?'#9ff0b8':'#ff8f86',2);XF=null;drawB(tmp,.62)}
+   else if(pv.zone)brushPreview()}
+  else if(pbm){XF=xfOf(pbm);quad(pbm.i,pbm.j,pbm.w,pbm.h,.03,tool==='bulldoze'?'rgba(240,90,80,.45)':'rgba(255,255,255,.2)',tool==='bulldoze'?'#ff8f86':'#fff',2);XF=null}
+  else if(tool==='bulldoze')quad(hover.i,hover.j,1,1,.03,'rgba(240,90,80,.45)','#ff8f86',2)
+  else quad(hover.i,hover.j,1,1,.02,'rgba(255,255,255,.22)','#fff',1)}
+ // compass
+ {const x0=cw-28,y0=86,ax=VS-VC,ay=-(VS+VC),al=Math.hypot(ax,ay)||1,ux=ax/al,uy=ay/al;ctx.fillStyle='#15242bcc';ctx.beginPath();ctx.arc(x0,y0,17,0,6.3);ctx.fill();ctx.fillStyle='#e8eef4';ctx.beginPath();ctx.moveTo(x0+ux*14,y0+uy*14);ctx.lineTo(x0-ux*6-uy*5,y0-uy*6+ux*5);ctx.lineTo(x0-ux*6+uy*5,y0-uy*6-ux*5);ctx.fill();ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText('N',Math.max(10,Math.min(cw-10,x0+ux*26)),y0+uy*26+4)}}
+function anchor(w,h){return{i0:hover.i-Math.floor((w-1)/2),j0:hover.j-Math.floor((h-1)/2)}}
+function previewInfo(){
+ if(moving){const b=buildings.get(moving);if(!b)return null;const x=placeXf(b.sz);if(!x)return null;return{type:b.type,sz:b.sz,lvl:b.lvl,w:x.w,h:x.h,cx:x.cx,cy:x.cy,ang:x.ang,c:canPlaceR(b.type,b.sz,x.cx,x.cy,x.ang,b.id),free:true,cost:0}}
+ if(D[tool]){const x=placeXf(szi);if(!x)return null;return{type:tool,sz:szi,w:x.w,h:x.h,cx:x.cx,cy:x.cy,ang:x.ang,c:canPlaceR(tool,szi,x.cx,x.cy,x.ang,0),cost:costOf(tool,szi)}}
+ if(ZT[tool]||TF[tool]||DT[tool])return{type:null,zone:true,w:0,h:0,c:{ok:true,w:0,h:0},cost:0}
+ return null}
+
+/* ---------- UI ---------- */
+function toast(m){const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),2400)}
+const nameOf=t=>D[t]?D[t].n:TR[t]?TR[t].n:TOOLN[t][0];
+/* ---------- key bindings ---------- */
+const ACT={ /* id:[ラベル, グループ, 押しっぱなし, 初期キー] */
+ panU:['前へ移動','視点',1,['w','arrowup']],panD:['後ろへ移動','視点',1,['s','arrowdown']],panL:['左へ移動','視点',1,['a','arrowleft']],panR:['右へ移動','視点',1,['d','arrowright']],
+ rotL:['カメラ 左回転','視点',1,['q']],rotR:['カメラ 右回転','視点',1,['e']],tiltU:['チルト 上','視点',1,['t']],tiltD:['チルト 下','視点',1,['g']],
+ zoomIn:['ズームイン(高さ−)','視点',1,['r']],zoomOut:['ズームアウト(高さ+)','視点',1,['f']],resetView:['視点リセット','視点',0,['c']],
+ rotB:['建物・設置物の向きを回す(+15°)','建設',0,['+','=']],rotBm:['向きを逆に回す(−15°)','建設',0,['-']],elvUp:['道路の標高を上げる(高架)','建設',0,['pageup']],elvDn:['道路の標高を下げる','建設',0,['pagedown']],curve:['道路: 直線/カーブ切替','建設',0,['u']],move:['選択中の建物を移動','建設',0,['m']],remove:['選択中の建物を撤去','建設',0,['delete']],cancel:['キャンセル / 選択解除','建設',0,['escape']],
+ tSelect:['選択ツール','建設',0,['v']],tBull:['撤去ツール','建設',0,['b']],
+ size1:['サイズ 小型 1×1','建設',0,['1']],size2:['サイズ 中型 2×2','建設',0,['2']],size3:['サイズ 大型 3×2','建設',0,['3']],size4:['サイズ 特大 3×3','建設',0,['4']],
+ pause:['一時停止 / 再開','ゲーム',0,[' ']],speed:['速度切替','ゲーム',0,['x']],help:['操作説明','ゲーム',0,['h']],keysDlg:['キー設定を開く','ゲーム',0,['k']]};
+const KN={' ':'Space',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',pageup:'PgUp',pagedown:'PgDn',escape:'Esc',delete:'Del',backspace:'BS',enter:'Enter',tab:'Tab'};
+const kn=k=>k?(KN[k]||k.toUpperCase()):'—',kk=a=>KM[a].filter(Boolean).map(kn).join('/')||'未設定';
+let KM={},KI={},OPT={edge:false,pan:1,rot:1},capture=null,keysOpen=false;
+function defKM(pre){const m={};for(const a in ACT){const d=ACT[a][3];m[a]=[d[0]||'',d[1]||'']}if(pre==='classic'){m.zoomIn=['=','+'];m.zoomOut=['-',''];m.rotB=['r',''];m.rotBm=['','']}return m}
+function buildKI(){KI={};for(const a in KM)for(const k of KM[a])if(k)KI[k]=a}
+function loadKeys(){KM=defKM();try{const j=JSON.parse(localStorage.getItem('ic_keys2')||'null');if(j)for(const a in KM)if(Array.isArray(j[a]))KM[a]=[String(j[a][0]||''),String(j[a][1]||'')];const o=JSON.parse(localStorage.getItem('ic_opts')||'null');if(o)OPT=Object.assign(OPT,o)}catch(e){}buildKI()}
+function saveKeys(){buildKI();try{localStorage.setItem('ic_keys2',JSON.stringify(KM));localStorage.setItem('ic_opts',JSON.stringify(OPT))}catch(e){}renderKeys();renderHelp();buildToolbar()}
+function applyPreset(pre){KM=defKM(pre);capture=null;saveKeys();toast(pre==='classic'?'従来の配置にしました':'Cities: Skylines II 風にしました')}
+function renderHelp(){$('helpKeys').innerHTML='<b>キー</b> 移動 '+kk('panU')+' '+kk('panL')+' '+kk('panD')+' '+kk('panR')+' ・ 回転 '+kk('rotL')+' '+kk('rotR')+' ・ チルト '+kk('tiltU')+' '+kk('tiltD')+' ・ ズーム '+kk('zoomIn')+' '+kk('zoomOut')+' ・ 建物の向き '+kk('rotB')+' ・ 移動 '+kk('move')+' ・ 撤去 '+kk('remove')+' ・ サイズ '+kk('size1')+'〜'+kk('size4')+' ・ 一時停止 '+kk('pause')+' ・ 取消 '+kk('cancel')+' ・ <u>キー設定 '+kk('keysDlg')+'</u>'}
+function renderKeys(){let h='',g='';for(const a in ACT){if(ACT[a][1]!==g){g=ACT[a][1];h+='<tr><th colspan="3">'+g+'</th></tr>'}
+  h+='<tr><td>'+ACT[a][0]+'</td>'+[0,1].map(i=>{const c=capture&&capture.a===a&&capture.i===i;return'<td><button class="ks'+(c?' cap':'')+'" data-a="'+a+'" data-i="'+i+'">'+(c?'キーを押す…':kn(KM[a][i]))+'</button></td>'}).join('')+'</tr>'}
+ $('keyt').innerHTML=h}
+function openKeys(){capture=null;keysOpen=true;$('optEdge').checked=OPT.edge;$('optPan').value=OPT.pan*100;$('optRot').value=OPT.rot*100;renderKeys();$('keyd').classList.add('on')}
+function closeKeys(){capture=null;keysOpen=false;$('keyd').classList.remove('on')}
+function doCapture(e){const k=e.key.toLowerCase();if(['shift','control','alt','meta','capslock','dead','process'].includes(k))return;
+ if(k==='escape'){capture=null;renderKeys();return}
+ const a=capture.a,i=capture.i;
+ if(k==='backspace'){KM[a][i]='';capture=null;saveKeys();return}
+ if(/^f\d+$/.test(k)){toast('ファンクションキーは割り当てできません');return}
+ const own=Object.keys(KM).find(b=>b!==a&&KM[b].includes(k));if(own)toast('「'+ACT[own][0]+'」から移しました');
+ for(const b in KM)KM[b]=KM[b].map(x=>x===k?'':x);KM[a][i]=k;capture=null;saveKeys()}
+function doAct(a){
+ if(a.slice(0,4)==='size'){szi=+a.slice(4)-1;buildToolbar();return}
+ switch(a){
+  case'rotB':ANG+=Math.PI/12;buildToolbar();break;case'rotBm':ANG-=Math.PI/12;buildToolbar();break;case'elvUp':ELV=Math.min(2,ELV+1);buildToolbar();break;case'elvDn':ELV=Math.max(0,ELV-1);buildToolbar();break;case'curve':CURVE=!CURVE;if(RS)RS.c=null;buildToolbar();break;
+  case'cancel':RS=null;moving=null;tool='select';sel=null;selTile=null;$('info').style.display='none';buildToolbar();break;
+  case'pause':togglePause();break;case'speed':$('bSpeed').click();break;case'help':toggleHelp();break;case'resetView':resetView();break;
+  case'tSelect':setTool('select');break;case'tBull':setTool('bulldoze');break;
+  case'remove':if(sel&&buildings.get(sel)){removeB(buildings.get(sel));$('info').style.display='none'}break;
+  case'move':if(sel&&buildings.get(sel)){const b=buildings.get(sel);tool='move';moving=b.id;ANG=b.ang||0;buildToolbar()}break;
+  case'keysDlg':openKeys();break}}
+loadKeys();
+let curCat='基本',lastTool=null;
+const ICON={select:'🖱️',move:'✥',bulldoze:'🧨',expand:'🗺️',road:'🛣️',conveyor:'➡️',pipe:'🚰',mine_ore:'⛏️',mine_coal:'⚫',mine_oil:'🛢️',smelter:'🔥',refinery:'⚗️',factory:'🏭',afactory:'⚙️',solar:'☀️',gen_coal:'♨️',gen_fuel:'⛽',warehouse:'📦',tank:'🧪',market:'🏪',zoneR:'🟩',zoneC:'🟦',house:'🏠',shop:'🛍️',water:'💧',park:'🌳',import:'🚚',bus:'🚌',raise:'⛰️',lower:'🕳️',level:'📏',dis1:'🟠',dis2:'🔵',dis3:'🟣',dis4:'🔴',zoneRH:'🟢',zoneCH:'🔷',oneway:'↗️',avenue:'🛤️',highway:'🏎️',sewer:'🚰',garbage:'🗑️',police:'👮',fire:'🚒',clinic:'🏥',school:'🏫'};
+function toggleHelp(){const e=$('helpbox');e.style.display=e.style.display==='block'?'none':'block'}
+const unlockNames=pp=>[...Object.keys(D).filter(k=>D[k].need===pp).map(k=>D[k].n),...Object.keys(TR).filter(k=>TR[k].need===pp).map(k=>TR[k].n),...Object.keys(ZT).filter(k=>ZT[k].need===pp).map(k=>TOOLN[k][0])];
+const popLock=t=>{const o=D[t]||TR[t]||ZT[t];return!!(o&&o.need&&maxPop<o.need)};
+function buildToolbar(){
+ if(lastTool!==tool){lastTool=tool;const c=CATS.find(x=>x[1].includes(tool));if(c)curCat=c[0]}
+ const cur=CATS.find(c=>c[0]===curCat)||CATS[0];
+ let h='<div class="tabs">'+CATS.map(c=>'<button class="tab'+(c[0]===curCat?' on':'')+'" data-cat="'+c[0]+'">'+c[0]+'</button>').join('')+'</div>';
+ const dsc=D[tool]?D[tool].ds+' / '+money0(costOf(tool,szi))+'('+SZ[szi].w+'×'+SZ[szi].h+')':TR[tool]?TR[tool].n+': ドラッグか2点クリックで好きな向きに敷設 '+money0(TR[tool].cost)+'/マス ・ PgUp/PgDnで高架(立体交差)・Uでカーブ':ZT[tool]?'ドラッグで道路沿いに塗る(道路と同じ向きの区画)。需要に応じて建物が自動で育つ・筆の大きさは1-4キー':TOOLN[tool]?TOOLN[tool][1]:'';
+ h+='<div id="hint"><b>'+(ICON[tool]||'')+' '+nameOf(tool)+'</b> — '+dsc+'</div><div class="dockrow"><div class="tl">';
+ for(const t of cur[1]){const lock=(D[t]&&D[t].tech&&!T[D[t].tech])||(TR[t]&&TR[t].tech&&!T[TR[t].tech])||popLock(t);
+  let sub=TOOLN[t]?TOOLN[t][1]:(D[t]?money0(costOf(t,szi)):money0(TR[t].cost)+'/マス');if(lock)sub=popLock(t)?'🔒 人口 '+(D[t]||TR[t]||ZT[t]).need:'🔒 研究: '+TECHS[(D[t]||TR[t]).tech].n;
+  h+='<button class="tool'+(t===tool?' active':'')+(lock?' locked':'')+'" data-tool="'+t+'" title="'+(D[t]?D[t].ds:'')+'"><span class="ic">'+(ICON[t]||'')+'</span>'+nameOf(t)+'<small>'+sub+'</small></button>'}
+ h+='</div><div class="opts"><span class="lb">サイズ<br>('+kk('size1')+'〜'+kk('size4')+')</span>'+SZ.map((z,k)=>'<button class="tool'+(k===szi?' active':'')+'" data-sz="'+k+'">'+z.n+'<small>'+z.w+'×'+z.h+'</small></button>').join('')+'<button class="tool" id="bRot">回転 '+kk('rotB').split('/')[0]+'<small>'+(Math.round(ANG*180/Math.PI)%360)+'°</small></button>'+(TR[tool]?'<button class="tool'+(CURVE?' active':'')+'" id="bCurve">カーブ '+kk('curve')+'<small>'+(CURVE?'曲線':'直線')+'</small></button><button class="tool" id="bElv">標高 '+kk('elvUp')+'<small>'+['地上','高架1','高架2'][ELV]+'</small></button>':'')+'<button class="tool" id="bHelp2">？<small>説明 '+kk('help')+'</small></button></div></div>';
+ $('tools').innerHTML=h}
+function setTool(t){
+ RS=null;
+ if(popLock(t)){toast('人口 '+(D[t]||TR[t]||ZT[t]).need+' で解放されます(最大人口 '+Math.floor(maxPop)+')');return}
+ if(TR[t]&&TR[t].tech&&!T[TR[t].tech]||D[t]&&D[t].tech&&!T[D[t].tech]){toast('研究「'+TECHS[(D[t]||TR[t]).tech].n+'」が必要です');return}
+ tool=t;moving=null;$('status').textContent='ツール: '+nameOf(t);buildToolbar()}
+$('tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tool)setTool(b.dataset.tool);else if(b.dataset.sz!==undefined){szi=+b.dataset.sz;buildToolbar()}else if(b.id==='bRot'){ANG+=Math.PI/12;buildToolbar()}else if(b.id==='bCurve'){CURVE=!CURVE;if(RS)RS.c=null;buildToolbar()}else if(b.id==='bElv'){ELV=(ELV+1)%3;buildToolbar()}else if(b.dataset.cat){curCat=b.dataset.cat;buildToolbar()}else if(b.id==='bHelp2')toggleHelp()});
+function uiStats(){
+ $('sMoney').textContent=money0(money);$('sPop').textContent=pop.toLocaleString('ja-JP');
+ const e=$('sBal');e.textContent=(bal>=0?'+':'−')+money0(Math.abs(bal));e.style.color=bal>=0?'#8de0ad':'#ff9b91';
+ $('sRate').textContent=(rating>=70?'😄':rating>=50?'🙂':rating>=30?'😐':'☹️')+' '+rating;
+ let sup=0,dem=0;for(const b of arr){const d=D[b.type];if(d.cat==='gen')sup+=d.gen*bsz(b).rm*lvlM(b)*(T.gen2?1.25:1)*b.pw;else dem+=powerUse(b)}
+ const pe=$('sPow');pe.textContent=Math.round(sup)+' / '+Math.round(dem);pe.style.color=PS<.95?'#ff9b91':'';
+ const le=$('sLab');le.textContent=jobs?Math.round(LAB*100)+'%':'-';le.style.color=jobs&&LAB<.9?'#f0b35a':'';
+ $('date').textContent=year+'年目 '+month+'月 '+String(Math.floor((gtime%DAY)/DAY*24)).padStart(2,'0')+':00';
+ const bar=x=>{const n=Math.max(0,Math.min(3,Math.round(x*3)));return '▰'.repeat(n)+'▱'.repeat(3-n)};
+ const tutHint=()=>{const g=GOALS.findIndex((x,i)=>!goalsDone[i]);return g>=0&&GOALS[g].t.startsWith('【')?'▶ '+GOALS[g].t:''};
+ const bv=(x,c,l)=>'<span title="'+l+'" style="display:inline-block;width:9px;height:'+Math.round(3+Math.max(0,Math.min(1,x))*15)+'px;background:'+c+';margin-left:3px;vertical-align:bottom;border-radius:1px"></span>';
+ $('demand').innerHTML='需要 住'+bv(util.res||0,'#5fd48b','住宅需要')+' 商'+bv(util.com||0,'#6fa8dc','商業需要')+' 市'+bv(util.ind||0,'#f0b35a','市場余力');
+ const top=diag.find(d=>d[0]==='bad')||diag.find(d=>d[0]==='warn');
+ $('substatus').textContent=ev.name?'📢 '+ev.name:(top?top[1]:tutHint());
+ if(sel||selTile)showInfo();
+ if(panelTab)renderPanel();
+ const lgd={normal:'',resource:'資源オーバーレイ: 茶=鉱石 / 黒=石炭 / 紫=原油(数字は残量・拡大時)',power:'電力オーバーレイ: 緑=供給/十分 赤=不足 黄=一部不足',logi:'物流オーバーレイ: 同色=同じ輸送網。緑点=接続済 赤点=未接続',dist:'地区図: 塗った地区が色分けで見えます(地区ごとの政策は「地区」パネル)',env:'環境: 赤いほど公害・騒音が強い。工場・採掘・火力発電・輸入所・出荷所と、大通り・高速道路から広がる。環境規制・クリーン技術で弱まる',lv:'地価: 緑=高い / 赤=低い。公園・サービス・商店・水辺で上がり、工場・大通りや高速の騒音・下水ごみの未整備で下がる。建物の成長(Lv)は地価と届くサービス数で決まる',svc:'サービス範囲: 緑が濃いほど多くのサービスが届く / 円=各施設の範囲(青=治安 赤=消防 緑=医療 黄=教育)',status:'稼働オーバーレイ: 緑=稼働 黄=原料不足/出力満杯 赤=停止/未接続 灰=待機(数字=稼働率)'};
+ const lgEl=$('legend');lgEl.style.display=lgd[overlay]?'block':'none';lgEl.textContent=lgd[overlay]}
+function itemList(o){const k=Object.keys(o).filter(x=>o[x]>.05);return k.length?k.map(x=>ITEMS[x].n+' '+o[x].toFixed(1)).join(' / '):'なし'}
+function showInfo(){
+ const el=$('info');let h='';
+ if(sel&&buildings.get(sel)){const b=buildings.get(sel),d=D[b.type],s=bsz(b),st=STN[b.st]||['',''];
+  h+='<h3>'+d.n+' <span class="muted">'+s.n+' '+b.w+'×'+b.h+(b.lvl?' Lv'+b.lvl:'')+(b.auto?' 〔区画〕':'')+'</span></h3><p>'+d.ds+'</p>';
+  if(d.cat==='house'||d.cat==='shop')h+='<div class="kv"><span>建物レベル / 地価</span><b>Lv'+(b.cl||1)+' / '+Math.round(LV[tcB(b)])+(b.ab?' 〔廃墟〕':'')+'</b></div>';
+  if(d.cat==='house'||d.cat==='shop'||d.cat==='market')h+='<div class="kv"><span>外部接続</span><b class="'+(b.ext?'ok':'bad')+'">'+(b.ext?'あり':'なし(道路で外部接続道路へつなぐ)')+'</b></div>';
+  if(d.cat==='svc')h+='<div class="kv"><span>影響範囲</span><b>半径 '+(d.r*(1+.2*b.sz)).toFixed(1)+' マス</b></div><div class="kv"><span>住民カバー率</span><b>'+Math.round(cvR[d.svc]*100)+'%</b></div>'+(PS<.5?'<p class="bad">電力不足のため機能していません</p>':'')+(d.svc==='bus'&&!b.act?'<p class="bad">同じ道路網に2か所以上置くとバスが走ります</p>':'');
+  if(d.cat==='mine'||d.cat==='proc'||d.cat==='gen'||d.cat==='market'){
+   h+='<div class="kv"><span>状態</span><b class="'+st[1]+'">'+st[0]+'</b></div>';
+   if(d.cat!=='gen'||d.burn){h+='<div class="kv"><span>稼働率</span><b>'+Math.round(b.util*100)+'%</b></div><div class="bar"><i style="width:'+Math.round(b.util*100)+'%"></i></div>'}
+   if(d.cat==='mine'){let rem=0;for(const k of b.tl){if(terr[k]===d.res)rem+=amt[k]}
+    h+='<div class="kv"><span>採掘中マス / 残量</span><b>'+b.cov+' / '+Math.round(rem)+'</b></div><div class="kv"><span>最大採掘速度</span><b>'+(d.rate*b.cov*lvlM(b)*(T.drill?1.3:1)*(T.drill2?1.3:1)).toFixed(2)+'/秒</b></div>'}
+   if(d.cat==='proc'){const r=d.rate*s.rm*lvlM(b)*(T.auto?1.25:1)*(T.auto2?1.25:1);h+='<div class="kv"><span>処理能力</span><b>'+(r).toFixed(2)+' 回/秒</b></div><p>'+Object.entries(d.in).map(([k,v])=>ITEMS[k].n+v).join(' + ')+' → '+Object.entries(d.out).map(([k,v])=>ITEMS[k].n+v).join(' + ')+'</p><p>入力: '+itemList(b.in)+'</p>'}
+   if(d.cat==='gen'){h+='<div class="kv"><span>出力</span><b>'+Math.round(d.gen*s.rm*lvlM(b)*(T.gen2?1.25:1)*b.pw)+' / '+Math.round(d.gen*s.rm*lvlM(b)*(T.gen2?1.25:1))+'</b></div>';if(d.burn)h+='<p>燃料在庫: '+itemList(b.in)+'</p>'}
+   if(d.cat==='imp')h+='<div class="muted" style="margin-top:4px">輸入する品目(押して選択 / もう一度で停止)</div><div class="ibtn" style="flex-wrap:wrap">'+IMPORTS.map(it=>'<button data-imp="'+it+'" style="flex:1 1 40%;'+(b.imp===it?'background:#24443b;border-color:#4fd18b':'')+'">'+ITEMS[it].n+' '+money0(importPrice(it))+'</button>').join('')+'</div>';
+  if(d.cat==='market')h+='<div class="muted" style="margin-top:4px">売却する品目(押すと除外/再開)</div><div class="ibtn" style="flex-wrap:wrap">'+SELL.map(it=>'<button data-sell="'+it+'" style="flex:1 1 28%;'+(b.so&&b.so[it]?'opacity:.4;text-decoration:line-through':'')+'">'+ITEMS[it].n+'</button>').join('')+'</div><div class="kv"><span>最大出荷</span><b>'+(d.sell*s.rm*lvlM(b)*(T.ship?1.5:1)).toFixed(1)+' 個/秒</b></div>';
+   if(b.out)h+='<p>出力バッファ: '+itemList(b.out)+'</p>';
+   if(d.pw)h+='<div class="kv"><span>電力消費</span><b>'+powerUse(b).toFixed(1)+'</b></div>';
+   h+='<div class="kv"><span>接続網</span><b>'+(b.nets.s.length+b.nets.f.length?b.nets.s.map(n=>'固体#'+(n.id+1)+' 負荷'+Math.round(n.load*100)+'%').concat(b.nets.f.map(n=>'流体#'+(n.id+1)+' 負荷'+Math.round(n.load*100)+'%')).join(' / '):'<span class="bad">未接続</span>')+'</b></div>'}
+  else if(d.cat==='house'){h+='<div class="kv"><span>入居</span><b>'+Math.floor(b.pop)+' / '+6*s.a+'</b></div><div class="kv"><span>道路接続</span><b class="'+(b.roadAdj?'ok':'bad')+'">'+(b.roadAdj?'あり':'なし')+'</b></div>'}
+  else if(d.cat==='store'){h+='<div class="kv"><span>貯蔵量</span><b>'+Math.round(storeSum(b))+' / '+Math.round(storeCap(b))+'</b></div><p>'+itemList(b.store)+'</p>'}
+  else if(d.cat==='water')h+='<div class="kv"><span>給水量</span><b>'+Math.round(d.sup*s.rm)+'</b></div>';
+  h+='<div class="ibtn">';if(canUpgrade(b))h+='<button id="iUp">改良 '+money0(upgradeCost(b))+'</button>';h+='<button id="iMove">移動</button><button class="del" id="iDel">撤去</button></div>'}
+ else if(selTile){const k=idx(selTile.i,selTile.j),tp=terr[k];
+  h+='<h3>マス ('+(selTile.i+1)+', '+(selTile.j+1)+')</h3>';
+  if(trans[k]){const n=nets[tileNet[k]];h+='<p>'+(trans[k]===1?'道路':trans[k]===2?'コンベア':'パイプライン')+'</p>';if(n)h+='<div class="kv"><span>網の規模</span><b>'+n.tiles+'マス</b></div><div class="kv"><span>実効容量</span><b>'+n.cap.toFixed(1)+'/秒</b></div><div class="kv"><span>負荷</span><b class="'+(n.load>.85?'warn':'')+'">'+Math.round(n.load*100)+'%</b></div><div class="bar"><i style="width:'+Math.min(100,n.load*100)+'%"></i></div><div class="kv"><span>接続設備</span><b>'+n.bl.length+'</b></div><p>流通中: '+itemList(n.pool)+'</p>'}
+  else{h+='<p>'+(unl[zoneOf(selTile.i,selTile.j)]?'空き地':'未開拓の土地')+'</p>';if(tp&&amt[k]>0)h+='<div class="kv"><span>'+(tp===1?'鉱床':tp===2?'石炭層':'油田')+'の残量</span><b>'+Math.round(amt[k])+'</b></div>'}}
+ else{el.style.display='none';return}
+ el.innerHTML=h;el.style.display='block'}
+$('info').addEventListener('click',e=>{const id=e.target.id,b=buildings.get(sel);if(!b)return;
+ if(e.target.dataset.sell){const k=e.target.dataset.sell;b.so=b.so||{};b.so[k]=!b.so[k];showInfo();return}
+ if(e.target.dataset.imp){b.imp=b.imp===e.target.dataset.imp?null:e.target.dataset.imp;showInfo();return}
+ if(id==='iDel'){removeB(b);toast('撤去しました');$('info').style.display='none'}
+ else if(id==='iMove'){tool='move';moving=b.id;ANG=b.ang||0;buildToolbar();toast('移動先をクリック(Esc/右クリックでキャンセル)')}
+ else if(id==='iUp'){const c=upgradeCost(b);if(money<c)toast('資金が足りません');else{money-=c;b.paid+=c;b.lvl++;toast('改良しました (Lv'+b.lvl+')')}uiStats()}});
+function graph(){
+ if(hist.length<3)return '<div class="card muted">収支グラフ: データ収集中…</div>';
+ const W=300,Hh=70,mx=Math.max(1,...hist.map(x=>Math.abs(x[0]))),mm=Math.max(...hist.map(x=>x[1]),1),mn=Math.min(...hist.map(x=>x[1]),0);
+ const X=k=>k/(hist.length-1)*W,Y1=v=>Hh/2-v/mx*(Hh/2-4),Y2=v=>Hh-4-(v-mn)/Math.max(1,mm-mn)*(Hh-8);
+ const l1=hist.map((x,k)=>X(k).toFixed(1)+','+Y1(x[0]).toFixed(1)).join(' '),l2=hist.map((x,k)=>X(k).toFixed(1)+','+Y2(x[1]).toFixed(1)).join(' ');
+ return '<div class="card"><b>推移グラフ</b> <span class="muted">緑:毎月収支 / 青:資金</span><svg viewBox="0 0 '+W+' '+Hh+'" width="100%" height="70"><line x1="0" y1="'+Hh/2+'" x2="'+W+'" y2="'+Hh/2+'" stroke="#3a4a57" stroke-dasharray="3 3"/><polyline points="'+l2+'" fill="none" stroke="#6fa8dc" stroke-width="1.5"/><polyline points="'+l1+'" fill="none" stroke="#78c7a4" stroke-width="1.8"/></svg></div>'}
+function renderPanel(){
+ const el=$('panel');let h='';
+ if(panelTab==='research'){h+='<h3>研究・技術開発</h3>';
+  if(research)h+='<div class="card"><b>研究中: '+TECHS[research.id].n+'</b><div class="bar"><i style="width:'+Math.round(research.p/TECHS[research.id].t*100)+'%"></i></div></div>';
+  for(const id in TECHS){const t=TECHS[id],done=T[id],req=t.req&&!T[t.req];
+   h+='<div class="card"><b>'+t.n+'</b> '+(done?'<span class="ok">完了</span>':'')+'<div class="muted">'+t.d+'</div>'+(done?'':'<div class="muted">費用 '+money0(t.c)+' / '+t.t+'秒'+(req?' / 前提: '+TECHS[t.req].n:'')+'</div><button data-tech="'+id+'"'+(research||req||money<t.c?' disabled':'')+'>研究開始</button>')+'</div>'}}
+ else if(panelTab==='stats'){h+='<h3>統計・ボトルネック診断</h3>'+graph();h+=happyCard();h+=svcCard();h+='<div class="card"><b>診断</b>'+diag.map(d=>'<div class="'+d[0]+'">• '+d[1]+(d[2]&&d[2].id?' <button data-jump="'+d[2].id+'">場所を表示</button>':'')+'</div>').join('')+'</div>';
+  h+='<div class="card"><b>生産・販売</b><table><tr><th>品目</th><th>生産/分</th><th>売却/分</th><th>累計産/売</th><th>価格</th></tr>'+Object.keys(ITEMS).map(k=>'<tr><td>'+ITEMS[k].n+'</td><td>'+((rp[k]||0)*60).toFixed(1)+'</td><td>'+((rs[k]||0)*60).toFixed(1)+'</td><td>'+Math.round(prod[k]||0)+'/'+Math.round(soldN[k]||0)+'</td><td>'+money0(price(k))+'</td></tr>').join('')+'</table><div class="muted">累計収入 '+money0(revenue)+' / 維持費 '+money0(upkeep*MONTH)+'/月</div></div>';
+  const rows=nets.filter(n=>n.bl.length).map(n=>'<tr><td>'+(n.med==='s'?'固体':'流体')+'#'+(n.id+1)+'</td><td>'+n.tiles+'</td><td>'+n.cap.toFixed(1)+'</td><td class="'+(n.load>.85?'warn':'')+'">'+Math.round(n.load*100)+'%</td></tr>').join('');
+  h+='<div class="card"><b>輸送網</b><table><tr><th>網</th><th>マス</th><th>容量/秒</th><th>負荷</th></tr>'+(rows||'<tr><td colspan=4 class="muted">接続設備のある網はありません</td></tr>')+'</table></div>';
+  const m={};for(const b of arr){const c=D[b.type].cat;if(c==='mine'||c==='proc'){const k=b.type;m[k]=m[k]||{n:0,u:0,st:{}};m[k].n++;m[k].u+=b.util;m[k].st[b.st]=(m[k].st[b.st]||0)+1}}
+  h+='<div class="card"><b>設備稼働</b><table><tr><th>設備</th><th>数</th><th>平均稼働</th></tr>'+(Object.keys(m).map(k=>'<tr><td>'+D[k].n+'</td><td>'+m[k].n+'</td><td>'+Math.round(m[k].u/m[k].n*100)+'%</td></tr>').join('')||'<tr><td colspan=3 class="muted">設備なし</td></tr>')+'</table></div>'}
+ else if(panelTab==='district'){h+='<h3>地区</h3><div class="muted">「地区」カテゴリのツールで塗って地区を作り、ここで地区ごとに政策を選びます。</div>';
+  for(let z=1;z<=4;z++){let tiles=0,pp=0,lv=0,ln=0;for(let k=0;k<N*N;k++)if(DIS[k]===z)tiles++;for(const b of arr)if(D[b.type].cat==='house'&&DIS[tcB(b)]===z){pp+=b.pop;lv+=LV[tcB(b)];ln++}
+   h+='<div class="card"><b style="color:'+DCOLH[z]+'">● 地区'+z+'</b> <span class="muted">'+tiles+'マス / 人口 '+Math.floor(pp)+(ln?' / 地価 '+Math.round(lv/ln):'')+'</span>';
+   for(const k in DPOL){const on=!!(DP[z]&&DP[z][k]);h+='<div class="kv"><span>'+DPOL[k].n+' <span class="muted">'+DPOL[k].d+(DPOL[k].c?' / '+money0(DPOL[k].c)+'/月':'')+'</span></span><button class="btn" data-dp="'+z+':'+k+'" style="flex:none;padding:2px 8px">'+(on?'ON':'OFF')+'</button></div>'}h+='</div>'}}
+ else if(panelTab==='policy'){h+='<h3>政策</h3><div class="muted">実施中は毎月費用がかかります。</div>';for(const k in POLS){const q=POLS[k],on=!!POL[k];h+='<div class="card"><b>'+q.n+'</b> <span class="muted">'+money0(q.c)+'/月</span><div class="muted">'+q.d+'</div><button class="btn" data-pol="'+k+'">'+(on?'✔ 実施中(押して解除)':'実施する')+'</button></div>'}}
+ else if(panelTab==='budget'){const M=MONTH,tx=taxR*M,sl=saleR*M,ip=impR*M,up=upkeep*M,row=(n,v,c)=>'<tr><td>'+n+'</td><td class="'+c+'">'+(v>=0?'+':'−')+money0(Math.abs(v))+'</td></tr>';
+  h+='<h3>予算(毎月)</h3><div class="card"><table>'+row('税収(住民・商業)',tx,'ok')+row('出荷所の売却収入',sl,'ok')+row('原料の輸入費',-ip,'bad')+row('建物・道路・政策の維持費',-up,'bad')+row('<b>収支</b>',bal,bal>=0?'ok':'bad')+'</table></div>'
+  +'<div class="card"><b>税率 '+TAX+'%</b><div class="muted">上部のスライダーで変更。高いほど税収が増えますが、都市評価が下がり、12%超で評価低下・15%超で住宅の自動建築が止まります。低税率は評価が上がります。</div></div>'
+  +'<div class="card"><b>人口 '+pop+' / 労働力 '+Math.round(workers)+' / 仕事 '+jobs+'</b><div class="muted">仕事が労働力を上回ると設備の稼働率が下がります。住宅ゾーンを広げましょう。</div></div>'}
+ else if(panelTab==='goals'){h+='<h3>都市レベル</h3>'+msCard()+'<h3>目標・課題</h3>'+GOALS.map((g,k)=>'<div class="card">'+(goalsDone[k]?'<span class="ok">✔</span> ':'□ ')+g.t+'<div class="muted">報酬 '+money0(g.r)+'</div></div>').join('')}
+ el.innerHTML=h;el.style.display='block'}
+$('panel').addEventListener('click',e=>{const dk=e.target.dataset.dp;if(dk){const[zz,kk]=dk.split(':');DP[zz]=DP[zz]||{};DP[zz][kk]=!DP[zz][kk];uiStats();return}const pk=e.target.dataset.pol;if(pk){POL[pk]=!POL[pk];uiStats();return}const jb=e.target.dataset.jump;if(jb){const b=buildings.get(+jb);if(b){lookAt(b.i+b.w/2,b.j+b.h/2);sel=b.id;selTile=null;uiStats()}return}const id=e.target.dataset.tech;if(!id||research)return;const t=TECHS[id];if(money<t.c||T[id])return;money-=t.c;research={id,p:0};renderPanel();uiStats()});
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.ov){overlay=b.dataset.ov;document.querySelectorAll('[data-ov]').forEach(x=>x.classList.toggle('on',x===b));uiStats()}
+ else if(b.dataset.cam){const e=$('camp'),on=e.style.display!=='block';e.style.display=on?'block':'none';b.classList.toggle('on',on)}
+ else if(b.dataset.panel){panelTab=panelTab===b.dataset.panel?null:b.dataset.panel;document.querySelectorAll('[data-panel]').forEach(x=>x.classList.toggle('on',x.dataset.panel===panelTab));if(panelTab)renderPanel();else $('panel').style.display='none'}});
+function syncTax(){$('taxL').textContent='税率 '+TAX+'%';$('tax').value=TAX}
+$('tax').oninput=e=>{TAX=+e.target.value;syncTax()};
+$('bPause').onclick=togglePause;
+$('bMenu').onclick=()=>{const m=$('menu');m.style.display=m.style.display==='block'?'none':'block'};
+$('menu').addEventListener('click',e=>{if(e.target.closest('button'))$('menu').style.display='none'});
+$('bHelp').onclick=toggleHelp;$('bKeys').onclick=openKeys;renderHelp();
+$('keyd').addEventListener('click',e=>{const t=e.target;if(t.id==='keyd'||t.id==='keyClose'){closeKeys();return}
+ if(t.dataset.a){capture={a:t.dataset.a,i:+t.dataset.i};renderKeys()}else if(t.dataset.pre)applyPreset(t.dataset.pre)});
+$('keyd').addEventListener('input',e=>{const t=e.target;if(t.id==='optEdge')OPT.edge=t.checked;else if(t.id==='optPan')OPT.pan=t.value/100;else if(t.id==='optRot')OPT.rot=t.value/100;else return;try{localStorage.setItem('ic_opts',JSON.stringify(OPT))}catch(x){}});
+window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&b.blur&&b.id!=='bMenu')b.blur()});
+function togglePause(){paused=!paused;$('bPause').textContent=paused?'▶ 再開':'Ⅱ 一時停止';$('status').textContent=paused?'一時停止中':'稼働中'}
+$('bSpeed').onclick=()=>{speed=speed===1?2:speed===2?4:speed===4?8:1;$('bSpeed').textContent='速度 ×'+speed};
+
+/* ---------- save / load ---------- */
+function serialize(){return JSON.stringify({v:2,seed,money,gtime,lastTime,month,year,unl:Array.from(unl),rn:{n:Array.from(RNn.values()).map(n=>[n.id,+n.x.toFixed(3),+n.y.toFixed(3),n.e,n.m]),s:Array.from(RNs.values()).map(q=>[q.id,q.a,q.b,q.kind,q.prot?1:0,q.rt||'']),ni:nId,si:sId},zc:ZC.map(c=>[+c.x.toFixed(2),+c.y.toFixed(2),+c.a.toFixed(3),c.z]),pol:POL,hed:Array.from(HED).map(k=>[k,+HM[k].toFixed(3)]),dis:Array.from(DIS),dp:DP,tax:TAX,ent:ENT.dir,mp:maxPop,amt:Array.from(amt,x=>Math.round(x)),T,research,nextId,goalsDone,prod,soldN,revenue,mult,ev,cam,
+ b:Array.from(buildings.values()).map(b=>({id:b.id,t:b.type,s:b.sz,i:+b.i.toFixed(3),j:+b.j.toFixed(3),r:0,an:+(b.ang||0).toFixed(4),l:b.lvl,in:b.in,out:b.out,st:b.store,pop:b.pop,paid:b.paid,so:b.so,a:b.auto,cl:b.cl||1,ab:b.ab?1:0,imp:b.imp||''}))})}
+function deserialize(txt){
+ const d=JSON.parse(txt);if(!d||d.v!==2)throw Error('format');
+ seed=d.seed;const ed=d.ent!==undefined?d.ent:0;genHeights(seed,ed);genTerrain(seed);genTrees(seed);HED=new Set();for(const[k,v]of d.hed||[]){HM[k]=v;HED.add(k)}hver++;shoreSeed=-1;for(let k=0;k<N*N;k++)amt[k]=d.amt[k]||0;
+ unl=Uint8Array.from(d.unl);trans=new Uint8Array(N*N);tileNet=new Int32Array(N*N).fill(-1);loadRN(d);loadZones(d);POL=d.pol||{};DIS=d.dis?Uint8Array.from(d.dis):new Uint8Array(N*N);DP=d.dp||{};buses=[];TAX=d.tax||9;setEnt(ed,d.ent===undefined);cars=[];maxPop=d.mp||0;msN=MSL.filter(m=>maxPop>=m[0]).length;syncTax();occ=new Int32Array(N*N);buildings=new Map();
+ money=d.money;gtime=d.gtime;lastTime=d.lastTime||0;month=d.month;year=d.year;T=d.T||{};research=d.research;nextId=d.nextId;goalsDone=d.goalsDone||{};prod=d.prod||{};soldN=d.soldN||{};rp={};rs={};pL={};sL={};revenue=d.revenue||0;mult=d.mult||mult;ev=d.ev||ev;cam=Object.assign({x:0,y:30,zoom:1.1,yaw:Math.PI/4,pitch:.5},d.cam||{});
+ for(const o of d.b){const[w,h]=dimsOf(o.s,0);let i0=o.i,j0=o.j,an=o.an||0;if(o.an===undefined){const[fw,fh]=o.r?[h,w]:[w,h];i0=o.i+fw/2-w/2;j0=o.j+fh/2-h/2;an=o.r?Math.PI/2:0}
+  const b={id:o.id,type:o.t,sz:o.s,i:i0,j:j0,w,h,ang:an,rot:0,lvl:o.l,in:o.in||{},out:o.out||{},store:o.st||{},st:'idle',util:0,pop:o.pop||0,paid:o.paid||0,so:o.so||{},auto:o.a,cl:o.cl||1,ab:!!o.ab,imp:o.imp||null,nets:{s:[],f:[]},roadAdj:false,pw:0,cov:1,tl:tilesOf(i0+w/2,j0+h/2,an,w,h)};
+  buildings.set(b.id,b);for(const k of b.tl)occ[k]=b.id}
+ arrDirty=true;arr=Array.from(buildings.values());sel=null;selTile=null;moving=null;nets=[];rebuildNets();recalc();buildToolbar()}
+$('bSave').onclick=()=>{try{localStorage.setItem(SAVEKEY,serialize());toast('保存しました')}catch(e){toast('ブラウザの保存に失敗: 「ファイル書出」を使ってください')}};
+$('bLoad').onclick=()=>{try{const t=localStorage.getItem(SAVEKEY);if(!t){toast('保存データがありません');return}deserialize(t);toast('読み込みました')}catch(e){toast('読み込みに失敗しました')}};
+$('bExport').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([serialize()],{type:'application/json'}));a.download='industrial_city_save.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(e){toast('書き出しに失敗しました')}};
+$('bImport').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{deserialize(r.result);toast('ファイルを読み込みました')}catch(x){toast('このファイルは読み込めません')}};r.readAsText(f);e.target.value=''};
+$('bReset').onclick=()=>{if(confirm('新しい都市を始めますか? (保存していない進行は失われます)')){resetWorld(Math.floor(Math.random()*1e9));buildToolbar();toast('新しい都市を開始しました')}};
+
+/* ---------- input ---------- */
+function resize(){const dpr=Math.min(window.devicePixelRatio||1,2),r=canvas.getBoundingClientRect();cw=r.width;ch=r.height;canvas.width=Math.round(cw*dpr);canvas.height=Math.round(ch*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+const lineTool=()=>ZT[tool]||TF[tool]||DT[tool]||tool==='bulldoze';
+function pt(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function applyLine(a,b){
+ let x0=a.i,y0=a.j;const x1=b.i,y1=b.j,dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let er=dx-dy;
+ for(let guard=0;guard<200;guard++){paintOne(x0,y0);if(x0===x1&&y0===y1)break;const e2=2*er;if(e2>-dy){er-=dy;x0+=sx}if(e2<dx){er+=dx;y0+=sy}}}
+function paintOne(i,j){
+ if(!painting)return;
+ if(tool==='bulldoze'){if(removeAt(i,j))painting.n++;return}
+ if(ZT[tool]){painting.n+=paintZone(i,j);return}
+ if(TF[tool]){painting.n+=terraform(i+.5,j+.5,tool,false).n;return}
+ if(DT[tool]){painting.n+=paintDistrict(i,j);return}
+ const r=placeTrans(tool,i,j);if(r===1)painting.n++;else if(r===-1)painting.err='未開拓の土地には建設できません';else if(r===-2)painting.err='資金が足りません'}
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('pointerdown',e=>{
+ canvas.setPointerCapture(e.pointerId);const p=pt(e),t=tileAtScreen(p.x,p.y);
+ if(e.button===2){drag=e.shiftKey?{x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false,pan:true,button:2}:{x:e.clientX,y:e.clientY,yaw:cam.yaw,pitch:cam.pitch,g:groundAt(cw/2,ch/2),moved:false,orbit:true,button:2};vt=null;return}
+ if(e.button===1||e.altKey){drag={x:e.clientX,y:e.clientY,yaw:cam.yaw,pitch:cam.pitch,g:groundAt(cw/2,ch/2),moved:true,orbit:true,button:1};return}
+ if(keys[' ']){drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:true,pan:true,button:1};return}
+ if(TR[tool]&&e.button===0){roadDown(e);return}
+ if(lineTool()&&t){painting={last:t,n:0,err:''};if(tool==='level'&&hoverW)tfTarget=hraw(hoverW.u,hoverW.v);const pb0=tool==='bulldoze'?pickB(p.x,p.y):null;if(pb0){removeB(pb0);painting.n++}else paintOne(t.i,t.j);return}
+ drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false,button:0}});
+canvas.addEventListener('pointermove',e=>{
+ const p=pt(e);mouse=p;hover=tileAtScreen(p.x,p.y);{const g=groundAt(p.x,p.y);hoverW={u:g.u,v:g.v}}
+ if(painting&&hover){applyLine(painting.last,hover);painting.last=hover}
+ if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)>5)drag.moved=true;if(drag.moved){if(drag.orbit){cam.yaw=drag.yaw+dx*.008;cam.pitch=Math.max(.26,Math.min(.97,drag.pitch+dy*.004));trig();lookAt(drag.g.u,drag.g.v)}else{cam.x=drag.cx+dx;cam.y=drag.cy+dy}}}});
+canvas.addEventListener('pointerleave',()=>{if(!drag&&!painting){hover=null;mouse=null;hoverW=null}});
+canvas.addEventListener('pointerup',e=>{
+ if(TR[tool]&&RS&&RS.fresh){roadUp(e);return}
+ if(painting){const p=painting;painting=null;if(p.n)toast((tool==='bulldoze'?'撤去 ':ZT[tool]?'ゾーン ':TF[tool]?'地形 ':DT[tool]?'地区 ':'建設 ')+p.n+(TF[tool]?'頂点':'マス'));else if(p.err)toast(p.err);uiStats();return}
+ if(!drag)return;const was=drag;drag=null;
+ if(was.button===2&&!was.moved){if(RS){RS=null;return}if(moving||tool!=='select'){moving=null;tool='select';buildToolbar()}else{sel=null;selTile=null;$('info').style.display='none'}return}
+ if(was.moved||was.button!==0)return;
+ const p=pt(e),t=tileAtScreen(p.x,p.y),pb=(tool==='select'||tool==='move')?pickB(p.x,p.y):null;if(!t&&!pb)return;if(t)hover=t;click(t,pb)});
+function click(t,pb){
+ if(!t&&(moving||D[tool]||TR[tool]||ZT[tool]||tool==='expand'))return;
+ const k=t?idx(t.i,t.j):0;
+ if(moving){const b=buildings.get(moving),x=b&&placeXf(b.sz);if(b&&x&&moveBR(b,x.cx,x.cy,x.ang)){toast('移動しました');moving=null;tool='select';sel=b.id;buildToolbar();uiStats()}return}
+ if(tool==='select'){const sb=pb||(t&&occ[k]?buildings.get(occ[k]):null);if(sb){sel=sb.id;selTile=null}else{sel=null;selTile=t}uiStats();if(!sel&&!selTile)$('info').style.display='none';return}
+ if(tool==='move'){const b=pb||(t&&occ[k]?buildings.get(occ[k]):null);if(b){moving=b.id;ANG=b.ang||0;toast('移動先をクリック(右クリックでキャンセル)')}return}
+ if(tool==='expand'){buyZone(Math.floor(t.i/ZS),Math.floor(t.j/ZS));return}
+ if(D[tool]){const x=placeXf(szi),b=x&&addBR(tool,szi,x.cx,x.cy,x.ang,false);if(b){buildToolbar()}}
+ else if(TR[tool]){painting={n:0,err:''};paintOne(t.i,t.j);const m=painting;painting=null;if(m.err)toast(m.err)}
+ else if(tool==='bulldoze'){toast(removeAt(t.i,t.j)?'撤去しました':'撤去できるものがありません')}}
+canvas.addEventListener('wheel',e=>{e.preventDefault();const dy0=e.deltaY||e.deltaX;if(e.shiftKey){setView({yaw:cam.yaw+(dy0>0?1:-1)*.12});return}if(e.altKey){setView({pitch:cam.pitch+(dy0>0?-1:1)*.04});return}vt=null;const s0=S(),old=cam.zoom;cam.zoom=Math.max(.35,Math.min(3.4,cam.zoom*(e.deltaY<0?1.12:.89)));const p=pt(e),cx=cw/2+cam.x,cy=ch/2+cam.y,ratio=cam.zoom/old;cam.x=p.x-(p.x-cx)*ratio-cw/2;cam.y=p.y-(p.y-cy)*ratio-ch/2},{passive:false});
+window.addEventListener('keydown',e=>{
+ if(capture){e.preventDefault();doCapture(e);return}
+ const k=e.key.toLowerCase();
+ if(keysOpen){if(k==='escape'||KI[k]==='keysDlg')closeKeys();return}
+ if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.ctrlKey||e.metaKey)return;
+ keys[k]=true;const a=KI[k];if(!a)return;e.preventDefault();if(!ACT[a][2]&&!e.repeat)doAct(a)});
+window.addEventListener('blur',()=>{for(const q in keys)keys[q]=false});
+window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+window.addEventListener('blur',()=>{keys={}});
+window.addEventListener('resize',resize);
+
+/* ---------- camera panel ---------- */
+function syncCam(){const el=$('camp');if(!el||el.style.display!=='block')return;const g=groundAt(cw/2,ch/2),v={cX:g.u,cY:g.v,cZ:60/cam.zoom,cR:((cam.yaw*180/Math.PI-45)%360+360)%360,cP:Math.asin(cam.pitch)*180/Math.PI};
+ for(const id in v){const e=$(id);if(document.activeElement!==e)e.value=v[id];$('o'+id.slice(1)).textContent=Math.round(v[id])}}
+$('camp').addEventListener('input',e=>{const id=e.target.id,v=+e.target.value;if(!id)return;
+ if(id==='cX'||id==='cY'){const g=groundAt(cw/2,ch/2);lookAt(id==='cX'?v:g.u,id==='cY'?v:g.v)}
+ else if(id==='cZ')setView({zoom:60/v});else if(id==='cR')setView({yaw:(v+45)*Math.PI/180});else if(id==='cP')setView({pitch:Math.sin(v*Math.PI/180)});syncCam()});
+$('camp').addEventListener('change',e=>e.target.blur());
+$('camp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=+b.dataset.v;
+ if(m===0)goView({pitch:.6,zoom:.7});else if(m===1)goView({pitch:.97});else if(m===2)goView({pitch:.3,zoom:2});else if(m===3){goView({yaw:Math.PI/4,pitch:.5,zoom:1.1})}else goView({yaw:snapYaw(m===4?-1:1)})});
+/* ---------- minimap / tooltip / autosave ---------- */
+const mini=$('mini'),mctx=mini.getContext('2d');let miniT=0;
+function drawMini(){
+ const W=mini.width,k=W/N;mctx.fillStyle='#0c1319';mctx.fillRect(0,0,W,W);
+ // mini map uses screen-aligned grid (i→x, j→y)
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){const q=idx(i,j),lk=!unl[zoneOf(i,j)];let c=isWater(i,j)?(lk?'#2c4a5a':'#3f7fa6'):(lk?'#2f3a33':'#4d6b45');const t=terr[q];if(t&&amt[q]>0)c=t===1?'#a88356':t===2?'#2c3136':'#6b4a8c';if(trans[q])c=trans[q]===1?'#8b9096':trans[q]===2?'#d8b73e':'#9ab2c4';if(occ[q]){const b=buildings.get(occ[q]),cat=b&&D[b.type].cat;c=cat==='house'?'#e7e0cf':cat==='shop'?'#8ed0dc':cat==='park'?'#3b9758':cat==='gen'?'#e8e07a':cat==='market'?'#e0a82e':cat==='water'?'#7bb0cc':cat==='store'?'#bfa27e':'#d28c6c'}
+  mctx.fillStyle=c;mctx.fillRect(i*k,j*k,k+.5,k+.5)}
+ mctx.strokeStyle='rgba(255,255,255,.18)';mctx.lineWidth=1;for(let a=1;a<ZN;a++){mctx.beginPath();mctx.moveTo(a*ZS*k,0);mctx.lineTo(a*ZS*k,W);mctx.moveTo(0,a*ZS*k);mctx.lineTo(W,a*ZS*k);mctx.stroke()}
+ // viewport
+ const pts=[[0,0],[cw,0],[cw,ch],[0,ch]].map(([x,y])=>{const g=groundAt(x,y);return[g.u*k,g.v*k]});
+ mctx.strokeStyle='#fff';mctx.lineWidth=1.5;mctx.beginPath();pts.forEach((p,q)=>q?mctx.lineTo(p[0],p[1]):mctx.moveTo(p[0],p[1]));mctx.closePath();mctx.stroke()}
+mini.addEventListener('pointerdown',e=>{const r=mini.getBoundingClientRect(),u=(e.clientX-r.left)/r.width*N,v=(e.clientY-r.top)/r.height*N;lookAt(u,v);e.stopPropagation()});
+function updateTip(p){
+ const tip=$('tip');if(!hover||drag&&drag.moved||painting){tip.style.display='none';return}
+ const k=idx(hover.i,hover.j);let t='';const pv=previewInfo(),pbT=(tool==='select'||tool==='move'||tool==='bulldoze')?pickB(p.x,p.y):null;
+ if(pv&&pv.type){const nm=D[pv.type].n,sz=pv.w+'×'+pv.h;t=pv.c.ok?(nm+' '+sz+(pv.free?'':' '+money0(pv.cost))+(pv.free||money>=pv.cost?'':' — 資金不足')+(D[pv.type].res?' / 鉱床 '+pv.c.cov+'マス':'')):nm+' '+sz+' — '+pv.c.r}
+ else if(pbT||occ[k]){const b=pbT||buildings.get(occ[k]),d=D[b.type];t=d.n+' ('+SZ[b.sz].k+')';if(d.cat==='mine'||d.cat==='proc'||d.cat==='gen'||d.cat==='market')t+=' — '+STN[b.st][0]+' '+Math.round(b.util*100)+'%'}
+ else if(trans[k]){const n=nets[tileNet[k]];t=(trans[k]===1?'道路':trans[k]===2?'コンベア':'パイプ')+(n?' — 負荷 '+Math.round(n.load*100)+'%':'')}
+ else if(terr[k]&&amt[k]>0)t=['','鉱床','石炭層','油田'][terr[k]]+' 残量 '+Math.round(amt[k]);
+ else if(!unl[zoneOf(hover.i,hover.j)])t='未開拓';
+ if(!t){tip.style.display='none';return}
+ tip.textContent=t;tip.style.left=(p.x+16)+'px';tip.style.top=(p.y+16)+'px';tip.style.display='block'}
+canvas.addEventListener('pointermove',e=>updateTip(pt(e)));
+canvas.addEventListener('pointerleave',()=>{$('tip').style.display='none'});
+setInterval(()=>{try{localStorage.setItem(SAVEKEY+'.auto',serialize())}catch(e){}},60000);
+$('bAuto').onclick=()=>{try{const t=localStorage.getItem(SAVEKEY+'.auto');if(!t){toast('自動保存データがありません');return}deserialize(t);toast('自動保存を読み込みました')}catch(e){toast('読み込みに失敗しました')}};
+
+/* ---------- main loop ---------- */
+function frame(now){
+ const dt=Math.min(.1,(now-lastT)/1000);lastT=now;
+ const sp=620*dt*OPT.pan,hd=a=>KM[a].some(k=>k&&keys[k]);if(hd('panL'))cam.x+=sp;if(hd('panR'))cam.x-=sp;if(hd('panU'))cam.y+=sp;if(hd('panD'))cam.y-=sp;
+ if(OPT.edge&&mouse&&!drag&&!painting){const m=14,e2=sp*.8;if(mouse.x<m)cam.x+=e2;if(mouse.x>cw-m)cam.x-=e2;if(mouse.y<m)cam.y+=e2;if(mouse.y>ch-m)cam.y-=e2}
+ const rs=1.5*dt*OPT.rot;if(hd('rotL'))setView({yaw:cam.yaw-rs});if(hd('rotR'))setView({yaw:cam.yaw+rs});if(hd('tiltU'))setView({pitch:cam.pitch+dt*.5*OPT.rot});if(hd('tiltD'))setView({pitch:cam.pitch-dt*.5*OPT.rot});
+ if(hd('zoomIn'))setView({zoom:cam.zoom*(1+dt*1.2)});if(hd('zoomOut'))setView({zoom:cam.zoom/(1+dt*1.2)});
+ if(vt){const k=1-Math.exp(-dt*9),o={},keep=vt;for(const f of['yaw','pitch','zoom']){if(keep[f]===undefined)continue;const d=keep[f]-cam[f];if(Math.abs(d)<(f==='zoom'?.003:.002)){o[f]=keep[f];delete keep[f]}else o[f]=cam[f]+d*k}setView(o);vt=Object.keys(keep).length?keep:null}
+ if(mouse&&!painting&&!(drag&&drag.moved)){hover=tileAtScreen(mouse.x,mouse.y);const g=groundAt(mouse.x,mouse.y);hoverW={u:g.u,v:g.v}}
+ updateCars(dt);updateBuses(dt);
+ if(!paused){acc+=dt*speed;let n=0;while(acc>=.5&&n<48){step(.5);acc-=.5;n++}if(n>=48)acc=0}
+ if(netsDirty){rebuildNets();if(paused)uiStats()}
+ try{draw();if(++miniT%8===0){drawMini();syncCam()}}catch(e){console.error(e)}
+ requestAnimationFrame(frame)}
+resize();resetWorld(seed);buildToolbar();uiStats();
+window.__IC={step,addB,placeTrans,rebuildNets,removeB,moveB,canPlace,get b(){return arr},get nets(){return nets},get s(){return{money,PS,WS,LAB,pop,rating,bal,prod,soldN,revenue}},setTech:t=>{T[t]=true;netsDirty=true},rates:()=>({rp,rs}),zone:()=>ZC,ZC:()=>ZC,trySpawn,pruneZones,zoneAt,zoneCands,roadFrame,clearZoneAt,POL:()=>POL,setZone:(i,j,z)=>{const f=roadFrame(i+.5,j+.5);mkCell(i+.5,j+.5,f?segAng(f.sg):0,z)},growZones,updateCars,cars:()=>cars,setTool,paintZone,setSz:k=>{szi=k},frame,goView,pickB,setMouse:(x,y)=>{mouse=x==null?null:{x,y}},hoverT:()=>hover,KM:()=>KM,ACT:()=>ACT,startCap:(a,i)=>{capture={a,i}},capturing:()=>!!capture,loadKeys,applyPreset,openKeys,keysOpen:()=>keysOpen,setOpt:o=>Object.assign(OPT,o),isPaused:()=>paused,calcCov,hazards,cvR:()=>cvR,cov:()=>cov,setPop:v=>{pop=v},msN:()=>msN,maxPop:()=>maxPop,popLock,setOverlay:o=>{overlay=o},setSel:id=>{sel=id},rating:()=>rating,gh,hraw,isWater,HM:()=>HM,TREES:()=>TREES,tcol,renderGround,groundAt,resetWorld,ENT:()=>ENT,PROT:()=>PROT,setEnt,extTile,roadCount,goalsDone:()=>goalsDone,nets:()=>nets,RN:()=>({n:RNn,s:RNs}),commitPath,snapPt,addBR,canPlaceR,moveBR,validateSeg,setELV:v=>{ELV=v},setCurve:v=>{CURVE=v},placeXf,removeSeg,nearSeg,segRectDist,setHoverW:(u,v)=>{hoverW={u,v}},drawSeg,trans:()=>trans,roadDown,roadUp,RS:()=>RS,NS:()=>NS,cars:()=>cars,LV:()=>LV,HAP:()=>HAP,happyCard,cvRv:()=>cvR,calcLV,levelUp,lifecycle,RTD,rtOf,hwOf,capOf,runImport,importPrice,IMPORTS,T:()=>T,impR:()=>impR,taxR:()=>taxR,POLM:()=>POLM,calcPOLM,nightLights,impSpentGet:()=>impSpent,terraform,setTfTarget:v=>{tfTarget=v},hver:()=>hver,HED:()=>HED,DIS:()=>DIS,DP:()=>DP,dpOf,paintDistrict,calcBusAct,planBuses,updateBuses,buses:()=>buses,panelTest:t=>{panelTab=t;renderPanel()},terr:()=>terr,amt:()=>amt,occ:()=>occ,cam:()=>cam,P,groundAt,tileAtScreen,setView,lookAt,resetView,draw,drawMini,syncCam,all:()=>Array.from(buildings.values()),serialize,deserialize,buyZone,removeAt,setMoney:v=>{money=v},T:()=>T,diag:()=>{diagnose();return diag},slowTick};
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

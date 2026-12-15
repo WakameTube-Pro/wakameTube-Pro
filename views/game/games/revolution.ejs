@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Revolution：回転する放置ゲーム</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{--bg:#eceaf4;--fg:#1c1b29;--mut:#6b6882;--card:#fff;--line:#d6d2e6;--b:#4b5fd6;--tr:#dcd8ec;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0c16;--fg:#ecebf7;--mut:#8f8db0;--card:#151628;--line:#272a4a;--b:#7d8cff;--tr:#1b1d36;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b0c16;--fg:#ecebf7;--mut:#8f8db0;--card:#151628;--line:#272a4a;--b:#7d8cff;--tr:#1b1d36;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--fg);font:500 14px/1.4 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+main{max-width:520px;margin:0 auto;padding:0 12px 90px}
+.mults{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;justify-content:center;gap:2px 10px;padding:8px 0;font-size:14px;font-weight:700;border-bottom:1px solid var(--line)}
+.mults span{min-width:46px;text-align:center}
+.skin{position:relative;margin:6px auto 0;width:min(100%,320px)}
+.skin svg{display:block;width:100%}
+.tr{fill:none;stroke:var(--tr);stroke-width:7}.arc{fill:none;stroke-width:7;stroke-linecap:round}
+.score{text-align:center;margin-top:-4px}
+.score b{display:block;font-size:34px;line-height:1.1}.score small{color:var(--mut)}
+button{font:inherit;color:inherit;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.bar{display:flex;gap:6px;justify-content:center;margin:10px 0}.bar button{color:var(--mut);font-size:13px}
+.bu{display:flex;gap:6px;margin-bottom:6px}
+.bu .by{flex:1;display:flex;justify-content:space-between;align-items:center;text-align:left;border-width:0 0 0 6px;border-style:solid;border-radius:6px;padding:9px 12px}
+.by small,.card small{display:block;color:var(--mut);font-size:11.5px}
+.by.lock{opacity:.35}
+.bu .as{width:64px;font-weight:700}
+.tab{display:none;padding-top:12px}.tab.on{display:block}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs button{flex:1;border:0;border-radius:0;background:none;padding:8px 4px;color:var(--mut);font-size:12px;font-weight:700}
+.tabs i{display:block;font-style:normal;font-size:19px;line-height:1.1}
+.tabs .on{color:var(--b);box-shadow:inset 0 3px 0 var(--b)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.pr{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;margin-bottom:8px;padding:12px;border-radius:10px}
+.pr:not(:disabled){border-color:var(--b)}
+h2{font-size:13px;color:var(--mut);margin:16px 0 6px}
+.ac{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.ac div{font-size:13px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;color:var(--mut)}.ac .on{color:var(--fg);border-color:var(--b)}
+</style>
+</head>
+<body>
+<main>
+<div class="mults" id="mults"></div>
+
+<section class="tab on" id="t0">
+  <div class="skin"><svg id="svg" viewBox="0 0 260 260" role="img" aria-label="回転する10色の円"></svg></div>
+  <div class="score"><b id="sc">0</b><small id="ps"></small></div>
+  <div class="bar"><button id="ff">×2 加速</button><button id="mx">購入 ×1</button><button id="au">自動昇天 オフ</button><button id="vm">高速表示：進行</button></div>
+  <div class="sub" style="text-align:center;color:var(--mut);font-size:12px;margin-bottom:8px">タイムフラックス <span id="fx"></span></div>
+  <div id="bs"></div>
+</section>
+
+<section class="tab" id="t1">
+  <button id="rv" class="pr" disabled><span>革命（Prestige）<small id="rvd"></small></span><b id="rvc"></b></button>
+  <h2>昇進（Promotion）　ポテンシャル P.Mult <span id="pot"></span>　獲得 XP <span id="xp"></span></h2>
+  <div id="pro"></div>
+</section>
+
+<section class="tab" id="t2">
+  <button id="inf" class="pr" disabled><span>無限（Infinity）<small id="infd"></small></span><b id="infc"></b></button>
+  <h2>IP アップグレード</h2><div id="shop"></div>
+</section>
+
+<section class="tab" id="t3">
+  <h2>実績　<span id="acn"></span></h2><div class="ac" id="ac"></div>
+  <div style="margin-top:14px"><button id="rs">データを消す</button></div>
+  <p style="color:var(--mut);font-size:12px" id="note"></p>
+</section>
+</main>
+<nav class="tabs" id="nav"></nav>
+
+<script>
+const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
+const KEY="revolution-idle-v5",INF=1e150;
+const NAME=["赤","橙","黄","緑","青緑","水","青","紫","桃","白"];
+const COL=["#e5484d","#f2993d","#d9bd2b","#3fb765","#2ec4b6","#3bb5e8","#4f6bf0","#9a5be0","#e86fb4","#b4b4c8"];
+const INIT=[4,100,1e3,1e4,1e6,1e9,1e12,1e15,1e18,1e27],M0=[1.2,1.24,1.28,1.32,1.36,1.4,1.44,1.48,1.52,1.56];
+const BS=[.2,.1,.067,.05,.04,.033,.029,.025,.022,.02];
+const PRO=[["倍率上昇 倍率","各円の周回ごとの倍率上昇が増える"],["周回速度 倍率","全円の周回速度が上がる"],["昇天パワー","昇天時の倍率上昇ボーナスが増える"],["昇進パワー","上の3つの効果が強まる"]];
+const IUS=[["全円の速度 ×1.1",1,2],["周回スコア ×2",1,3]];
+const AC=[["最初の一周",s=>s.laps>=1],["3色を解放",s=>s.c.filter(x=>x.u).length>=3],["全10色を解放",s=>s.c.every(x=>x.u)],["昇天する",s=>s.asc>=1],
+ ["革命する",s=>s.revs>=1],["昇進する",s=>s.proms>=1],["無限に到達",s=>s.infs>=1]];
+const mkC=()=>NAME.map((_,i)=>({u:i==0,l:i==0?5:0,a:0,m:1,p:0}));
+const def=()=>({sc:0,run:0,pm:1,pe:1,px:[0,0,0,0],c:mkC(),laps:0,asc:0,revs:0,proms:0,infs:0,ip:0,iu:[0,0],flux:0,t:Date.now()});
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.c)return Object.assign(def(),j)}catch(e){}return def()}
+function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let S=load(),maxBuy=false,auto=false,exact=true,ff=false,wipe=false;
+
+const PL=k=>Math.floor(Math.log2(S.px[k]+1));
+const P4=()=>1+.05*Math.pow(PL(3),.48);
+const m1=()=>P4()*(Math.floor(Math.pow(PL(0),1.5))+1);
+const m2=()=>P4()*(1+.5*Math.sqrt(PL(1)));
+const AP=()=>P4()*(10+.5*Math.pow(PL(2),.82));
+const spd=(c,i)=>BS[i]*c.l*m2()*Math.pow(1.1,S.iu[0]);
+const mg=c=>.01*(1+AP()*c.a)*m1();
+const cap=c=>100+10*c.a;
+const M=(i,k)=>M0[i]+.1*k;
+const cost=(c,i)=>{let b=INIT[i];for(let k=0;k<c.a;k++)b*=Math.pow(M(i,k),100);return b*Math.pow(M(i,c.a),c.l)};
+const tm=()=>S.c.reduce((a,c)=>a*c.m,1);
+const lapV=()=>Math.pow(tm()*S.pm,S.pe)*Math.pow(2,S.iu[1]);
+const pmCand=()=>S.run>=1e10?2.56*Math.pow(Math.log10(S.run/1e3),2.25):0;
+const peCand=()=>1+Math.log10(Math.max(S.run,1e5)/1e5)/225;
+const pot=()=>Math.max(S.pm,pmCand());
+const xpGain=()=>pot()>=1000?Math.floor(Math.pow(pot()/1000,.75)):0;
+const ipGain=()=>S.run>=INF?1+Math.floor(Math.log10(S.run/INF)/10):0;
+
+function fmt(x){
+  if(!isFinite(x))return"∞";
+  if(x<1e6)return x<100?String(Math.round(x*100)/100):Math.floor(x).toLocaleString("ja-JP");
+  return x.toExponential(2).replace("+","");
+}
+const hms=s=>{s=Math.floor(s);return Math.floor(s/3600)+":"+String(Math.floor(s/60)%60).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+
+function advance(dt){
+  S.c.forEach((c,i)=>{
+    if(!c.u||c.l<1)return;
+    c.p+=spd(c,i)*dt;
+    const n=Math.floor(c.p);
+    if(n>0){const v=n*lapV();c.p-=n;S.laps+=n;S.sc=Math.min(S.sc+v,1e300);S.run=Math.min(S.run+v,1e300);c.m=Math.min(c.m+n*mg(c),1e30)}
+    if(auto&&c.l>=cap(c))ascend(i);
+  });
+}
+function level(i){
+  const c=S.c[i];
+  do{const k=cost(c,i);if(S.sc<k||c.l>=cap(c))break;S.sc-=k;c.l++;
+    const nx=S.c[i+1];if(nx&&!nx.u&&c.l>=(i==0?10:5))nx.u=true}while(maxBuy);
+}
+function ascend(i){const c=S.c[i];if(c.l<cap(c))return;c.l=5;c.a++;S.asc++}
+function resetRun(o){const k=S;S=Object.assign(def(),{px:k.px,ip:k.ip,iu:k.iu,infs:k.infs,revs:k.revs,proms:k.proms,asc:k.asc,laps:k.laps,flux:k.flux},o);save()}
+function revolt(){const p=pmCand();if(p<=S.pm)return;resetRun({pm:p,pe:Math.max(S.pe,peCand()),revs:S.revs+1})}
+function promote(k){const x=xpGain();if(!x||Math.floor(Math.log2(S.px[k]+x+1))<=PL(k))return;S.px[k]+=x;S.proms++;resetRun({})}
+function infinity(){const g=ipGain();if(!g)return;resetRun({ip:S.ip+g,infs:S.infs+1,px:[0,0,0,0]})}
+function buyIU(k){const q=IUS[k][1]*Math.pow(IUS[k][2],S.iu[k]);if(S.ip>=q){S.ip-=q;S.iu[k]++}}
+
+// 構築
+const svg=$("svg"),rings=[];
+function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e}
+NAME.forEach((n,i)=>{
+  const r=122-i*11.5,C=2*Math.PI*r;
+  const tr=el("circle",{class:"tr",cx:130,cy:130,r});
+  const arc=el("circle",{class:"arc",cx:130,cy:130,r,stroke:COL[i],transform:"rotate(-90 130 130)","stroke-dasharray":C,"stroke-dashoffset":C});
+  const dot=el("circle",{r:4.5,fill:COL[i]});
+  rings.push({r,C,arc,dot,tr,ph:i*.13});
+});
+const mEls=NAME.map((n,i)=>{const s=document.createElement("span");s.style.color=COL[i];$("mults").appendChild(s);return s});
+const pmEl=document.createElement("span");pmEl.style.color="var(--mut)";$("mults").appendChild(pmEl);
+const bus=NAME.map((n,i)=>{
+  const d=document.createElement("div");d.className="bu";
+  d.innerHTML='<button class="by"><span></span><b></b></button><button class="as">昇天</button>';
+  const by=d.querySelector(".by");by.style.borderLeftColor=COL[i];
+  by.onclick=()=>level(i);d.querySelector(".as").onclick=()=>ascend(i);
+  $("bs").appendChild(d);return{d,by,sp:by.firstChild,co:by.lastChild,as:d.querySelector(".as")};
+});
+const mk=(id,t,f)=>t.forEach((x,k)=>{const b=document.createElement("button");b.className="pr";b.innerHTML="<span></span><b></b>";b.onclick=()=>f(k);$(id).appendChild(b)});
+mk("pro",PRO,promote);mk("shop",IUS,buyIU);
+AC.forEach(a=>{const d=document.createElement("div");d.textContent=a[0];$("ac").appendChild(d)});
+[["◎","革命"],["▲","革命リセット"],["∞","無限"],["★","実績"]].forEach((t,k)=>{
+  const b=document.createElement("button");b.innerHTML="<i>"+t[0]+"</i>"+(k==1?"昇進":t[1]);
+  b.onclick=()=>[...$("nav").children].forEach((x,j)=>{x.className=j==k?"on":"";$("t"+j).className="tab"+(j==k?" on":"")});
+  if(!k)b.className="on";$("nav").appendChild(b);
+});
+$("rv").onclick=revolt;$("inf").onclick=infinity;
+$("ff").onclick=()=>{ff=!ff};$("mx").onclick=()=>{maxBuy=!maxBuy};$("au").onclick=()=>{auto=!auto};$("vm").onclick=()=>{exact=!exact};
+$("rs").onclick=e=>{if(!wipe){wipe=true;e.target.textContent="もう一度押すと全て消えます";return}S=def();save();wipe=false;e.target.textContent="データを消す"};
+
+let lastR=0;
+const setH=(e,h)=>{if(e._h!==h){e._h=h;e.innerHTML=h}};
+// 高速時は実際の周回数ではなく、見やすい速度に圧縮した回転で描く（ストロボ効果の防止）
+const vr=v=>v<=1.2?v:Math.min(1.2+Math.log2(v/1.2)*.45,2.4);
+function render(now){
+  const fdt=lastR?Math.min((now-lastR)/1000,.1):0;lastR=now;
+  $("sc").textContent=fmt(S.sc);
+  let lps=0;S.c.forEach((c,i)=>{if(c.u)lps+=spd(c,i)});
+  $("ps").textContent="毎秒 "+fmt(lps*lapV())+"　指数 ^"+S.pe.toFixed(3);
+  S.c.forEach((c,i)=>{
+    mEls[i].style.display=c.u?"":"none";mEls[i].textContent="×"+fmt(c.m);
+    const g=rings[i],v=spd(c,i),on=c.u&&c.l>0,fast=on&&v>1.2&&!exact,f=v*fdt;
+    let a=0,blur=false;
+    if(fast){
+      g.ph=(g.ph+vr(v)*fdt)%1;a=g.ph*360;
+      g.arc.setAttribute("stroke-dasharray",(.3*g.C)+" "+(.7*g.C));
+      g.arc.setAttribute("stroke-dashoffset",0);
+      g.arc.setAttribute("transform","rotate("+(a-198)+" 130 130)");
+    }else{
+      blur=on&&f>.25;
+      a=on?c.p*360:0;
+      g.arc.setAttribute("stroke-dasharray",g.C);
+      g.arc.setAttribute("stroke-dashoffset",on?(blur?0:g.C*(1-c.p)):g.C);
+      g.arc.setAttribute("transform","rotate(-90 130 130)");
+    }
+    g.tr.style.stroke=fast?COL[i]:"";g.tr.style.opacity=fast?.3:"";
+    const rad=(a-90)*Math.PI/180;
+    g.dot.setAttribute("cx",130+g.r*Math.cos(rad));g.dot.setAttribute("cy",130+g.r*Math.sin(rad));
+    g.dot.style.opacity=blur?0:(on?1:.15);g.arc.style.opacity=on?1:.15;
+    const b=bus[i],q=cost(c,i),atCap=c.l>=cap(c);
+    b.by.classList.toggle("lock",!c.u);
+    setH(b.sp,NAME[i]+"　Lv."+c.l+"/"+cap(c)+"<small>"+(c.u?v.toFixed(2)+" 周/秒　倍率上昇 +"+fmt(mg(c))+"　昇天 "+c.a:"前の円を5レベル購入で解放")+"</small>");
+    b.co.textContent=atCap?"上限":fmt(q);
+    b.by.disabled=!c.u||S.sc<q||atCap;
+    b.as.style.visibility=c.u?"":"hidden";b.as.disabled=!atCap;
+  });
+  pmEl.textContent="×"+fmt(S.pm);
+  $("ff").textContent=ff?"加速停止":"×2 加速";$("ff").disabled=S.flux<=0&&!ff;
+  $("fx").textContent=hms(S.flux)+(ff?"（消費中）":"");
+  $("mx").textContent="購入 "+(maxBuy?"最大":"×1");$("au").textContent="自動昇天 "+(auto?"オン":"オフ");$("vm").textContent="高速表示："+(exact?"進行":"回転");
+  const p=pmCand(),can=p>S.pm;
+  $("rv").disabled=!can;
+  $("rvd").textContent="スコア 1e10 から。円・スコア・昇天をリセットし、P.Mult と P.指数を得る（現在 ×"+fmt(S.pm)+" ^"+S.pe.toFixed(3)+"）";
+  $("rvc").textContent=can?"×"+fmt(p)+" ^"+peCand().toFixed(3):"";
+  $("pot").textContent="×"+fmt(pot());$("xp").textContent=xpGain();
+  const x=xpGain();
+  [...$("pro").children].forEach((b,k)=>{
+    const L=PL(k),ok=x>0&&Math.floor(Math.log2(S.px[k]+x+1))>L;
+    b.disabled=!ok;
+    const eff=[m1(),m2(),AP(),P4()][k];
+    b.firstChild.innerHTML=PRO[k][0]+" Lv."+L+"　現在 ×"+eff.toFixed(2)+"<small>"+PRO[k][1]+"（XP "+S.px[k]+"）</small>";
+    b.lastChild.textContent=ok?"+"+x+" XP":"";
+  });
+  const g=ipGain();
+  $("inf").disabled=!g;
+  $("infd").textContent="スコア "+fmt(INF)+" で到達（原作は 5e308）。昇進も含めて全てリセットし IP を得る（所持 "+S.ip+" IP）";
+  $("infc").textContent=g?"+"+g+" IP":"";
+  [...$("shop").children].forEach((b,k)=>{const q=IUS[k][1]*Math.pow(IUS[k][2],S.iu[k]);b.disabled=S.ip<q;b.firstChild.innerHTML=IUS[k][0]+" Lv."+S.iu[k];b.lastChild.textContent=q+" IP"});
+  $("acn").textContent=AC.filter(a=>a[1](S)).length+"/"+AC.length;
+  [...$("ac").children].forEach((d,k)=>d.className=AC[k][1](S)?"on":"");
+}
+
+const off=Math.min((Date.now()-S.t)/1000,28800);
+if(off>10){S.flux=Math.min(S.flux+off,28800);$("note").textContent="おかえりなさい。"+Math.floor(off/60)+" 分がタイムフラックスに貯まりました。"}
+let last=performance.now();
+function tick(now){
+  const rd=Math.min((now-last)/1000,3600);last=now;
+  let dt=rd;
+  if(ff){if(S.flux>0){const u=Math.min(rd,S.flux);S.flux-=u;dt+=u}else ff=false}
+  advance(dt);render(now);requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+setInterval(save,5000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
+</script>
+</body>
+</html>

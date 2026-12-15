@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>将棋 — AI対戦</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #15160f;
+    --bg-2: #1b1c14;
+    --board-wood: #ddb877;
+    --board-wood-2: #cba766;
+    --board-frame: #5c4326;
+    --board-frame-2: #40301c;
+    --board-line: #4a3520;
+    --piece-bg: #f5e6c3;
+    --piece-bg-2: #ecd9ab;
+    --piece-ink: #241a10;
+    --piece-ink-promoted: #9e2b2b;
+    --accent-gold: #d6ad4e;
+    --accent-gold-strong: #e8c05f;
+    --accent-red: #b6403f;
+    --panel-bg: #1f2018;
+    --panel-bg-2: #262719;
+    --panel-border: #3a3b2c;
+    --text-primary: #ede7d3;
+    --text-secondary: #a89f87;
+    --text-muted: #746c58;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'Noto Sans JP', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse at 30% 0%, rgba(214,173,78,0.06), transparent 55%),
+      radial-gradient(ellipse at 80% 100%, rgba(182,64,63,0.05), transparent 50%),
+      var(--bg);
+  }
+
+  .app {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 1rem 1rem 2.5rem;
+  }
+
+  /* ---------- Header ---------- */
+  .app-header {
+    padding: .4rem .2rem .9rem;
+    border-bottom: 1px solid var(--panel-border);
+    margin-bottom: 1.1rem;
+  }
+
+  .title-block { display: flex; flex-direction: column; gap: .15rem; }
+
+  .title {
+    font-family: 'Shippori Mincho', serif;
+    font-weight: 800;
+    font-size: clamp(1.5rem, 4.2vw, 2.1rem);
+    letter-spacing: .06em;
+    color: var(--text-primary);
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: .6rem;
+  }
+  .title .sub {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-weight: 500;
+    font-size: .42em;
+    color: var(--accent-gold);
+    letter-spacing: .1em;
+  }
+  .title-tagline { font-size: .78rem; color: var(--text-muted); letter-spacing: .04em; }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+  }
+  .field-group label {
+    font-size: .68rem;
+    color: var(--text-muted);
+    letter-spacing: .05em;
+  }
+
+  select, .btn {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: .82rem;
+    border-radius: 7px;
+    border: 1px solid var(--panel-border);
+    background: var(--panel-bg-2);
+    color: var(--text-primary);
+    padding: .5rem .7rem;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease, opacity .15s ease;
+  }
+  select:hover, .btn:hover:not(:disabled) { border-color: var(--accent-gold); }
+  select:focus, .btn:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 1px; }
+
+  .btn { font-weight: 600; white-space: nowrap; }
+  .btn.primary {
+    background: linear-gradient(180deg, var(--accent-gold-strong), var(--accent-gold));
+    color: #241a10;
+    border-color: var(--accent-gold);
+  }
+  .btn.danger { color: #e8b3b0; }
+  .btn.danger:hover:not(:disabled) { border-color: var(--accent-red); }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+
+  .action-row { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+  /* ---------- Setup panel: per-side player config, handicap, autoplay ---------- */
+  .setup-panel {
+    background: linear-gradient(180deg, var(--panel-bg-2), var(--panel-bg));
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+    margin-bottom: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: .85rem;
+  }
+
+  .player-configs {
+    display: flex;
+    align-items: stretch;
+    gap: .6rem;
+    flex-wrap: wrap;
+  }
+
+  .player-config {
+    flex: 1 1 230px;
+    min-width: 200px;
+    background: rgba(0,0,0,.16);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: .7rem .8rem;
+    display: flex;
+    flex-direction: column;
+    gap: .55rem;
+  }
+
+  .player-config-title {
+    font-family: 'Shippori Mincho', serif;
+    font-weight: 700;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    color: var(--text-primary);
+  }
+  .player-config[data-side="sente"] .player-config-title .turn-marker { color: var(--accent-gold); }
+  .player-config[data-side="gote"] .player-config-title .turn-marker { color: #9d9be0; }
+  .player-config-title .active-tag {
+    margin-left: auto;
+    font-size: .65rem;
+    font-weight: 600;
+    color: var(--accent-gold);
+    letter-spacing: .05em;
+    opacity: 0;
+    transition: opacity .15s ease;
+  }
+  .player-config.is-active .player-config-title .active-tag { opacity: 1; }
+  .player-config.is-active { border-color: var(--accent-gold); }
+
+  .ai-only-fields {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+  }
+  .ai-only-fields .field-group { flex: 1 1 95px; }
+  .ai-only-fields select { width: 100%; }
+
+  .vs-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-family: 'Shippori Mincho', serif;
+    font-size: .8rem;
+    padding: 0 .1rem;
+    min-width: 1.2rem;
+  }
+
+  .setup-bottom-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: .7rem;
+    padding-top: .8rem;
+    border-top: 1px solid var(--panel-border);
+  }
+
+  .autoplay-row {
+    display: flex;
+    align-items: flex-end;
+    gap: .6rem;
+    flex-wrap: wrap;
+    padding-top: .8rem;
+    border-top: 1px solid var(--panel-border);
+  }
+  .autoplay-label {
+    font-size: .78rem;
+    color: var(--accent-gold);
+    font-weight: 600;
+    letter-spacing: .03em;
+    align-self: center;
+    margin-right: .2rem;
+  }
+
+  @media (max-width: 560px) {
+    .player-configs { flex-direction: column; }
+    .vs-divider { display: none; }
+  }
+
+  /* ---------- Game area layout ---------- */
+  .game-area {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.1rem;
+  }
+
+  .board-column {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    align-items: center;
+  }
+
+  .side-column {
+    display: flex;
+    flex-direction: column;
+    gap: .8rem;
+  }
+
+  @media (min-width: 780px) {
+    .game-area { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+    .side-column { position: sticky; top: 1rem; }
+  }
+
+  /* ---------- Komadai (captured pieces tray) ---------- */
+  .komadai {
+    width: 100%;
+    max-width: 560px;
+    min-height: 3.4rem;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .35rem;
+    padding: .5rem .8rem;
+    background: linear-gradient(180deg, var(--panel-bg-2), var(--panel-bg));
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+  }
+  .komadai-label {
+    font-size: .72rem;
+    color: var(--text-muted);
+    letter-spacing: .08em;
+    margin-right: .3rem;
+    min-width: 3.6rem;
+  }
+  .komadai-empty { font-size: .74rem; color: var(--text-muted); font-style: italic; }
+
+  .komadai-piece {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    padding: .2rem .4rem .2rem .2rem;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background .15s ease, transform .1s ease;
+  }
+  .komadai-piece:not(.disabled):hover { background: rgba(214,173,78,0.14); }
+  .komadai-piece.selected { background: rgba(214,173,78,0.28); box-shadow: inset 0 0 0 1.5px var(--accent-gold); }
+  .komadai-piece.disabled { cursor: default; opacity: .55; }
+
+  .komadai-chip {
+    width: 1.85rem; height: 1.85rem;
+    flex-shrink: 0;
+  }
+  .komadai-count { font-size: .72rem; color: var(--text-secondary); font-weight: 600; }
+
+  /* ---------- Board ---------- */
+  .board-wrap {
+    width: 100%;
+    max-width: 560px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto 1fr;
+    gap: .25rem .35rem;
+  }
+  .file-labels {
+    grid-column: 1; grid-row: 1;
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    padding-left: 3px; padding-right: 3px;
+  }
+  .rank-labels {
+    grid-column: 2; grid-row: 2;
+    display: grid;
+    grid-template-rows: repeat(9, 1fr);
+    padding-top: 3px; padding-bottom: 3px;
+  }
+  .coord-label {
+    display: flex; align-items: center; justify-content: center;
+    font-size: .74rem;
+    color: var(--text-muted);
+    font-family: 'Shippori Mincho', serif;
+  }
+
+  .board-frame {
+    grid-column: 1; grid-row: 2;
+    background: linear-gradient(160deg, var(--board-frame), var(--board-frame-2));
+    padding: 10px;
+    border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.4);
+    position: relative;
+  }
+  .board-wrap.thinking .board-frame { filter: saturate(.75); }
+
+  .board {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    grid-template-rows: repeat(9, 1fr);
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    background: linear-gradient(155deg, var(--board-wood), var(--board-wood-2));
+    border-top: 2px solid var(--board-line);
+    border-left: 2px solid var(--board-line);
+    position: relative;
+  }
+
+  .cell {
+    position: relative;
+    border-right: 1px solid var(--board-line);
+    border-bottom: 1px solid var(--board-line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+  }
+  .cell.clickable { cursor: pointer; }
+
+  .cell.selected { background: rgba(214,173,78,.32); box-shadow: inset 0 0 0 2px var(--accent-gold-strong); }
+
+  .cell.legal-move::after {
+    content: '';
+    width: 26%; height: 26%;
+    border-radius: 50%;
+    background: rgba(182, 64, 63, .55);
+  }
+  .cell.legal-capture { box-shadow: inset 0 0 0 3px rgba(182,64,63,.75); }
+
+  .cell.last-move { background: rgba(214,173,78,.16); }
+
+  .cell.king-check { box-shadow: inset 0 0 0 3px var(--accent-red); animation: check-pulse 1s ease-in-out infinite; }
+  @keyframes check-pulse {
+    0%, 100% { box-shadow: inset 0 0 0 3px var(--accent-red); }
+    50% { box-shadow: inset 0 0 0 4px rgba(182,64,63,.55); }
+  }
+
+  .piece {
+    width: 86%; height: 90%;
+    clip-path: polygon(50% 3%, 82% 23%, 96% 97%, 4% 97%, 18% 23%);
+    background: linear-gradient(155deg, var(--piece-bg), var(--piece-bg-2));
+    box-shadow: 0 2px 3px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -3px 4px rgba(0,0,0,.12);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .piece.gote-piece { transform: rotate(180deg); }
+
+  .glyph {
+    font-family: 'Shippori Mincho', serif;
+    font-weight: 700;
+    color: var(--piece-ink);
+    font-size: 8cqw;
+    line-height: 1;
+    user-select: none;
+    text-align: center;
+  }
+  .glyph.promoted { color: var(--piece-ink-promoted); }
+  .glyph.two-char { font-size: 4.8cqw; letter-spacing: -.03em; writing-mode: horizontal-tb; }
+
+  .komadai-chip .glyph { font-size: 1.05rem; }
+  .komadai-chip .glyph.two-char { font-size: .62rem; }
+
+  /* ---------- Side column: status + log ---------- */
+  .panel {
+    background: linear-gradient(180deg, var(--panel-bg-2), var(--panel-bg));
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: .85rem 1rem;
+  }
+  .panel h2 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: .1em;
+    margin: 0 0 .55rem;
+  }
+
+  .status-line { font-size: .92rem; display: flex; align-items: center; gap: .5rem; margin-bottom: .4rem; }
+  .status-line:last-child { margin-bottom: 0; }
+  .side-badge {
+    display: inline-block; padding: .18em .6em; border-radius: 5px;
+    font-weight: 700; font-size: .82rem; letter-spacing: .03em;
+  }
+  .side-badge.sente { background: var(--accent-gold); color: #241a10; }
+  .side-badge.gote { background: #3a3b52; color: #ded8f5; }
+  .check-line { color: #f0a3a1; font-weight: 700; }
+  .thinking-line { color: var(--accent-gold); }
+  .thinking-line .dots::after { content: '…'; animation: dots 1.4s steps(4) infinite; }
+  @keyframes dots {
+    0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } 100% { content: ''; }
+  }
+
+  .move-log {
+    max-height: 210px;
+    overflow-y: auto;
+    font-size: .82rem;
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .move-log-inner { display: flex; flex-direction: column; }
+  .move-log-empty { color: var(--text-muted); font-size: .8rem; font-style: italic; }
+  .move-log-entry { padding: .18rem 0; color: var(--text-secondary); border-bottom: 1px solid rgba(255,255,255,.03); display:flex; gap:.4rem; }
+  .move-log-entry .num { color: var(--text-muted); min-width: 1.6em; text-align: right; }
+  .move-log-entry .marker { font-weight: 700; }
+  .move-log-entry.sente-move .marker { color: var(--accent-gold); }
+  .move-log-entry.gote-move .marker { color: #9d9be0; }
+
+  /* ---------- Modals ---------- */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(10,10,6,.68);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100;
+    padding: 1rem;
+    animation: overlay-in .15s ease-out;
+  }
+  @keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
+  .modal-box {
+    background: linear-gradient(165deg, var(--panel-bg-2), var(--panel-bg));
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 1.6rem 1.8rem;
+    max-width: 340px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,.5);
+  }
+  .modal-box h3 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 1.3rem;
+    margin: 0 0 .3rem;
+    color: var(--text-primary);
+  }
+  .modal-box p { color: var(--text-secondary); font-size: .88rem; margin: 0 0 1.1rem; line-height: 1.6; }
+  .promo-preview {
+    display: flex; align-items: center; justify-content: center; gap: .9rem;
+    margin-bottom: 1.2rem;
+  }
+  .promo-preview .piece { width: 3.2rem; height: 3.5rem; position: static; }
+  .promo-preview .glyph { font-size: 1.5rem; }
+  .promo-arrow { color: var(--text-muted); font-size: 1.3rem; }
+  .modal-actions { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; }
+  .modal-actions .btn { flex: 1; min-width: 110px; }
+
+  [hidden] { display: none !important; }
+
+  /* ---------- Footer note ---------- */
+  .footer-note {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: .72rem;
+    margin-top: 1.6rem;
+    line-height: 1.7;
+  }
+
+  @media (max-width: 480px) {
+    .app { padding: .7rem .6rem 2rem; }
+    .glyph { font-size: 8.6cqw; }
+    .komadai-label { min-width: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="app-header">
+    <div class="title-block">
+      <h1 class="title">将棋<span class="sub">AI対戦</span></h1>
+      <div class="title-tagline">駒を選んで着手 — 持ち駒は下の台から打てます。先手・後手それぞれで操作方法を選べます</div>
+    </div>
+  </header>
+
+  <section class="setup-panel">
+    <div class="player-configs">
+      <div class="player-config" data-side="sente" id="senteConfig">
+        <div class="player-config-title">先手<span class="turn-marker">▲</span><span class="active-tag">手番</span></div>
+        <div class="field-group">
+          <label for="sentePlayerType">操作</label>
+          <select id="sentePlayerType">
+            <option value="human">あなたが指す</option>
+            <option value="ai">AIが指す</option>
+          </select>
+        </div>
+        <div class="ai-only-fields" id="senteAiFields">
+          <div class="field-group">
+            <label for="senteDifficulty">強さ</label>
+            <select id="senteDifficulty">
+              <option value="easy">初級</option>
+              <option value="medium" selected>中級</option>
+              <option value="hard">上級</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="senteStrategy">優先する囲い</label>
+            <select id="senteStrategy">
+              <option value="none">お任せ</option>
+              <option value="funa">舟囲い</option>
+              <option value="mino">美濃囲い</option>
+              <option value="yagura">矢倉</option>
+              <option value="anaguma">穴熊</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="vs-divider">VS</div>
+
+      <div class="player-config" data-side="gote" id="goteConfig">
+        <div class="player-config-title">後手<span class="turn-marker">△</span><span class="active-tag">手番</span></div>
+        <div class="field-group">
+          <label for="gotePlayerType">操作</label>
+          <select id="gotePlayerType">
+            <option value="human">あなたが指す</option>
+            <option value="ai" selected>AIが指す</option>
+          </select>
+        </div>
+        <div class="ai-only-fields" id="goteAiFields">
+          <div class="field-group">
+            <label for="goteDifficulty">強さ</label>
+            <select id="goteDifficulty">
+              <option value="easy">初級</option>
+              <option value="medium" selected>中級</option>
+              <option value="hard">上級</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="goteStrategy">優先する囲い</label>
+            <select id="goteStrategy">
+              <option value="none">お任せ</option>
+              <option value="funa">舟囲い</option>
+              <option value="mino">美濃囲い</option>
+              <option value="yagura">矢倉</option>
+              <option value="anaguma">穴熊</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-bottom-row">
+      <div class="field-group">
+        <label for="handicapSelect">初期配置（駒落ち）</label>
+        <select id="handicapSelect">
+          <option value="hirate">平手</option>
+          <option value="kyo">香落ち</option>
+          <option value="kaku">角落ち</option>
+          <option value="hisha">飛車落ち</option>
+          <option value="hisha_kyo">飛香落ち</option>
+          <option value="nimai">二枚落ち</option>
+          <option value="yonmai">四枚落ち</option>
+          <option value="rokumai">六枚落ち</option>
+          <option value="hachimai">八枚落ち</option>
+        </select>
+      </div>
+      <div class="action-row">
+        <button id="newGameBtn" class="btn primary">新規対局</button>
+        <button id="undoBtn" class="btn">待った</button>
+        <button id="resignBtn" class="btn danger">投了</button>
+      </div>
+    </div>
+
+    <div class="autoplay-row" id="autoplayRow" hidden>
+      <span class="autoplay-label">AI同士の対局を観戦中</span>
+      <button id="autoPlayToggleBtn" class="btn">一時停止</button>
+      <button id="stepBtn" class="btn">1手だけ進める</button>
+      <div class="field-group">
+        <label for="autoPlaySpeed">再生速度</label>
+        <select id="autoPlaySpeed">
+          <option value="1600">ゆっくり</option>
+          <option value="700" selected>ふつう</option>
+          <option value="120">はやい</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <main class="game-area">
+    <div class="board-column">
+      <div class="komadai" id="komadai-gote">
+        <span class="komadai-label">後手 持ち駒</span>
+        <div class="komadai-empty">なし</div>
+      </div>
+
+      <div class="board-wrap" id="boardWrap">
+        <div class="file-labels" id="fileLabels"></div>
+        <div class="rank-labels" id="rankLabels"></div>
+        <div class="board-frame">
+          <div class="board" id="board"></div>
+        </div>
+      </div>
+
+      <div class="komadai" id="komadai-sente">
+        <span class="komadai-label">先手 持ち駒</span>
+        <div class="komadai-empty">なし</div>
+      </div>
+    </div>
+
+    <div class="side-column">
+      <div class="panel" id="statusBox">
+        <h2>状況</h2>
+      </div>
+      <div class="panel">
+        <h2>棋譜</h2>
+        <div class="move-log" id="moveLogOuter"><div class="move-log-inner" id="moveLog"></div></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="footer-note">対局中の思考はブラウザ内で行われます。二歩・打ち歩詰め・千日手など将棋のルールに準拠しています。</div>
+</div>
+
+<!-- Promotion dialog -->
+<div class="modal-overlay" id="promotionModal" hidden>
+  <div class="modal-box">
+    <h3>成りますか？</h3>
+    <div class="promo-preview">
+      <div class="piece" id="promoBefore"><span class="glyph" id="promoBeforeGlyph"></span></div>
+      <span class="promo-arrow">→</span>
+      <div class="piece" id="promoAfter"><span class="glyph promoted" id="promoAfterGlyph"></span></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn primary" id="promoteYesBtn">成る</button>
+      <button class="btn" id="promoteNoBtn">成らない</button>
+    </div>
+  </div>
+</div>
+
+<!-- Game over dialog -->
+<div class="modal-overlay" id="gameOverModal" hidden>
+  <div class="modal-box">
+    <h3 id="gameOverTitle"></h3>
+    <p id="gameOverDetail"></p>
+    <div class="modal-actions">
+      <button class="btn primary" id="playAgainBtn">もう一度指す</button>
+    </div>
+  </div>
+</div>
+
+<script type="text/plain" id="engine-ai-source">
+// ===================== Shogi Engine =====================
+// Board: 9x9 array, row 0 = top (Gote's home rank), row 8 = bottom (Sente's home rank)
+// col 0..8 = left..right. Cell = null or {type, owner}
+// owner: 'sente' | 'gote'
+
+const PROMOTE_MAP = { P: 'TO', L: 'NL', N: 'NN', S: 'NS', B: 'UM', R: 'RY' };
+const DEMOTE_MAP = { TO: 'P', NL: 'L', NN: 'N', NS: 'S', UM: 'B', RY: 'R' };
+const HAND_TYPES = ['R', 'B', 'G', 'S', 'N', 'L', 'P']; // display/iteration order (strong to weak)
+
+function baseType(type) { return DEMOTE_MAP[type] || type; }
+function isPromotable(type) { return !!PROMOTE_MAP[type]; }
+function isPromoted(type) { return !!DEMOTE_MAP[type]; }
+
+const KANJI = {
+  P: '歩', L: '香', N: '桂', S: '銀', G: '金', B: '角', R: '飛',
+  TO: 'と', NL: '成香', NN: '成桂', NS: '成銀', UM: '馬', RY: '龍',
+};
+const KING_KANJI = { sente: '王', gote: '玉' };
+
+const PIECE_VALUES = {
+  P: 100, L: 300, N: 400, S: 500, G: 600, B: 800, R: 1000,
+  TO: 600, NL: 600, NN: 600, NS: 600, UM: 1000, RY: 1200, K: 99999,
+};
+
+function forwardDir(owner) { return owner === 'sente' ? -1 : 1; }
+function onBoard(r, c) { return r >= 0 && r < 9 && c >= 0 && c < 9; }
+
+function goldMoves(dir) { return [[dir, 0], [dir, 1], [dir, -1], [0, 1], [0, -1], [-dir, 0]]; }
+function silverMoves(dir) { return [[dir, 0], [dir, 1], [dir, -1], [-dir, 1], [-dir, -1]]; }
+function kingMoves() { return [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]; }
+const ROOK_DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const BISHOP_DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+// ===================== Setup =====================
+// Handicap (koma-ochi): by convention the upper-hand side removes pieces from
+// Gote. Coordinates are [row, col] in this engine's board array.
+const HANDICAPS = {
+  hirate: { name: '平手', remove: [] },
+  kyo: { name: '香落ち', remove: [[0, 8]] },
+  kaku: { name: '角落ち', remove: [[1, 7]] },
+  hisha: { name: '飛車落ち', remove: [[1, 1]] },
+  hisha_kyo: { name: '飛香落ち', remove: [[1, 1], [0, 8]] },
+  nimai: { name: '二枚落ち', remove: [[1, 1], [1, 7]] },
+  yonmai: { name: '四枚落ち', remove: [[1, 1], [1, 7], [0, 0], [0, 8]] },
+  rokumai: { name: '六枚落ち', remove: [[1, 1], [1, 7], [0, 0], [0, 8], [0, 1], [0, 7]] },
+  hachimai: { name: '八枚落ち', remove: [[1, 1], [1, 7], [0, 0], [0, 8], [0, 1], [0, 7], [0, 2], [0, 6]] },
+};
+
+function createInitialBoard(handicap) {
+  const board = Array.from({ length: 9 }, () => Array(9).fill(null));
+  const backRank = ['L', 'N', 'S', 'G', 'K', 'G', 'S', 'N', 'L'];
+  for (let c = 0; c < 9; c++) {
+    board[0][c] = { type: backRank[c], owner: 'gote' };
+    board[8][c] = { type: backRank[c], owner: 'sente' };
+  }
+  board[1][1] = { type: 'R', owner: 'gote' };
+  board[1][7] = { type: 'B', owner: 'gote' };
+  board[7][1] = { type: 'B', owner: 'sente' };
+  board[7][7] = { type: 'R', owner: 'sente' };
+  for (let c = 0; c < 9; c++) {
+    board[2][c] = { type: 'P', owner: 'gote' };
+    board[6][c] = { type: 'P', owner: 'sente' };
+  }
+  const h = HANDICAPS[handicap] || HANDICAPS.hirate;
+  for (const [r, c] of h.remove) board[r][c] = null;
+  return board;
+}
+
+function createInitialHands() {
+  return {
+    sente: { P: 0, L: 0, N: 0, S: 0, G: 0, B: 0, R: 0 },
+    gote: { P: 0, L: 0, N: 0, S: 0, G: 0, B: 0, R: 0 },
+  };
+}
+
+function cloneBoard(board) { return board.map(row => row.map(cell => (cell ? { ...cell } : null))); }
+function cloneHands(hands) { return { sente: { ...hands.sente }, gote: { ...hands.gote } }; }
+
+// ===================== Pseudo-legal piece moves =====================
+function getPieceMoves(board, r, c) {
+  const cell = board[r][c];
+  if (!cell) return [];
+  const { type, owner } = cell;
+  const dir = forwardDir(owner);
+  const moves = [];
+
+  function tryStep(dr, dc) {
+    const nr = r + dr, nc = c + dc;
+    if (!onBoard(nr, nc)) return;
+    const t = board[nr][nc];
+    if (!t || t.owner !== owner) moves.push({ r: nr, c: nc });
+  }
+  function trySlide(dr, dc) {
+    let nr = r + dr, nc = c + dc;
+    while (onBoard(nr, nc)) {
+      const t = board[nr][nc];
+      if (!t) { moves.push({ r: nr, c: nc }); nr += dr; nc += dc; continue; }
+      if (t.owner !== owner) moves.push({ r: nr, c: nc });
+      break;
+    }
+  }
+
+  switch (type) {
+    case 'P': tryStep(dir, 0); break;
+    case 'L': trySlide(dir, 0); break;
+    case 'N': tryStep(2 * dir, 1); tryStep(2 * dir, -1); break;
+    case 'S': for (const [dr, dc] of silverMoves(dir)) tryStep(dr, dc); break;
+    case 'G': case 'TO': case 'NL': case 'NN': case 'NS':
+      for (const [dr, dc] of goldMoves(dir)) tryStep(dr, dc); break;
+    case 'K': for (const [dr, dc] of kingMoves()) tryStep(dr, dc); break;
+    case 'B': for (const [dr, dc] of BISHOP_DIRS) trySlide(dr, dc); break;
+    case 'R': for (const [dr, dc] of ROOK_DIRS) trySlide(dr, dc); break;
+    case 'UM':
+      for (const [dr, dc] of BISHOP_DIRS) trySlide(dr, dc);
+      for (const [dr, dc] of ROOK_DIRS) tryStep(dr, dc);
+      break;
+    case 'RY':
+      for (const [dr, dc] of ROOK_DIRS) trySlide(dr, dc);
+      for (const [dr, dc] of BISHOP_DIRS) tryStep(dr, dc);
+      break;
+  }
+  return moves;
+}
+
+// ===================== Check detection =====================
+// Efficient: check specific offset/ray squares rather than generating all opponent moves.
+function isSquareAttacked(board, r, c, byOwner) {
+  const dir = forwardDir(byOwner);
+
+  // Pawn
+  {
+    const pr = r - dir, pc = c;
+    if (onBoard(pr, pc)) { const p = board[pr][pc]; if (p && p.owner === byOwner && p.type === 'P') return true; }
+  }
+  // Knight
+  {
+    const pr = r - 2 * dir;
+    for (const pc of [c - 1, c + 1]) {
+      if (onBoard(pr, pc)) { const p = board[pr][pc]; if (p && p.owner === byOwner && p.type === 'N') return true; }
+    }
+  }
+  // Silver
+  for (const [dr, dc] of silverMoves(dir)) {
+    const pr = r - dr, pc = c - dc;
+    if (onBoard(pr, pc)) { const p = board[pr][pc]; if (p && p.owner === byOwner && p.type === 'S') return true; }
+  }
+  // Gold-like
+  for (const [dr, dc] of goldMoves(dir)) {
+    const pr = r - dr, pc = c - dc;
+    if (onBoard(pr, pc)) {
+      const p = board[pr][pc];
+      if (p && p.owner === byOwner && (p.type === 'G' || p.type === 'TO' || p.type === 'NL' || p.type === 'NN' || p.type === 'NS')) return true;
+    }
+  }
+  // King
+  for (const [dr, dc] of kingMoves()) {
+    const pr = r - dr, pc = c - dc;
+    if (onBoard(pr, pc)) { const p = board[pr][pc]; if (p && p.owner === byOwner && p.type === 'K') return true; }
+  }
+  // UM king-step (orthogonal)
+  for (const [dr, dc] of ROOK_DIRS) {
+    const pr = r - dr, pc = c - dc;
+    if (onBoard(pr, pc)) { const p = board[pr][pc]; if (p && p.owner === byOwner && p.type === 'UM') return true; }
+  }
+  // RY king-step (diagonal)
+  for (const [dr, dc] of BISHOP_DIRS) {
+    const pr = r - dr, pc = c - dc;
+    if (onBoard(pr, pc)) { const p = board[pr][pc]; if (p && p.owner === byOwner && p.type === 'RY') return true; }
+  }
+  // Sliding: Rook/RY (orthogonal) + Lance (forward ray only)
+  for (const [dr, dc] of ROOK_DIRS) {
+    let nr = r + dr, nc = c + dc;
+    while (onBoard(nr, nc)) {
+      const p = board[nr][nc];
+      if (p) {
+        if (p.owner === byOwner) {
+          if (p.type === 'R' || p.type === 'RY') return true;
+          if (p.type === 'L' && dr === -dir && dc === 0) return true;
+        }
+        break;
+      }
+      nr += dr; nc += dc;
+    }
+  }
+  // Sliding: Bishop/UM (diagonal)
+  for (const [dr, dc] of BISHOP_DIRS) {
+    let nr = r + dr, nc = c + dc;
+    while (onBoard(nr, nc)) {
+      const p = board[nr][nc];
+      if (p) {
+        if (p.owner === byOwner && (p.type === 'B' || p.type === 'UM')) return true;
+        break;
+      }
+      nr += dr; nc += dc;
+    }
+  }
+  return false;
+}
+
+function findKing(board, owner) {
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+    const p = board[r][c];
+    if (p && p.owner === owner && p.type === 'K') return { r, c };
+  }
+  return null;
+}
+
+function isInCheck(board, owner) {
+  const kp = findKing(board, owner);
+  if (!kp) return false;
+  const opp = owner === 'sente' ? 'gote' : 'sente';
+  return isSquareAttacked(board, kp.r, kp.c, opp);
+}
+
+// Slow, obviously-correct reference implementation (used only for cross-validation testing)
+function isInCheckSlow(board, owner) {
+  const kp = findKing(board, owner);
+  if (!kp) return false;
+  const opp = owner === 'sente' ? 'gote' : 'sente';
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+    const p = board[r][c];
+    if (p && p.owner === opp) {
+      const moves = getPieceMoves(board, r, c);
+      if (moves.some(m => m.r === kp.r && m.c === kp.c)) return true;
+    }
+  }
+  return false;
+}
+
+// ===================== Promotion rules =====================
+function inZone(row, owner) { return owner === 'sente' ? row <= 2 : row >= 6; }
+function mustPromote(type, toRow, owner) {
+  const farthest = owner === 'sente' ? 0 : 8;
+  if ((type === 'P' || type === 'L') && toRow === farthest) return true;
+  if (type === 'N' && (owner === 'sente' ? toRow <= 1 : toRow >= 7)) return true;
+  return false;
+}
+function noDropSquare(type, row, owner) {
+  const farthest = owner === 'sente' ? 0 : 8;
+  if ((type === 'P' || type === 'L') && row === farthest) return true;
+  if (type === 'N' && (owner === 'sente' ? row <= 1 : row >= 7)) return true;
+  return false;
+}
+
+// ===================== Move application (mutate + undo, for perf) =====================
+function applyMoveMutable(board, hands, move, owner) {
+  if (move.type === 'move') {
+    const captured = board[move.to.r][move.to.c];
+    if (captured) hands[owner][baseType(captured.type)]++;
+    board[move.to.r][move.to.c] = { type: move.promote ? PROMOTE_MAP[move.piece] : move.piece, owner };
+    board[move.from.r][move.from.c] = null;
+    return { move, owner, captured };
+  } else {
+    board[move.to.r][move.to.c] = { type: move.piece, owner };
+    hands[owner][move.piece]--;
+    return { move, owner, captured: null };
+  }
+}
+function undoMove(board, hands, undo) {
+  const { move, owner, captured } = undo;
+  if (move.type === 'move') {
+    board[move.from.r][move.from.c] = { type: move.piece, owner };
+    board[move.to.r][move.to.c] = captured || null;
+    if (captured) hands[owner][baseType(captured.type)]--;
+  } else {
+    board[move.to.r][move.to.c] = null;
+    hands[owner][move.piece]++;
+  }
+}
+// Immutable version for callers that want a fresh board (UI layer)
+function applyMove(board, hands, move, owner) {
+  const b2 = cloneBoard(board), h2 = cloneHands(hands);
+  applyMoveMutable(b2, h2, move, owner);
+  return { board: b2, hands: h2 };
+}
+
+// ===================== Move generation =====================
+function generatePseudoMoves(board, hands, owner) {
+  const moves = [];
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+    const cell = board[r][c];
+    if (!cell || cell.owner !== owner) continue;
+    const dests = getPieceMoves(board, r, c);
+    for (const { r: tr, c: tc } of dests) {
+      const promotable = isPromotable(cell.type) && (inZone(r, owner) || inZone(tr, owner));
+      const forced = promotable && mustPromote(cell.type, tr, owner);
+      if (forced) {
+        moves.push({ type: 'move', from: { r, c }, to: { r: tr, c: tc }, piece: cell.type, promote: true });
+      } else if (promotable) {
+        moves.push({ type: 'move', from: { r, c }, to: { r: tr, c: tc }, piece: cell.type, promote: true });
+        moves.push({ type: 'move', from: { r, c }, to: { r: tr, c: tc }, piece: cell.type, promote: false });
+      } else {
+        moves.push({ type: 'move', from: { r, c }, to: { r: tr, c: tc }, piece: cell.type, promote: false });
+      }
+    }
+  }
+  // Drops
+  for (const type of HAND_TYPES) {
+    if (!hands[owner][type]) continue;
+    let nifuCols = null;
+    if (type === 'P') {
+      nifuCols = new Set();
+      for (let c = 0; c < 9; c++) for (let r = 0; r < 9; r++) {
+        const p = board[r][c];
+        if (p && p.owner === owner && p.type === 'P') { nifuCols.add(c); break; }
+      }
+    }
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      if (board[r][c]) continue;
+      if (noDropSquare(type, r, owner)) continue;
+      if (type === 'P' && nifuCols.has(c)) continue;
+      moves.push({ type: 'drop', from: null, to: { r, c }, piece: type, promote: false });
+    }
+  }
+  return moves;
+}
+
+function hasAnyLegalMove(board, hands, owner) {
+  const pseudo = generatePseudoMoves(board, hands, owner);
+  for (const move of pseudo) {
+    const undo = applyMoveMutable(board, hands, move, owner);
+    const safe = !isInCheck(board, owner);
+    undoMove(board, hands, undo);
+    if (safe) return true;
+  }
+  return false;
+}
+
+function generateLegalMoves(board, hands, owner) {
+  const pseudo = generatePseudoMoves(board, hands, owner);
+  const legal = [];
+  const opp = owner === 'sente' ? 'gote' : 'sente';
+  for (const move of pseudo) {
+    const undo = applyMoveMutable(board, hands, move, owner);
+    let ok = !isInCheck(board, owner);
+    if (ok && move.type === 'drop' && move.piece === 'P' && isInCheck(board, opp)) {
+      if (!hasAnyLegalMove(board, hands, opp)) ok = false; // uchifu-zume
+    }
+    undoMove(board, hands, undo);
+    if (ok) legal.push(move);
+  }
+  return legal;
+}
+
+function isCheckmate(board, hands, owner) {
+  return isInCheck(board, owner) && generateLegalMoves(board, hands, owner).length === 0;
+}
+function isGameOver(board, hands, owner) {
+  return generateLegalMoves(board, hands, owner).length === 0;
+}
+
+// ===================== Position key (for sennichite / repetition draws) =====================
+function positionKey(board, hands, owner) {
+  let s = owner === 'sente' ? 'S|' : 'G|';
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+    const p = board[r][c];
+    s += p ? p.type + p.owner[0] : '.';
+  }
+  s += '|' + HAND_TYPES.map(t => hands.sente[t]).join(',');
+  s += '|' + HAND_TYPES.map(t => hands.gote[t]).join(',');
+  return s;
+}
+
+// ===================== Notation =====================
+const NUM_KANJI = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+function squareNotation(r, c) {
+  const file = 9 - c;
+  const rank = r + 1;
+  return `${file}${NUM_KANJI[rank]}`;
+}
+function moveNotation(move, board) {
+  const pieceName = KANJI[move.piece] || (move.piece === 'K' ? '玉' : move.piece);
+  const dest = squareNotation(move.to.r, move.to.c);
+  if (move.type === 'drop') return `${dest}${pieceName}打`;
+  const promo = move.promote ? '成' : '';
+  return `${dest}${pieceName}${promo}`;
+}
+
+// ===================== AI =====================
+const MATE_SCORE = 1000000;
+
+// Castle (囲い) preferences: a soft positional bias, not an opening book. Each
+// template gives target squares (defined for Sente; mirrored 180° for Gote)
+// for the King plus the two Golds and two Silvers. This nudges the AI's
+// move-by-move choices toward a recognizable formation over the course of a
+// real game, without requiring deep lookahead to "see" the finished castle.
+// King and general targets are scored independently (each against its own
+// fixed target square) so that moving the King doesn't perversely lower the
+// generals' score, or vice versa.
+const CASTLE_TEMPLATES = {
+  none: null,
+  funa: { name: '舟囲い', king: [7, 3], golds: [[7, 4], [8, 3]], silvers: [[8, 2], [8, 6]] },
+  mino: { name: '美濃囲い', king: [7, 7], golds: [[7, 4], [8, 6]], silvers: [[7, 6], [8, 2]] },
+  yagura: { name: '矢倉', king: [7, 1], golds: [[7, 2], [7, 3]], silvers: [[6, 1], [8, 2]] },
+  anaguma: { name: '穴熊', king: [8, 8], golds: [[7, 7], [8, 6]], silvers: [[7, 6], [6, 8]] },
+};
+
+function mirrorSq([r, c], owner) { return owner === 'gote' ? [8 - r, 8 - c] : [r, c]; }
+function chebyshev(r1, c1, r2, c2) { return Math.max(Math.abs(r1 - r2), Math.abs(c1 - c2)); }
+
+function castleBonusFor(owner, strategyKey, kingPos, golds, silvers) {
+  const template = CASTLE_TEMPLATES[strategyKey];
+  if (!template || !kingPos) return 0;
+
+  const [tr, tc] = mirrorSq(template.king, owner);
+  const kdist = chebyshev(kingPos.r, kingPos.c, tr, tc);
+  let bonus = Math.max(0, 8 - kdist) * 28; // up to 224 at distance 0, tapering to 0 by distance 8
+
+  const goldTargets = template.golds.map(sq => mirrorSq(sq, owner));
+  const silverTargets = template.silvers.map(sq => mirrorSq(sq, owner));
+  for (const g of golds) {
+    const best = Math.min(...goldTargets.map(([tr2, tc2]) => chebyshev(g.r, g.c, tr2, tc2)));
+    bonus += Math.max(0, 6 - best) * 12;
+  }
+  for (const s of silvers) {
+    const best = Math.min(...silverTargets.map(([tr2, tc2]) => chebyshev(s.r, s.c, tr2, tc2)));
+    bonus += Math.max(0, 6 - best) * 12;
+  }
+  return bonus;
+}
+
+// Single board scan: computes material/positional score AND (when strategies
+// are set) collects King/Gold/Silver positions for the castle bonus, so we
+// never scan the board more than once per evaluation.
+function evaluate(board, hands, strategies) {
+  let score = 0;
+  const wantCastle = strategies && ((strategies.sente && strategies.sente !== 'none') || (strategies.gote && strategies.gote !== 'none'));
+  let senteKing = null, goteKing = null;
+  const senteGolds = [], goteGolds = [], senteSilvers = [], goteSilvers = [];
+
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+    const cell = board[r][c];
+    if (!cell) continue;
+    let val = PIECE_VALUES[cell.type];
+    if (cell.type === 'P' || cell.type === 'TO') {
+      val += (cell.owner === 'sente' ? (8 - r) : r) * 1.5;
+    }
+    if (['S', 'N', 'G', 'NS', 'NN'].includes(cell.type)) {
+      const centerDist = Math.abs(r - 4) + Math.abs(c - 4);
+      val += (8 - centerDist) * 0.5;
+    }
+    score += cell.owner === 'sente' ? val : -val;
+
+    if (wantCastle) {
+      const isSente = cell.owner === 'sente';
+      if (cell.type === 'K') { if (isSente) senteKing = { r, c }; else goteKing = { r, c }; }
+      else if (cell.type === 'G') (isSente ? senteGolds : goteGolds).push({ r, c });
+      else if (cell.type === 'S' || cell.type === 'NS') (isSente ? senteSilvers : goteSilvers).push({ r, c });
+    }
+  }
+  for (const t in hands.sente) score += hands.sente[t] * PIECE_VALUES[t] * 0.9;
+  for (const t in hands.gote) score -= hands.gote[t] * PIECE_VALUES[t] * 0.9;
+
+  if (wantCastle) {
+    if (strategies.sente && strategies.sente !== 'none') score += castleBonusFor('sente', strategies.sente, senteKing, senteGolds, senteSilvers);
+    if (strategies.gote && strategies.gote !== 'none') score -= castleBonusFor('gote', strategies.gote, goteKing, goteGolds, goteSilvers);
+  }
+  return score;
+}
+
+function orderMoves(moves, board) {
+  return moves.slice().sort((a, b) => {
+    const aCap = a.type === 'move' && board[a.to.r][a.to.c] ? PIECE_VALUES[board[a.to.r][a.to.c].type] : 0;
+    const bCap = b.type === 'move' && board[b.to.r][b.to.c] ? PIECE_VALUES[board[b.to.r][b.to.c].type] : 0;
+    if (aCap !== bCap) return bCap - aCap;
+    const aPromo = a.promote ? 1 : 0, bPromo = b.promote ? 1 : 0;
+    return bPromo - aPromo;
+  });
+}
+
+let nodeCount = 0;
+function minimax(board, hands, depth, alpha, beta, owner, strategies) {
+  nodeCount++;
+  const legalMoves = generateLegalMoves(board, hands, owner);
+  if (legalMoves.length === 0) {
+    const mateVal = MATE_SCORE + depth;
+    return { score: owner === 'sente' ? -mateVal : mateVal, move: null };
+  }
+  if (depth === 0) {
+    return { score: evaluate(board, hands, strategies), move: null };
+  }
+  const ordered = orderMoves(legalMoves, board);
+  let bestMove = ordered[0];
+  if (owner === 'sente') {
+    let maxEval = -Infinity;
+    for (const move of ordered) {
+      const undo = applyMoveMutable(board, hands, move, owner);
+      const { score } = minimax(board, hands, depth - 1, alpha, beta, 'gote', strategies);
+      undoMove(board, hands, undo);
+      if (score > maxEval) { maxEval = score; bestMove = move; }
+      alpha = Math.max(alpha, score);
+      if (beta <= alpha) break;
+    }
+    return { score: maxEval, move: bestMove };
+  } else {
+    let minEval = Infinity;
+    for (const move of ordered) {
+      const undo = applyMoveMutable(board, hands, move, owner);
+      const { score } = minimax(board, hands, depth - 1, alpha, beta, 'sente', strategies);
+      undoMove(board, hands, undo);
+      if (score < minEval) { minEval = score; bestMove = move; }
+      beta = Math.min(beta, score);
+      if (beta <= alpha) break;
+    }
+    return { score: minEval, move: bestMove };
+  }
+}
+
+function getBestMove(board, hands, owner, depth, strategies) {
+  nodeCount = 0;
+  const result = minimax(board, hands, depth, -Infinity, Infinity, owner, strategies);
+  return { ...result, nodes: nodeCount };
+}
+
+// Iterative deepening with a wall-clock time budget. Keeps the AI responsive: fast
+// positions search deeper "for free", slow/complex positions gracefully degrade to
+// whatever depth completed within budget rather than freezing the UI.
+const DIFFICULTY = {
+  easy: { maxDepth: 2, timeBudgetMs: 400, blunderChance: 0.35, topN: 3 },
+  medium: { maxDepth: 3, timeBudgetMs: 1200, blunderChance: 0, topN: 1 },
+  hard: { maxDepth: 4, timeBudgetMs: 3000, blunderChance: 0, topN: 1 },
+};
+
+function getBestMoveIterative(board, hands, owner, difficulty, strategies) {
+  const cfg = DIFFICULTY[difficulty] || DIFFICULTY.medium;
+  const start = Date.now();
+  let best = null;
+  let totalNodes = 0;
+  for (let depth = 1; depth <= cfg.maxDepth; depth++) {
+    nodeCount = 0;
+    const result = minimax(board, hands, depth, -Infinity, Infinity, owner, strategies);
+    totalNodes += nodeCount;
+    best = result;
+    const elapsed = Date.now() - start;
+    if (elapsed >= cfg.timeBudgetMs) break;
+    // If this depth already took a big chunk of the budget, the next depth
+    // (typically ~8-15x slower) is very unlikely to finish in time - stop here.
+    if (elapsed > cfg.timeBudgetMs * 0.3 && depth >= 2) break;
+  }
+
+  // Easy mode: occasionally play a weaker move from the top-N candidates instead
+  // of always the engine's best, so beginners have a real chance.
+  if (cfg.blunderChance > 0 && Math.random() < cfg.blunderChance) {
+    const legal = generateLegalMoves(board, hands, owner);
+    const ordered = orderMoves(legal, board);
+    // Score each top candidate at shallow depth to avoid outright random hangs of major pieces
+    const candidates = ordered.slice(0, Math.min(cfg.topN + 2, ordered.length));
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    if (pick) best = { ...best, move: pick };
+  }
+
+  return { ...best, nodes: totalNodes, elapsedMs: Date.now() - start };
+}
+
+</script>
+
+<script>
+(function () {
+'use strict';
+
+// ========================================================================
+// Build the Engine namespace from the shared source (main-thread copy).
+// ========================================================================
+const engineSrc = document.getElementById('engine-ai-source').textContent;
+const Engine = new Function(engineSrc + `
+return {
+  createInitialBoard, createInitialHands, cloneBoard, cloneHands,
+  getPieceMoves, isInCheck, findKing, inZone, mustPromote, noDropSquare,
+  applyMoveMutable, undoMove, applyMove, generatePseudoMoves, generateLegalMoves,
+  hasAnyLegalMove, isCheckmate, isGameOver, squareNotation, moveNotation, positionKey,
+  baseType, isPromotable, isPromoted, KANJI, KING_KANJI, PIECE_VALUES, HAND_TYPES,
+  PROMOTE_MAP, HANDICAPS, CASTLE_TEMPLATES, getBestMoveIterative, DIFFICULTY
+};
+`)();
+
+// ========================================================================
+// AI Worker (with graceful synchronous fallback if Workers/Blob are
+// unavailable in the hosting sandbox).
+// ========================================================================
+let aiWorker = null;
+let aiWorkerBroken = false;
+function initWorker() {
+  try {
+    const workerCode = engineSrc + `
+self.onmessage = function (e) {
+  const { board, hands, owner, difficulty, strategies, reqId } = e.data;
+  const result = getBestMoveIterative(board, hands, owner, difficulty, strategies);
+  self.postMessage({ result, reqId });
+};`;
+    const blob = new Blob([workerCode], { type: 'application/javascript' });
+    const url = URL.createObjectURL(blob);
+    aiWorker = new Worker(url);
+  } catch (err) {
+    aiWorker = null;
+  }
+}
+initWorker();
+
+let reqCounter = 0;
+function requestAIMove(board, hands, owner, difficulty, strategies) {
+  return new Promise((resolve) => {
+    const myReqId = ++reqCounter;
+    const fallback = () => setTimeout(() => {
+      resolve(Engine.getBestMoveIterative(board, hands, owner, difficulty, strategies));
+    }, 30);
+
+    if (aiWorker && !aiWorkerBroken) {
+      const onMsg = (e) => {
+        if (!e.data || e.data.reqId !== myReqId) return;
+        cleanup();
+        resolve(e.data.result);
+      };
+      const onErr = () => {
+        cleanup();
+        aiWorkerBroken = true;
+        fallback();
+      };
+      function cleanup() {
+        aiWorker.removeEventListener('message', onMsg);
+        aiWorker.removeEventListener('error', onErr);
+      }
+      aiWorker.addEventListener('message', onMsg);
+      aiWorker.addEventListener('error', onErr);
+      try {
+        aiWorker.postMessage({ board, hands, owner, difficulty, strategies, reqId: myReqId });
+      } catch (err) {
+        cleanup();
+        aiWorkerBroken = true;
+        fallback();
+      }
+    } else {
+      fallback();
+    }
+  });
+}
+
+// ========================================================================
+// Game state
+// ========================================================================
+const state = {
+  board: null, hands: null, turn: 'sente',
+  playerTypes: { sente: 'human', gote: 'ai' },  // 'human' | 'ai' per side
+  aiConfig: {
+    sente: { difficulty: 'medium', strategy: 'none' },
+    gote: { difficulty: 'medium', strategy: 'none' },
+  },
+  handicap: 'hirate',
+  autoPlayPaused: false,
+  selected: null,           // { kind:'square', r, c } | { kind:'hand', piece }
+  legalForSelected: [],     // legal move objects matching current selection
+  history: [],              // [{ text, side }]
+  snapshots: [],            // [{ board, hands, turn }] after each ply (0 = initial)
+  positionCounts: new Map(),
+  gameOver: null,           // { type, winner }
+  isThinking: false,
+  pendingPromotion: null,   // { piece, resolve }
+  lastMove: null,
+  generation: 0,
+};
+
+const NUM_KANJI = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+
+function bothAI() { return state.playerTypes.sente === 'ai' && state.playerTypes.gote === 'ai'; }
+function bothHuman() { return state.playerTypes.sente === 'human' && state.playerTypes.gote === 'human'; }
+function computeBoardFlip() {
+  return state.playerTypes.gote === 'human' && state.playerTypes.sente !== 'human';
+}
+function logicalFromDisplay(dr, dc) {
+  return computeBoardFlip() ? [8 - dr, 8 - dc] : [dr, dc];
+}
+function strategiesPair() {
+  return { sente: state.aiConfig.sente.strategy, gote: state.aiConfig.gote.strategy };
+}
+
+// ========================================================================
+// Setup panel <-> state
+// ========================================================================
+function readSetupConfig() {
+  return {
+    playerTypes: {
+      sente: document.getElementById('sentePlayerType').value,
+      gote: document.getElementById('gotePlayerType').value,
+    },
+    aiConfig: {
+      sente: { difficulty: document.getElementById('senteDifficulty').value, strategy: document.getElementById('senteStrategy').value },
+      gote: { difficulty: document.getElementById('goteDifficulty').value, strategy: document.getElementById('goteStrategy').value },
+    },
+    handicap: document.getElementById('handicapSelect').value,
+  };
+}
+
+function updateAiFieldsVisibility() {
+  document.getElementById('senteAiFields').hidden = document.getElementById('sentePlayerType').value !== 'ai';
+  document.getElementById('goteAiFields').hidden = document.getElementById('gotePlayerType').value !== 'ai';
+}
+document.getElementById('sentePlayerType').addEventListener('change', updateAiFieldsVisibility);
+document.getElementById('gotePlayerType').addEventListener('change', updateAiFieldsVisibility);
+updateAiFieldsVisibility();
+
+// ========================================================================
+// Game flow
+// ========================================================================
+function newGame() {
+  const cfg = readSetupConfig();
+  state.board = Engine.createInitialBoard(cfg.handicap);
+  state.hands = Engine.createInitialHands();
+  state.turn = 'sente';
+  state.playerTypes = cfg.playerTypes;
+  state.aiConfig = cfg.aiConfig;
+  state.handicap = cfg.handicap;
+  state.autoPlayPaused = false;
+  state.selected = null;
+  state.legalForSelected = [];
+  state.history = [];
+  state.gameOver = null;
+  state.isThinking = false;
+  state.pendingPromotion = null;
+  state.lastMove = null;
+  state.generation++;
+
+  state.positionCounts = new Map();
+  const key0 = Engine.positionKey(state.board, state.hands, state.turn);
+  state.positionCounts.set(key0, 1);
+  state.snapshots = [snapshot()];
+
+  render();
+  maybeTriggerAI();
+}
+
+function snapshot() {
+  return { board: Engine.cloneBoard(state.board), hands: Engine.cloneHands(state.hands), turn: state.turn };
+}
+
+function maybeTriggerAI() {
+  if (state.gameOver) return;
+  if (bothAI() && state.autoPlayPaused) return;
+  if (state.playerTypes[state.turn] === 'ai') doAIMove();
+}
+
+async function doAIMove() {
+  const myGen = state.generation;
+  state.isThinking = true;
+  render();
+  const cfg = state.aiConfig[state.turn];
+  const minDelay = bothAI() ? parseInt(document.getElementById('autoPlaySpeed').value, 10) || 0 : 0;
+  const [result] = await Promise.all([
+    requestAIMove(state.board, state.hands, state.turn, cfg.difficulty, strategiesPair()),
+    new Promise((res) => setTimeout(res, minDelay)),
+  ]);
+  if (state.generation !== myGen) return; // stale (undo / new game happened meanwhile)
+  state.isThinking = false;
+  if (state.gameOver) { render(); return; }
+  if (result && result.move) {
+    performMove(result.move);
+  } else {
+    render();
+  }
+}
+
+function performMove(move) {
+  const mover = state.turn;
+  const notation = Engine.moveNotation(move, state.board);
+  Engine.applyMoveMutable(state.board, state.hands, move, mover);
+  state.history.push({ text: notation, side: mover });
+  state.lastMove = move;
+  state.turn = mover === 'sente' ? 'gote' : 'sente';
+
+  const key = Engine.positionKey(state.board, state.hands, state.turn);
+  const cnt = (state.positionCounts.get(key) || 0) + 1;
+  state.positionCounts.set(key, cnt);
+  state.snapshots.push(snapshot());
+  state.selected = null;
+  state.legalForSelected = [];
+
+  if (Engine.isGameOver(state.board, state.hands, state.turn)) {
+    const inCheck = Engine.isInCheck(state.board, state.turn);
+    state.gameOver = { type: inCheck ? 'checkmate' : 'noMoves', winner: mover };
+  } else if (cnt >= 4) {
+    state.gameOver = { type: 'repetition', winner: null };
+  }
+
+  render();
+  if (!state.gameOver) maybeTriggerAI();
+}
+
+function doUndo() {
+  if (state.isThinking) return;
+  if (bothAI()) return; // nothing meaningful for a human to take back
+  if (state.snapshots.length <= 1) return;
+  state.generation++;
+  while (state.snapshots.length > 1) {
+    state.snapshots.pop();
+    state.history.pop();
+    const top = state.snapshots[state.snapshots.length - 1];
+    if (state.playerTypes[top.turn] === 'human') break;
+  }
+  const restored = state.snapshots[state.snapshots.length - 1];
+  state.board = Engine.cloneBoard(restored.board);
+  state.hands = Engine.cloneHands(restored.hands);
+  state.turn = restored.turn;
+  state.gameOver = null;
+  state.isThinking = false;
+  state.selected = null;
+  state.legalForSelected = [];
+
+  state.positionCounts = new Map();
+  for (const snap of state.snapshots) {
+    const key = Engine.positionKey(snap.board, snap.hands, snap.turn);
+    state.positionCounts.set(key, (state.positionCounts.get(key) || 0) + 1);
+  }
+  render();
+}
+
+function doResign() {
+  if (state.gameOver) return;
+  if (state.playerTypes[state.turn] !== 'human') return;
+  state.gameOver = { type: 'resign', winner: state.turn === 'sente' ? 'gote' : 'sente' };
+  render();
+}
+
+// ========================================================================
+// Interaction
+// ========================================================================
+function onCellClick(r, c) {
+  if (state.gameOver || state.isThinking || state.playerTypes[state.turn] !== 'human') return;
+  const cell = state.board[r][c];
+
+  if (state.selected) {
+    const matches = state.legalForSelected.filter(m => m.to.r === r && m.to.c === c);
+    if (matches.length > 0) { handleMoveChoice(matches); return; }
+  }
+
+  if (cell && cell.owner === state.turn) {
+    selectSquare(r, c);
+  } else {
+    state.selected = null;
+    state.legalForSelected = [];
+    render();
+  }
+}
+
+function selectSquare(r, c) {
+  state.selected = { kind: 'square', r, c };
+  const all = Engine.generateLegalMoves(state.board, state.hands, state.turn);
+  state.legalForSelected = all.filter(m => m.type === 'move' && m.from.r === r && m.from.c === c);
+  render();
+}
+
+function onHandPieceClick(piece) {
+  if (state.gameOver || state.isThinking || state.playerTypes[state.turn] !== 'human') return;
+  if (!state.hands[state.turn][piece]) return;
+  state.selected = { kind: 'hand', piece };
+  const all = Engine.generateLegalMoves(state.board, state.hands, state.turn);
+  state.legalForSelected = all.filter(m => m.type === 'drop' && m.piece === piece);
+  render();
+}
+
+async function handleMoveChoice(matches) {
+  if (matches.length === 1) { performMove(matches[0]); return; }
+  const promoteMove = matches.find(m => m.promote);
+  const noPromoteMove = matches.find(m => !m.promote);
+  const doPromote = await askPromotion(promoteMove.piece);
+  performMove(doPromote ? promoteMove : noPromoteMove);
+}
+
+function askPromotion(piece) {
+  return new Promise((resolve) => {
+    state.pendingPromotion = { piece, resolve };
+    render();
+  });
+}
+
+// ========================================================================
+// Rendering
+// ========================================================================
+const boardEl = document.getElementById('board');
+const fileLabelsEl = document.getElementById('fileLabels');
+const rankLabelsEl = document.getElementById('rankLabels');
+const boardWrapEl = document.getElementById('boardWrap');
+
+function render() {
+  renderCoordLabels();
+  renderBoard();
+  renderKomadai('gote');
+  renderKomadai('sente');
+  renderStatus();
+  renderMoveLog();
+  renderPromotionModal();
+  renderGameOverModal();
+  updateControls();
+  boardWrapEl.classList.toggle('thinking', state.isThinking);
+  document.getElementById('senteConfig').classList.toggle('is-active', state.turn === 'sente' && !state.gameOver);
+  document.getElementById('goteConfig').classList.toggle('is-active', state.turn === 'gote' && !state.gameOver);
+}
+
+function renderCoordLabels() {
+  fileLabelsEl.innerHTML = '';
+  rankLabelsEl.innerHTML = '';
+  for (let dc = 0; dc < 9; dc++) {
+    const [, c] = logicalFromDisplay(0, dc);
+    const el = document.createElement('div');
+    el.className = 'coord-label';
+    el.textContent = 9 - c;
+    fileLabelsEl.appendChild(el);
+  }
+  for (let dr = 0; dr < 9; dr++) {
+    const [r] = logicalFromDisplay(dr, 0);
+    const el = document.createElement('div');
+    el.className = 'coord-label';
+    el.textContent = NUM_KANJI[r];
+    rankLabelsEl.appendChild(el);
+  }
+}
+
+function pieceGlyphEl(cell) {
+  const glyph = cell.type === 'K' ? Engine.KING_KANJI[cell.owner] : Engine.KANJI[cell.type];
+  const isPromo = Engine.isPromoted(cell.type);
+  const span = document.createElement('span');
+  span.className = 'glyph' + (isPromo ? ' promoted' : '') + (glyph.length > 1 ? ' two-char' : '');
+  span.textContent = glyph;
+  return span;
+}
+
+function renderBoard() {
+  boardEl.innerHTML = '';
+  const canInteract = !state.gameOver && !state.isThinking && state.playerTypes[state.turn] === 'human';
+  const kingPos = state.gameOver ? null : Engine.findKing(state.board, state.turn);
+  const inCheck = !state.gameOver && Engine.isInCheck(state.board, state.turn);
+
+  const frag = document.createDocumentFragment();
+  for (let dr = 0; dr < 9; dr++) {
+    for (let dc = 0; dc < 9; dc++) {
+      const [r, c] = logicalFromDisplay(dr, dc);
+      const cellEl = document.createElement('div');
+      cellEl.className = 'cell';
+
+      const isSelected = state.selected && state.selected.kind === 'square' && state.selected.r === r && state.selected.c === c;
+      if (isSelected) cellEl.classList.add('selected');
+
+      const legalHere = state.legalForSelected.some(m => m.to.r === r && m.to.c === c);
+      if (legalHere) cellEl.classList.add(state.board[r][c] ? 'legal-capture' : 'legal-move');
+
+      if (state.lastMove) {
+        const lm = state.lastMove;
+        if (lm.to.r === r && lm.to.c === c) cellEl.classList.add('last-move');
+        if (lm.type === 'move' && lm.from.r === r && lm.from.c === c) cellEl.classList.add('last-move');
+      }
+
+      if (inCheck && kingPos && kingPos.r === r && kingPos.c === c) cellEl.classList.add('king-check');
+
+      const cell = state.board[r][c];
+      if (cell) {
+        const pieceEl = document.createElement('div');
+        pieceEl.className = 'piece' + (cell.owner === 'gote' ? ' gote-piece' : '');
+        pieceEl.appendChild(pieceGlyphEl(cell));
+        cellEl.appendChild(pieceEl);
+      }
+
+      if (canInteract && ((cell && cell.owner === state.turn) || legalHere)) {
+        cellEl.classList.add('clickable');
+      }
+      cellEl.addEventListener('click', () => onCellClick(r, c));
+      frag.appendChild(cellEl);
+    }
+  }
+  boardEl.appendChild(frag);
+}
+
+function renderKomadai(owner) {
+  const el = document.getElementById('komadai-' + owner);
+  el.innerHTML = '';
+  const label = document.createElement('span');
+  label.className = 'komadai-label';
+  label.textContent = (owner === 'gote' ? '後手' : '先手') + ' 持ち駒';
+  el.appendChild(label);
+
+  const hand = state.hands[owner];
+  let any = false;
+  for (const type of Engine.HAND_TYPES) {
+    const count = hand[type];
+    if (count <= 0) continue;
+    any = true;
+
+    const canSelect = !state.gameOver && !state.isThinking && state.turn === owner && state.playerTypes[owner] === 'human';
+    const isSelected = state.selected && state.selected.kind === 'hand' && state.selected.piece === type && state.turn === owner;
+
+    const pieceWrap = document.createElement('div');
+    pieceWrap.className = 'komadai-piece' + (isSelected ? ' selected' : '') + (canSelect ? '' : ' disabled');
+
+    const chip = document.createElement('div');
+    chip.className = 'piece komadai-chip' + (owner === 'gote' ? ' gote-piece' : '');
+    chip.appendChild(pieceGlyphEl({ type, owner }));
+    pieceWrap.appendChild(chip);
+
+    if (count > 1) {
+      const countEl = document.createElement('span');
+      countEl.className = 'komadai-count';
+      countEl.textContent = '×' + count;
+      pieceWrap.appendChild(countEl);
+    }
+    if (canSelect) pieceWrap.addEventListener('click', () => onHandPieceClick(type));
+    el.appendChild(pieceWrap);
+  }
+  if (!any) {
+    const empty = document.createElement('div');
+    empty.className = 'komadai-empty';
+    empty.textContent = 'なし';
+    el.appendChild(empty);
+  }
+}
+
+function renderStatus() {
+  const el = document.getElementById('statusBox');
+  let html = '<h2>状況</h2>';
+
+  if (state.gameOver) {
+    html += `<div class="status-line">対局は終了しました。下の結果をご確認ください。</div>`;
+  } else {
+    const turnLabel = state.turn === 'sente' ? '先手' : '後手';
+    const isHumanTurn = state.playerTypes[state.turn] === 'human';
+    html += `<div class="status-line"><span class="side-badge ${state.turn}">${turnLabel}</span> の番${isHumanTurn ? '（あなた）' : '（AI）'}</div>`;
+    if (state.isThinking) {
+      html += `<div class="status-line thinking-line">AIが思考中<span class="dots"></span></div>`;
+    } else if (Engine.isInCheck(state.board, state.turn)) {
+      html += `<div class="status-line check-line">王手！</div>`;
+    }
+  }
+  el.innerHTML = html;
+}
+
+function renderMoveLog() {
+  const el = document.getElementById('moveLog');
+  if (state.history.length === 0) {
+    el.innerHTML = '<div class="move-log-empty">まだ指し手がありません</div>';
+    return;
+  }
+  el.innerHTML = state.history.map((h, i) => {
+    const marker = h.side === 'sente' ? '▲' : '△';
+    return `<div class="move-log-entry ${h.side}-move"><span class="num">${i + 1}</span><span class="marker">${marker}</span><span>${h.text}</span></div>`;
+  }).join('');
+  const outer = document.getElementById('moveLogOuter');
+  outer.scrollTop = outer.scrollHeight;
+}
+
+function renderPromotionModal() {
+  const el = document.getElementById('promotionModal');
+  if (!state.pendingPromotion) { el.hidden = true; return; }
+  el.hidden = false;
+  const piece = state.pendingPromotion.piece;
+  const promoted = Engine.PROMOTE_MAP[piece];
+
+  document.getElementById('promoBefore').className = 'piece' + (state.turn === 'gote' ? ' gote-piece' : '');
+  document.getElementById('promoAfter').className = 'piece' + (state.turn === 'gote' ? ' gote-piece' : '');
+  document.getElementById('promoBeforeGlyph').textContent = Engine.KANJI[piece];
+  document.getElementById('promoBeforeGlyph').className = 'glyph';
+  const afterGlyph = Engine.KANJI[promoted];
+  document.getElementById('promoAfterGlyph').textContent = afterGlyph;
+  document.getElementById('promoAfterGlyph').className = 'glyph promoted' + (afterGlyph.length > 1 ? ' two-char' : '');
+}
+
+function renderGameOverModal() {
+  const el = document.getElementById('gameOverModal');
+  if (!state.gameOver) { el.hidden = true; return; }
+  el.hidden = false;
+  const winnerLabel = (w) => (w === 'sente' ? '先手' : '後手');
+  let title, detail;
+
+  if (state.gameOver.type === 'repetition') {
+    title = '千日手';
+    detail = '同一局面が4回現れたため、この対局は引き分けとなりました。';
+  } else {
+    title = winnerLabel(state.gameOver.winner) + 'の勝ち';
+    if (state.gameOver.type === 'resign') {
+      detail = winnerLabel(state.gameOver.winner === 'sente' ? 'gote' : 'sente') + 'が投了しました。';
+    } else if (state.gameOver.type === 'checkmate') {
+      detail = '詰みです。';
+    } else {
+      detail = '合法な指し手がありません。';
+    }
+    const winnerIsHuman = state.playerTypes[state.gameOver.winner] === 'human';
+    const loserSide = state.gameOver.winner === 'sente' ? 'gote' : 'sente';
+    const loserIsHuman = state.playerTypes[loserSide] === 'human';
+    if (winnerIsHuman && !loserIsHuman) detail += '　あなたの勝利です！';
+    else if (loserIsHuman && !winnerIsHuman) detail += '　また挑戦してください。';
+  }
+  document.getElementById('gameOverTitle').textContent = title;
+  document.getElementById('gameOverDetail').textContent = detail;
+}
+
+function updateControls() {
+  document.getElementById('undoBtn').disabled = state.isThinking || state.snapshots.length <= 1 || bothAI();
+  document.getElementById('resignBtn').disabled = !!state.gameOver || state.playerTypes[state.turn] !== 'human';
+
+  const autoplayRow = document.getElementById('autoplayRow');
+  autoplayRow.hidden = !bothAI();
+  if (bothAI()) {
+    const toggleBtn = document.getElementById('autoPlayToggleBtn');
+    toggleBtn.textContent = state.autoPlayPaused ? '再生する' : '一時停止';
+    toggleBtn.disabled = !!state.gameOver;
+    document.getElementById('stepBtn').disabled = !state.autoPlayPaused || state.isThinking || !!state.gameOver;
+  }
+}
+
+// ========================================================================
+// Wiring
+// ========================================================================
+document.getElementById('newGameBtn').addEventListener('click', newGame);
+document.getElementById('undoBtn').addEventListener('click', doUndo);
+document.getElementById('resignBtn').addEventListener('click', doResign);
+document.getElementById('playAgainBtn').addEventListener('click', newGame);
+document.getElementById('promoteYesBtn').addEventListener('click', () => {
+  const resolve = state.pendingPromotion.resolve;
+  state.pendingPromotion = null;
+  resolve(true);
+});
+document.getElementById('promoteNoBtn').addEventListener('click', () => {
+  const resolve = state.pendingPromotion.resolve;
+  state.pendingPromotion = null;
+  resolve(false);
+});
+document.getElementById('autoPlayToggleBtn').addEventListener('click', () => {
+  state.autoPlayPaused = !state.autoPlayPaused;
+  render();
+  if (!state.autoPlayPaused) maybeTriggerAI();
+});
+document.getElementById('stepBtn').addEventListener('click', () => {
+  if (state.isThinking || state.gameOver) return;
+  if (state.playerTypes[state.turn] !== 'ai') return;
+  doAIMove();
+});
+
+newGame();
+
+})();
+</script>
+
+</body>
+</html>

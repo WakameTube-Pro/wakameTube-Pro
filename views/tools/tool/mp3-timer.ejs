@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>集中MP3タイマー</title>
+
+<style>
+body{
+    font-family:sans-serif;
+    text-align:center;
+    margin:30px;
+}
+
+h1{
+    margin-bottom:20px;
+}
+
+input,button{
+    padding:10px;
+    margin:5px;
+}
+
+#status{
+    font-size:24px;
+    font-weight:bold;
+    margin-top:20px;
+}
+
+#countdown{
+    font-size:40px;
+    margin-top:15px;
+}
+
+#leaveCount{
+    color:red;
+    font-weight:bold;
+}
+
+audio{
+    margin-top:20px;
+    width:90%;
+    max-width:500px;
+}
+</style>
+</head>
+<body>
+
+<h1>集中MP3タイマー</h1>
+
+<div>
+    <input type="file" id="fileInput" accept="audio/*">
+</div>
+
+<div>
+    再生時間(分)
+    <input type="number" id="playMinutes" value="25" min="1">
+</div>
+
+<div>
+    停止時間(分)
+    <input type="number" id="pauseMinutes" value="5" min="1">
+</div>
+
+<div>
+    <button id="startBtn">開始</button>
+    <button id="stopBtn">停止</button>
+</div>
+
+<div id="status">待機中</div>
+<div id="countdown">--:--</div>
+
+<div>
+    離脱回数:
+    <span id="leaveCount">0</span>
+</div>
+
+<audio id="audio" controls></audio>
+
+<script>
+
+const audio = document.getElementById("audio");
+const fileInput = document.getElementById("fileInput");
+
+const statusText = document.getElementById("status");
+const countdownText = document.getElementById("countdown");
+const leaveCountText = document.getElementById("leaveCount");
+
+let phaseTimer = null;
+let countdownTimer = null;
+
+let running = false;
+let playingPhase = true;
+
+let leaveCount = 0;
+let remainingSeconds = 0;
+
+fileInput.addEventListener("change", () => {
+
+    const file = fileInput.files[0];
+
+    if(file){
+        audio.src = URL.createObjectURL(file);
+    }
+});
+
+function formatTime(sec){
+
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+
+    return String(m).padStart(2,"0")
+        + ":"
+        + String(s).padStart(2,"0");
+}
+
+function startCountdown(seconds){
+
+    clearInterval(countdownTimer);
+
+    remainingSeconds = seconds;
+
+    countdownText.textContent =
+        formatTime(remainingSeconds);
+
+    countdownTimer = setInterval(()=>{
+
+        remainingSeconds--;
+
+        if(remainingSeconds < 0){
+            clearInterval(countdownTimer);
+            return;
+        }
+
+        countdownText.textContent =
+            formatTime(remainingSeconds);
+
+    },1000);
+}
+
+function resetSession(reason){
+
+    if(!running) return;
+
+    running = false;
+    playingPhase = false;
+
+    clearTimeout(phaseTimer);
+    clearInterval(countdownTimer);
+
+    audio.pause();
+    audio.currentTime = 0;
+
+    statusText.textContent = reason;
+    countdownText.textContent = "--:--";
+}
+
+function detectLeave(){
+
+    if(!running) return;
+
+    if(!playingPhase) return;
+
+    leaveCount++;
+
+    leaveCountText.textContent =
+        leaveCount;
+
+    resetSession(
+        "離脱を検知したためリセット"
+    );
+}
+
+document.addEventListener(
+"visibilitychange",
+()=>{
+    if(document.hidden){
+        detectLeave();
+    }
+});
+
+window.addEventListener(
+"blur",
+()=>{
+    detectLeave();
+});
+
+async function enterFullscreen(){
+
+    try{
+
+        if(!document.fullscreenElement){
+            await document.documentElement
+            .requestFullscreen();
+        }
+
+    }catch(e){}
+}
+
+function startPausePhase(){
+
+    if(!running) return;
+
+    const pauseMin =
+    Number(
+        document.getElementById(
+        "pauseMinutes"
+        ).value
+    );
+
+    playingPhase = false;
+
+    audio.pause();
+
+    statusText.textContent =
+        "休憩中";
+
+    startCountdown(
+        pauseMin * 60
+    );
+
+    phaseTimer = setTimeout(()=>{
+
+        if(!running) return;
+
+        startPlayPhase();
+
+    }, pauseMin * 60 * 1000);
+}
+
+function startPlayPhase(){
+
+    if(!running) return;
+
+    const playMin =
+    Number(
+        document.getElementById(
+        "playMinutes"
+        ).value
+    );
+
+    playingPhase = true;
+
+    enterFullscreen();
+
+    audio.play().catch(()=>{});
+
+    statusText.textContent =
+        "再生中";
+
+    startCountdown(
+        playMin * 60
+    );
+
+    phaseTimer = setTimeout(()=>{
+
+        if(!running) return;
+
+        startPausePhase();
+
+    }, playMin * 60 * 1000);
+}
+
+document.getElementById("startBtn")
+.addEventListener("click",()=>{
+
+    if(!audio.src){
+
+        statusText.textContent =
+        "MP3を選択してください";
+
+        return;
+    }
+
+    clearTimeout(phaseTimer);
+    clearInterval(countdownTimer);
+
+    running = true;
+
+    startPlayPhase();
+});
+
+document.getElementById("stopBtn")
+.addEventListener("click",()=>{
+
+    running = false;
+    playingPhase = false;
+
+    clearTimeout(phaseTimer);
+    clearInterval(countdownTimer);
+
+    audio.pause();
+
+    statusText.textContent =
+        "停止";
+
+    countdownText.textContent =
+        "--:--";
+
+    if(document.fullscreenElement){
+
+        document.exitFullscreen()
+        .catch(()=>{});
+    }
+});
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>リアル文字化け文章ジェネレーター</title>
+  <style>
+    body {
+      font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      background-color: #121212;
+      color: #e0e0e0;
+      display: flex;
+      justify-content: center;
+      padding: 40px 20px;
+      margin: 0;
+    }
+    .container {
+      max-width: 640px;
+      width: 100%;
+      background: #1e1e1e;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin-top: 0;
+      margin-bottom: 20px;
+      color: #00e676;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      align-items: center;
+    }
+    label {
+      font-size: 0.95rem;
+      color: #cccccc;
+    }
+    input[type="number"] {
+      width: 110px;
+      background: #2c2c2c;
+      color: #ffffff;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 1rem;
+    }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: #00e676;
+    }
+    button {
+      background: #00e676;
+      color: #121212;
+      border: none;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    button:hover {
+      opacity: 0.85;
+    }
+    button.secondary {
+      background: #444;
+      color: #fff;
+    }
+    textarea {
+      width: 100%;
+      height: 260px;
+      background: #2c2c2c;
+      color: #ffffff;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 0.95rem;
+      line-height: 1.7;
+      box-sizing: border-box;
+      resize: vertical;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>文字化け文章ジェネレーター</h1>
+
+  <div class="controls">
+    <label for="length">文字数:</label>
+    <input type="number" id="length" min="1" max="10000" value="200">
+    <button id="generateBtn">生成する</button>
+    <button id="copyBtn" class="secondary">コピー</button>
+  </div>
+
+  <textarea id="output" readonly></textarea>
+</div>
+
+<script>
+  const lengthEl = document.getElementById('length');
+  const generateBtn = document.getElementById('generateBtn');
+  const copyBtn = document.getElementById('copyBtn');
+  const outputEl = document.getElementById('output');
+
+  // リアルな日本語の文節・単語パーツ（これを内部で組み立てて実際に文字化けさせる）
+  const jaFragments = [
+    "こんにちは", "お疲れ様です", "お世話になっております", "ご確認", "お願いいたします",
+    "システム", "エラー", "発生", "しました", "データ", "送信", "完了", "できない",
+    "場合", "こちら", "まで", "ご連絡", "ください", "設定", "変更", "保存", "処理",
+    "中", "ページ", "表示", "されません", "文字コード", "変換", "失敗", "ファイル",
+    "読み込み", "時間", "かかります", "再度", "お試し", "ありがとう", "ございます",
+    "本日", "会議", "資料", "添付", "いたしました", "詳細", "について", "検討",
+    "結果", "報告", "いたします", "問題", "ありません", "対応", "予定", "です",
+    "しかし", "そのため", "また", "および", "なお", "以下の通り", "となります",
+    "1", "2", "3", "0", "A", "B", "ID", "URL", "OK", "NG", " ", "　", "、", "。", "！", "？", "\n"
+  ];
+
+  const utf8Encoder = new TextEncoder();
+  const sjisDecoder = new TextDecoder('shift_jis');
+
+  function rand(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  // 本物のUTF-8 -> Shift-JIS誤解釈による文字化けを生成
+  function createRealGarbledChunk() {
+    // ランダムな日本語文を組み立てる
+    let sentence = '';
+    const wordsCount = Math.floor(Math.random() * 6) + 3;
+    for (let i = 0; i < wordsCount; i++) {
+      sentence += rand(jaFragments);
+    }
+    if (Math.random() < 0.35) {
+      sentence += '\n';
+    }
+
+    // UTF-8バイト配列にエンコード
+    const utf8Bytes = utf8Encoder.encode(sentence);
+
+    // 1バイト〜2バイトずらしてデコードすることで、よりリアルな文字化け崩壊（や半角記号の混入）を再現
+    const offset = Math.random() < 0.3 ? 1 : 0;
+    const slicedBytes = utf8Bytes.slice(offset);
+
+    // Shift-JISとして無理やりデコード
+    return sjisDecoder.decode(slicedBytes);
+  }
+
+  function generate() {
+    const targetLength = Math.max(1, Math.min(10000, parseInt(lengthEl.value, 10) || 200));
+    let result = '';
+
+    // 目標文字数に達するまで文字化け文を生成し続ける
+    while ([...result].length < targetLength) {
+      result += createRealGarbledChunk();
+    }
+
+    // 指定文字数ちょうどで切り出し
+    const exactResult = [...result].slice(0, targetLength).join('');
+    outputEl.value = exactResult;
+  }
+
+  generateBtn.addEventListener('click', generate);
+  lengthEl.addEventListener('input', generate);
+
+  copyBtn.addEventListener('click', () => {
+    if (!outputEl.value) return;
+    navigator.clipboard.writeText(outputEl.value).then(() => {
+      const originalText = copyBtn.textContent;
+      copyBtn.textContent = 'コピー完了';
+      setTimeout(() => copyBtn.textContent = originalText, 1500);
+    });
+  });
+
+  // 初期表示時に実行
+  generate();
+</script>
+
+</body>
+</html>

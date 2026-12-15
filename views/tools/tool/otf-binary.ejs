@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OTF → 16×16 Binary Converter</title>
+<style>
+body{margin:0;background:#111;color:#eee;font-family:system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:24px}
+.panel{background:#1b1b1b;border:1px solid #333;border-radius:10px;padding:16px;margin:14px 0}
+textarea{width:100%;box-sizing:border-box;min-height:120px;background:#090909;color:#fff;border:1px solid #444;border-radius:7px;padding:10px;font:16px monospace}
+input,button{font:inherit} button{padding:9px 14px;margin:5px;border:0;border-radius:7px;cursor:pointer}
+pre{background:#090909;padding:10px;overflow:auto;font:14px/1.35 monospace}
+h1{margin-top:0}.font{font-size:18px;font-weight:bold;margin-top:18px}.glyph{border:1px solid #333;margin:10px 0;border-radius:7px;overflow:hidden}
+.head{background:#222;padding:8px;font-family:monospace}.status{white-space:pre-wrap;color:#bbb}.err{color:#ff8888}
+</style>
+</head>
+<body>
+<main>
+<h1>OTF → 16×16 2進数データ変換</h1>
+
+<div class="panel">
+<b>OTF / TTF（複数選択可）</b><br><br>
+<input id="files" type="file" accept=".otf,.ttf" multiple>
+<div id="fileInfo" class="status">ファイルを選択してください。</div>
+</div>
+
+<div class="panel">
+<b>変換する文字</b><br><br>
+<textarea id="chars" placeholder="あいうえお
+カタカナ
+ABCabc0123
+！？。、！？「」『』
+漢字"></textarea>
+
+<br><br>
+<b>文字一覧TXT（複数選択可）</b><br><br>
+<input id="txtFiles" type="file" accept=".txt,text/plain" multiple>
+<div id="txtInfo" class="status">必要ならTXTファイルを選択してください。</div>
+<p class="status">入力欄とTXTファイルの両方を使用できます。TXTの内容も文字として追加され、改行・CRは区切りとして無視します。重複文字は1回だけ変換します。スペースは保持します。</p>
+</div>
+
+<div class="panel">
+<button id="run">変換</button>
+<button id="copy" disabled>結果をコピー</button>
+<button id="save" disabled>TXT保存</button>
+<div id="status" class="status"></div>
+</div>
+
+<div id="out"></div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+let resultText="";
+
+$("files").onchange=()=>{
+  const fs=[...$("files").files];
+  $("fileInfo").textContent=fs.length?fs.map(f=>f.name).join("\n"):"ファイルを選択してください。";
+};
+
+$("txtFiles").onchange=()=>{
+  const fs=[...$("txtFiles").files];
+  $("txtInfo").textContent=fs.length?fs.map(f=>f.name).join("\n"):"必要ならTXTファイルを選択してください。";
+};
+
+function charsOf(s){
+  return [...new Set([...s].filter(c=>c!=="\n"&&c!=="\r"))];
+}
+
+async function loadFont(file,i){
+  const face=new FontFace("PTEFont_"+i+"_"+Date.now(),await file.arrayBuffer());
+  await face.load();
+  document.fonts.add(face);
+  return face.family;
+}
+
+/*
+  フォントを16pxでCanvasへ描画し、各ピクセルを0/1へ変換。
+  - スペースなど：幅（隙間）の分だけ0を出力
+  - データなし/幅0：完全に何もない空行
+*/
+function glyph(family,ch) {
+  const c=document.createElement("canvas");
+  c.width=c.height=16;
+  const x=c.getContext("2d",{willReadFrequently:true});
+  x.clearRect(0,0,16,16);
+  x.fillStyle="#000";
+  x.font='16px "'+family+'"';
+  x.textAlign="left";
+  x.textBaseline="alphabetic";
+  x.imageSmoothingEnabled=false;
+
+  // フォントでの文字幅を測定
+  const metrics = x.measureText(ch);
+  const textWidth = metrics ? Math.min(16, Math.ceil(metrics.width)) : 0;
+
+  x.fillText(ch,0,13);
+
+  const p=x.getImageData(0,0,16,16).data;
+  const columns=[];
+  let lastNonEmpty=-1;
+
+  // 左→右に列を作る。各列は16bit。上下方向は反転して出力。
+  for(let xx=0;xx<16;xx++){
+    let col="";
+    let nonEmpty=false;
+    for(let y=0;y<16;y++){
+      const a=p[(y*16+xx)*4+3];
+      const bit=a>=128?"1":"0";
+      if(bit==="1") nonEmpty=true;
+      col+=bit;
+    }
+    // 上下反転：現在の最上段を最下段へ。
+    col=col.split("").reverse().join("");
+    columns.push(col);
+    if(nonEmpty) lastNonEmpty=xx;
+  }
+
+  let keepColumns = 0;
+  let isNoData = false; // 完全にデータがないかどうかのフラグ
+
+  if (lastNonEmpty >= 0) {
+    // 1. ピクセル（描画データ）がある通常の文字
+    if (textWidth > 0) {
+      keepColumns = Math.max(textWidth, lastNonEmpty + 1);
+    } else {
+      keepColumns = Math.min(16, lastNonEmpty + 1 + 2); // 幅不明なら2列余裕
+    }
+  } else {
+    // ピクセルがない（透明な）文字
+    if (textWidth > 0) {
+      // 2. スペースなど、目に見えないがフォントに幅が定義されている場合
+      keepColumns = textWidth; // その幅の数だけ0の列を出力
+    } else {
+      // 3. 一部の特殊文字や、フォントにデータが全くない場合
+      keepColumns = 0; // 何も出力しない（空行）
+      isNoData = true;
+    }
+  }
+
+  const usedColumns = columns.slice(0, keepColumns);
+
+  return {
+    columns:usedColumns,
+    width:usedColumns.length,
+    missing: isNoData // データが全くない場合は他のフォントへのフォールバックを許可
+  };
+}
+
+$("run").onclick=async()=>{
+  const files=[...$("files").files];
+  const txtFiles=[...$("txtFiles").files];
+  let characterSource=$("chars").value;
+  for(const txt of txtFiles) characterSource += "\n" + await txt.text();
+  const chars=charsOf(characterSource);
+  $("out").innerHTML=""; $("copy").disabled=true; $("save").disabled=true; resultText="";
+
+  if(!files.length){$("status").innerHTML='<span class="err">OTF/TTFを選択してください。</span>';return}
+  if(!chars.length){$("status").innerHTML='<span class="err">文字を入力するか、TXTファイルを選択してください。</span>';return}
+
+  $("run").disabled=true;
+  try{
+    const fonts=[];
+    for(let i=0;i<files.length;i++){
+      $("status").textContent=`フォント読み込み ${i+1}/${files.length}: ${files[i].name}`;
+      fonts.push(await loadFont(files[i],i));
+    }
+
+    const all=[];
+    for(let fi=0;fi<fonts.length;fi++){
+      $("status").textContent=`変換 ${fi+1}/${fonts.length}: ${files[fi].name}`;
+      all.push(chars.map(c=>glyph(fonts[fi],c)));
+    }
+
+    const selected=[];
+    const text=[];
+
+    for(let ci=0;ci<chars.length;ci++){
+      let chosen=null;
+
+      for(let fi=0;fi<fonts.length;fi++){
+        const g=all[fi][ci];
+        if(!g.missing){
+          chosen=g;
+          break;
+        }
+      }
+
+      // 最後のフォントまでチェックして、どのフォントにもデータがなかった（missing）場合は、
+      // 最初のフォントの「空行（keepColumns=0）」を強制的に採用して行を維持する。
+      if(!chosen && all.length > 0){
+        chosen = all[0][ci];
+      }
+
+      if(chosen){
+        selected.push(chosen);
+        text.push(chosen.columns.join(""));
+      }
+    }
+
+    resultText=text.join("\n");
+
+    const sec=document.createElement("div");
+    sec.className="panel";
+
+    const title=document.createElement("div");
+    title.className="font";
+    title.textContent="統合結果";
+    sec.appendChild(title);
+
+    const pre=document.createElement("pre");
+    pre.textContent=resultText;
+    sec.appendChild(pre);
+
+    $("out").appendChild(sec);
+
+    $("status").textContent=`完了
+入力フォント: ${files.length}
+入力文字: ${chars.length}
+出力グリフ: ${selected.length}
+1文字 = 1行`;
+    $("copy").disabled=false; $("save").disabled=false;
+  }catch(e){
+    console.error(e);
+    $("status").innerHTML='<span class="err">変換失敗: '+(e.message||e)+'</span>';
+  }finally{$("run").disabled=false}
+};
+
+$("copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText(resultText);$("status").textContent="コピーしました。"}
+  catch(e){$("status").textContent="コピーできませんでした。TXT保存を使ってください。"}
+};
+
+$("save").onclick=()=>{
+  const blob=new Blob([resultText],{type:"text/plain;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="pte_data-all.txt";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+</script>
+</body>
+</html>

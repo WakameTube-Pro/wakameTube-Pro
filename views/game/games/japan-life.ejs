@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8C1D3C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="日本の1.25億分の1">
+<title>日本の1.25億分の1</title>
+<style>
+:root{--bg:#0b0f0e;--cd:#121917;--bd:#26322e;--fg:#d9e4de;--mu:#7f9189;--ac:#5fd1a5;--pk:#c2415f;--rd:#e3705f;--yl:#d9b45a;--bl:#4fb8c9;--gn:#173a2d;color-scheme:dark}
+:root[data-theme=light]{--bg:#eef2ef;--cd:#fff;--bd:#cdd8d2;--fg:#17211d;--mu:#5d6e66;--ac:#17835e;--pk:#8C1D3C;--rd:#b8402f;--yl:#8a6b12;--bl:#1d7f90;--gn:#dff0e8;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.75 "Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif}
+.s{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:500}
+button{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--bd);border-radius:3px;padding:3px 9px;cursor:pointer}
+button:hover{border-color:var(--mu)}button.on{background:var(--fg);color:var(--bg)}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+select,input[type=number],textarea{font:inherit;padding:6px 8px;background:var(--cd);color:var(--fg);border:1px solid var(--bd);border-radius:4px;max-width:92vw}
+textarea{width:100%}
+.ctr{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:12px}
+#end{position:fixed;inset:0;background:var(--bg);z-index:9;overflow:auto}
+.big{font-size:clamp(2.4rem,10vw,4.4rem);letter-spacing:.08em;margin:0;line-height:1.15}
+.pk{background:var(--pk);color:#fff;border:0;padding:10px 24px;font-size:1rem;border-radius:3px}.pk:hover{opacity:.9}
+.mu,small{color:var(--mu);font-size:.8rem;display:block}
+small b{color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center}
+.sec{max-width:36em;text-align:center}.sec h3{margin:.8em 0 .1em;font-size:1.1rem}
+label.mu{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+#opt{max-width:640px}#opt summary{cursor:pointer;color:var(--mu)}#opt .row{margin:8px 0}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--bd);padding:6px 14px 0;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+header .lg1{font-size:.95rem}header .lg1 i{color:var(--pk);font-style:normal}
+#age{font-size:2rem;line-height:1}#yr{max-width:30vw}
+.bt{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto;font-size:.78rem}.bt button{padding:1px 8px}
+.pgw{flex:1 1 100%;height:3px;background:var(--bd);margin-top:4px}.pgw i{display:block;height:100%;background:var(--pk);width:0}
+main{display:grid;grid-template-columns:238px minmax(0,1fr) 272px;gap:12px;padding:12px;max-width:1240px;margin:0 auto}
+@media(max-width:960px){main{grid-template-columns:1fr}}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:6px;padding:12px;margin-bottom:12px}
+.c h4{margin:0 0 6px;font-size:.78rem;color:var(--mu);font-weight:400;letter-spacing:.05em}
+.id{padding:0;overflow:hidden}.idh{background:var(--pk);color:#fff;font-size:.72rem;padding:2px 10px;display:flex;justify-content:space-between}
+.idb{padding:10px 12px}.idb .nm{font-size:1.15rem}.idb table{width:100%;font-size:.78rem;border-collapse:collapse}.idb td{padding:1px 0;vertical-align:top}.idb td:first-child{color:var(--mu);width:4.5em}
+.idb .mrz{font:10px/1.2 ui-monospace,Menlo,monospace;color:var(--mu);opacity:.7;word-break:break-all;margin-top:6px}
+.ph{display:flex;gap:10px;align-items:flex-start}.ph canvas{width:64px;height:64px;image-rendering:pixelated;border:1px solid var(--bd);flex:none}
+.bar{height:6px;background:var(--bd);border-radius:3px;margin:1px 0 8px}.bar i{display:block;height:100%;border-radius:3px}
+.cf div{display:flex;justify-content:space-between;font-size:.76rem}.pos{color:var(--ac)}.neg{color:var(--rd)}
+.e{display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--bd)}.e span{flex:0 0 38px;color:var(--mu);font-size:.78rem}.e p{margin:0}
+.e.b p{font-weight:700}.e.x p{color:var(--rd)}.e.q p{color:var(--mu)}
+.fb{background:var(--gn);border-left:3px solid var(--ac);padding:6px 10px;font-size:.78rem;margin:8px 0;border-radius:2px}
+#md{position:fixed;inset:0;background:#000b;z-index:8;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
+#md>div{background:var(--cd);border:1px solid var(--bd);border-radius:8px;padding:18px;max-width:500px;width:100%;margin:auto}
+#md h3{margin:.3em 0;font-size:1.3rem}.dh{display:flex;justify-content:space-between;font-size:.72rem;color:var(--mu)}.dh b{color:var(--pk);font-weight:400}
+.o{display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px;background:var(--bg)}.o.d{border-color:var(--pk)}.o small{margin-top:1px}
+.cdn{height:2px;background:var(--bd);margin-top:8px}.cdn i{display:block;height:100%;background:var(--pk);width:0;transition:width .8s linear}
+.mp{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}.mp i{aspect-ratio:1;border-radius:2px;background:var(--bd)}
+.ch{display:flex;flex-wrap:wrap;gap:5px}.ch button small{font-size:.66rem}.ch button.on{background:var(--ac);color:#06201a;border-color:var(--ac)}
+#rec{max-width:780px;margin:0 auto;padding:20px 14px 60px}svg{width:100%;height:auto}
+
+.tbar{position:absolute;top:10px;right:14px;display:flex;gap:8px;align-items:center}.tbar button{font-size:1.05rem;padding:1px 9px;border-radius:999px}
+.hd{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;justify-content:center}.hd h3{margin:.8em 0 .1em}
+.lnk{border:0;background:none;color:var(--mu);text-decoration:underline;padding:0;font-size:inherit;cursor:pointer}.lnk:hover{color:var(--fg)}
+.grp{margin:6px 0 2px;max-width:40em}.gl{font-size:.8rem;color:var(--mu);margin:8px 0 2px}
+.sgm{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0}.sgm button{padding:5px 15px;border-radius:999px;font-size:.88rem}
+.sgm button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+
+.lw{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:100%;max-width:1000px;margin:6px auto 0}
+.lc{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
+.pc{background:var(--cd);border:1px solid var(--bd);border-radius:8px;padding:12px 14px;text-align:left}
+.pc h3{margin:.1em 0 .4em;font-size:1.02rem}
+.pr{display:grid;grid-template-columns:5.4em 1fr 3.8em;gap:8px;align-items:center;font-size:.8rem;margin:4px 0}
+.pr .b{height:8px;background:var(--bd);border-radius:4px;overflow:hidden;display:block}.pr .b i{display:block;height:100%;background:var(--pk)}
+.pr span:last-child{text-align:right;color:var(--mu)}.pr.me{color:var(--ac)}.pr.me .b i{background:var(--ac)}
+@media(min-width:900px){.lw{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.lw>.pc{grid-column:2;grid-row:1;position:sticky;top:14px}.lw>.lc{grid-column:1;grid-row:1}}
+#bc .bcp{max-width:560px;width:100%;background:var(--cd);border:1px solid var(--bd);border-radius:6px;overflow:hidden;text-align:left}
+#bc .idb table{font-size:.86rem}#bc .idb td:first-child{width:7.5em}
+.flash{outline:2px solid var(--pk);outline-offset:2px;transition:outline-color .6s}
+#mnb{display:none}
+#rs{max-width:30em}
+#tt{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:6px 14px;border-radius:6px;z-index:20}
+#dk{position:fixed;bottom:0;left:0;right:0;background:var(--cd);border-top:2px solid var(--pk);padding:8px;text-align:center;z-index:7;cursor:pointer}
+.sg{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:.82rem}.sg div:nth-child(even){text-align:right;color:var(--ac)}
+.lk{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:.8rem;margin-top:12px}.lk a{color:var(--mu);cursor:pointer;text-decoration:underline}
+@media(max-width:700px){#mnb{display:inline-block;margin-left:auto;padding:1px 12px;font-size:1rem}.bt{width:100%;margin-left:0;padding-bottom:4px}.bt:not(.open)>button:not(#pz){display:none}.bt button{white-space:nowrap}#yr{max-width:50vw}main>section{order:-1}header{position:static}#md>div{padding:14px}}
+
+</style></head><body>
+<div id="st0" class="ctr" style="justify-content:flex-start;padding-top:30px;position:relative">
+<div class="tbar"><button id="th0" aria-label="テーマを切り替える" title="テーマを切り替える">◐</button></div>
+<small>v4.3 ベータ版 · 無料の人生シミュレーション · 日本の公的統計にもとづく · 15歳以上</small>
+<h1 class="s big">日本の1.25億分の<i style="color:var(--pk);font-style:normal">1</i></h1>
+<p class="mu sec">いまこの瞬間にも、日本ではおよそ46秒にひとり、赤ちゃんが生まれています（令和6年・概数）。そのひとりになって、たった一度の人生を最後まで生きてみます。どこで、誰の子として生まれるかは、選べません。あなたがそうだったように。</p>
+<div class="row" style="gap:34px"><div><b id="c1" class="s" style="font-size:1.7rem">0</b><small>このページを開いてから生まれた赤ちゃん</small></div><div><b id="c2" class="s" style="font-size:1.7rem">0</b><small>同じ時間に世を去った人</small></div></div>
+<div class="lw"><div class="pc"><h3 class="s">いま生まれる赤ちゃんだったら</h3><div id="prb"></div><small id="prn" style="margin:6px 0"></small><button class="lnk" id="l7">47都道府県の統計をすべて見る</button></div><div class="lc">
+<div class="grp"><div class="gl">生まれる世界</div>
+<div class="sgm" data-for="wd" role="group" aria-label="生まれる世界"><button data-v="p">過去の世界</button><button data-v="n" class="on">いまの世界</button><button data-v="f">これからの世界</button><button data-v="a">どの世界でも</button></div>
+<div id="byr" class="row" hidden><label class="mu">生まれた年（空欄で自動） <input id="by" type="number" min="1900" max="2060" placeholder="例：1985" aria-label="生まれた年"></label></div>
+<small id="wdd" class="sec"></small></div>
+<div class="grp"><div class="gl">生まれる場所の決め方</div>
+<div class="sgm" data-for="pm" role="group" aria-label="生まれる場所の決め方"><button data-v="b" class="on">いま生まれる赤ちゃん</button><button data-v="p">いま生きている1.2億人</button></div>
+<small id="pmd" class="sec"></small></div>
+<div class="grp"><div class="gl">ひとつの人生の長さ</div>
+<div class="sgm" data-for="ln" role="group" aria-label="ひとつの人生の長さ"><button data-v="30">約30分</button><button data-v="60" class="on">約1時間</button><button data-v="90">約1時間30分</button></div>
+<small id="lnd" class="sec"></small></div>
+<div class="grp"><label class="gl" for="ap" style="display:block">あなたが実際に生まれた都道府県（任意）</label>
+<select id="ap" aria-label="あなたの出身地"></select>
+<small class="sec">選ぶと、今回の人生とあなたの人生を並べて比べてお見せします。この端末にだけ保存されます。</small></div>
+<select id="wd" hidden aria-hidden="true"><option value="n">いまの世界</option><option value="p">過去の世界</option><option value="f">これからの世界</option><option value="a">どの世界でも</option></select>
+<select id="pm" hidden aria-hidden="true"><option value="b">いま生まれる赤ちゃん（出生率比）</option><option value="p">いま生きている1.2億人（人口比）</option></select>
+<select id="ln" hidden aria-hidden="true"><option value="30">約30分</option><option value="60" selected>約1時間</option><option value="90">約1時間30分</option></select>
+<div class="row" style="margin-top:16px"><button id="go" class="pk">生まれる</button></div>
+<small class="sec">設定はそのままで、すぐに生まれてもかまいません。</small>
+<label class="mu"><input id="mu" type="checkbox"> ♪ 穏やかな音楽</label>
+<small class="sec">死や病気、戦争、災害のような重い出来事も、統計にもとづいて起こります。場面は描かず、相談できる場所も一緒にお知らせします。</small>
+<label class="mu"><input id="sf" type="checkbox"> 怖い場面を除く</label>
+<input id="ed" type="checkbox" hidden aria-hidden="true">
+<p class="row"><button id="rsm" hidden>続きから生きる</button><button id="mgal">メモリアルを見て回る</button><button id="mtbtn">ランダムに人生と出会う</button><button id="mbtn">わたしのメモリアル</button></p><div id="mem" class="sec" hidden></div>
+<small class="sec">記録はこのブラウザにだけ残ります。</small>
+<div class="row"><button class="lnk" id="l3b">記録を移す</button><button class="lnk" id="l6">記録を整理する</button></div>
+<small class="sec">前世の記録は、このブラウザで生きたシミュレーションの人生です。実際の前世や運命、これから先のことを教えるものではありません。</small>
+<details id="opt" class="mu"><summary>詳細設定（性別・出身地・地域・家庭・実家の職業・信仰・誕生月・寿命・時代）</summary>
+<div class="row"><select id="sx" aria-label="性別"><option value="">性別：ランダム</option><option value="0">男</option><option value="1">女</option></select><select id="pf" aria-label="出身地"></select><select id="rg" aria-label="地域"><option value="">地域：ランダム</option><option value="0">都市部</option><option value="1">地方都市</option><option value="2">農山漁村</option></select></div>
+<div class="row"><select id="cl" aria-label="家庭"><option value="">家庭：ランダム</option><option value="0">暮らしに余裕がない</option><option value="1">ごく普通</option><option value="2">比較的裕福</option></select><select id="fj" aria-label="実家の職業"><option value="">実家の職業：ランダム</option><option value="0">農林漁業</option><option value="1">商店・自営業</option><option value="2">会社員</option><option value="3">公務員・教員</option><option value="4">工場・職人</option><option value="5">医療・専門職</option></select><select id="rl" aria-label="実家の信仰"><option value="">実家の信仰：ランダム</option><option value="0">特になし</option><option value="3">仏教（浄土真宗）</option><option value="4">仏教（曹洞宗）</option><option value="5">仏教（浄土宗）</option><option value="6">仏教（真言宗）</option><option value="7">仏教（日蓮宗）</option><option value="8">神道</option><option value="10">キリスト教</option><option value="11">新宗教</option></select></div>
+<div class="row"><select id="bm" aria-label="誕生月"><option value="">誕生月：ランダム</option><option value="1">1月（早生まれ）</option><option value="2">2月（早生まれ）</option><option value="3">3月（早生まれ）</option><option value="4">4月</option><option value="5">5月</option><option value="6">6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option></select><select id="mo" aria-label="寿命"><option value="1">寿命：統計どおり（生命表）</option><option value="0.6">寿命：長生きしやすい（死亡率0.6倍）</option><option value="1.6">寿命：短命になりやすい（死亡率1.6倍）</option></select><select id="tn" aria-label="おまかせの手ざわり"></select></div>
+<div class="row"><select id="era" aria-label="生まれる時代"><option value="">時代：世界の設定に従う</option><option value="1920">大正（1920年）</option><option value="1940">戦時中（1940年）</option><option value="1955">昭和（1955年）</option><option value="1965">高度経済成長（1965年）</option><option value="1975">昭和50年代（1975年）</option><option value="1978">就職氷河期世代（1978年生まれ）</option><option value="1990">平成（1990年）</option><option value="2010">平成22年（2010年）</option><option value="2026">いま（2026年）</option><option value="2050">これから（2050年・架空）</option></select><label class="mu"><input id="fut" type="checkbox"> 2026年以降も続ける（架空）</label></div>
+</details>
+</div></div>
+<h2 class="s sec" style="margin:1.4em 0 0;font-size:1.3rem">このシミュレーションの中の人たち</h2>
+<h3 class="s sec">同じ1秒に生まれた人たち</h3>
+<small class="sec">あなたが生まれるその1秒にも、日本のあちこちでほかの赤ちゃんが生まれています。そのうち4人の人生が同じ統計に沿って最後まで流れ、あなたの人生のそばに並んで表示されます。どこで生まれるかを選んだ人は、ひとりもいません。</small>
+<h3 class="s sec">ひと息</h3>
+<small class="sec">5歳、15歳、30歳、50歳、70歳で時間が止まり、ひとつの問いが投げかけられます。この人の人生とあなたの人生を重ねて思い浮かべ、よければ一行残しておいてください。最後には、この人にひとこと声をかけられます。</small>
+<h3 class="s sec">おまかせと手ざわり</h3>
+<small class="sec">決断が面倒なら、人生を始めたあとで上のバー（スマートフォンでは⋯メニュー）の「おまかせ」をオンにして、見守ることもできます。その年の重点やお金の使い方も、おまかせで決まります。「手ざわり」で、堅実・挑戦・家族重視・仕事一筋・のんびりといった傾向も選べます。</small>
+<h3 class="s sec">何が実際のデータなのか</h3>
+<small class="sec" style="text-align:left">亡くなる時期は、厚生労働省の生命表（令和6年簡易生命表を基礎に、昭和22年〜平成27年の生存割合、戦前の完全生命表、乳児死亡率、令和2年の都道府県別平均寿命で補正）に従います。進学率、初婚年齢、生涯未婚率、出生率、産業構成、非正規雇用、見合い結婚の割合などは、文部科学省・国立社会保障・人口問題研究所・厚生労働省・総務省などの公表値を年代ごとに補間して使っています。職業ごとの収入、決断の効果、日常の出来事は、公的統計そのものではなく筆者の近似です。「資料」と書かれた行が、公表値にもとづく部分です。</small>
+<small class="sec" style="text-align:left">選択は人生を変えますが、生まれた場所の統計から完全に抜け出すのは難しいものです。いまの世界はいまの統計で、過去の世界はその年の統計で、これからの世界は死亡率が下がり続けると仮定して計算します。</small>
+<small class="sec" style="text-align:left">死、病気、戦争、災害、貧困、飲酒やギャンブル、孤立、不登校やひきこもり、過労のような重いできごとも、統計にもとづいて起こります。場面は描かず、相談先を一緒に案内します。過去の世界では、空襲や大震災のような実際の歴史も出てきます。15歳以上を対象にしたシミュレーションです。</small>
+<small class="sec">AI（Claude）と一緒につくった非公式の日本版です。いまはベータ版です。おかしな点やアイデアは「ご意見を送る」からお知らせください。</small>
+<div class="lk"><button class="lnk" id="l4">ご意見を送る</button><button class="lnk" id="l2">更新履歴</button><button class="lnk" id="l3">記録を移す</button><button class="lnk" id="a2">ホーム画面に追加</button><button class="lnk" id="l5">統計の出典</button><button class="lnk" id="l1">このページについて</button></div>
+<small class="sec">着想：Jin Hwi-eus氏『80億分の1』（<a href="https://1in8b.life/ja/" target="_blank" rel="noopener" style="color:var(--mu)">公式サイト 1in8b.life</a>）と、日本版『1.2億分の1』（MNM氏）。このページは非公式の日本版で、通信は一切行わず、記録はこの端末の中だけに保存されます。</small>
+<small id="hl" class="sec">つらいときは：よりそいホットライン 0120-279-338／#いのちSOS 0120-061-338（いずれも24時間・無料）</small>
+<div class="row"><button class="lnk" id="hp0">心がつらいとき</button></div>
+<small class="sec" id="edl">先生ですか？授業では<a id="eda" href="?edu=1" style="color:var(--mu)">授業用モードで開く</a>をお使いください。怖い場面を除き、感想の書き込みを控えめにした画面です。</small>
+<div class="row"><button class="lnk" id="up">↑ いちばん上へ</button></div>
+</div>
+<div id="rl0" class="ctr" hidden><small>出生地を決めています</small><h1 id="rlt" class="s big">　</h1><small id="pr">　</small></div>
+<div id="bc" class="ctr" hidden></div>
+<header id="top" hidden>
+<span class="lg1 s">1.25億分の<i>1</i></span><span id="age" class="s">0</span><span class="mu">歳</span><small id="yr"></small>
+<button id="mnb" aria-label="メニュー" aria-expanded="false">⋯</button><span class="bt"><button id="pz">一時停止</button><button data-sp="1" class="on">1×</button><button data-sp="2">2×</button><button data-sp="4">4×</button><button data-sp="8">8×</button><button data-sp="12">12×</button><button data-sp="16">16×</button><button id="nx">次の決断まで»</button><button id="au">おまかせ</button><button id="wb">思いを残す</button><button id="fmb">家族と暮らしを見る</button><button id="shb">お金を使う・投資</button><button id="tnb">手ざわりを決める</button><button id="mb">♪ 音楽</button><button id="th" aria-label="テーマを切り替える">◐</button><button id="fbk">ご意見を送る</button><button id="stp">中断</button></span>
+<div class="pgw"><i id="pg"></i></div>
+</header>
+<main id="app" hidden>
+<aside><div class="c id" id="cd"></div><div class="c" id="sb"></div><div class="c" id="fi"></div></aside>
+<section><div class="c"><canvas id="sc" width="200" height="60" style="width:100%;image-rendering:pixelated;border-radius:4px"></canvas><small id="sct"></small></div>
+<div class="c"><h4 id="fct">今年の重点</h4><div class="ch" id="fc"></div><p style="margin:8px 0 0"><button id="sp0">お金を使う・投資</button></p></div>
+<div class="c"><h4>人生の記録（新しい順・行をタップで強調）</h4><div id="lg"></div></div></section>
+<aside><div class="c" id="fm"></div><div class="c" id="pe"></div><div class="c"><h4>人生地図（1マス＝1年・色が明るいほど幸福）</h4><div class="mp" id="mp"></div></div><div class="c"><h4>生存曲線</h4><small>同じ年に生まれた人のうち、生きている人の割合</small><div id="sv2"></div></div><div class="c"><button id="stb">日本の統計を見る</button><small id="hl2">つらいときは：よりそいホットライン 0120-279-338（24時間・無料）</small></div></aside>
+</main>
+<div id="md" hidden></div>
+<div id="dk" hidden>決断が待っています ▴（押すと開きます）</div>
+<section id="end" hidden></section>
+<section id="rec" hidden></section>
+<div id="tt" hidden></div>
+
+<script>
+const Q=["182 25 18 13 10 9 8 8 8 8 8 9 10 12 14 18 22 26 31 36 42 47 49 49 47 47 47 47 48 50 53 56 59 62 66 71 75 80 84 90 97 107 117 125 134 144 157 174 194 216 238 263 289 321 355 394 437 482 531 583 639 700 771 854 948 1051 1161 1277 1407 1555 1724 1917 2130 2369 2630 2894 3171 3498 3893 4350 4861 5417 6002 6687 7513 8467 9544 10740 12076 13561 15175 16524 18235 20147 22276 24640 27252 30126 33271 36691 40384 44341 48540 52952 57531 100000","182 25 19 14 11 8 7 7 6 6 6 7 9 11 14 17 20 22 25 26 28 29 30 30 29 29 30 30 30 30 30 31 32 34 37 41 45 48 50 53 57 61 66 72 79 87 96 106 116 128 141 155 169 182 196 209 224 240 256 276 297 318 343 374 409 446 484 524 571 631 704 785 874 975 1094 1224 1366 1536 1743 1994 2294 2633 3007 3448 3973 4602 5330 6158 7120 8239 9520 10915 12444 14014 15761 18355 20866 23588 26528 29688 33068 36663 40463 44451 48604 100000"].map(s=>s.split(" ").map(v=>v/1e5));
+const AY=[1923, 1928, 1936, 1947, 1951, 1955, 1960, 1965, 1970, 1975, 1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2024],IM=[163.4, 137.6, 116.7, 76.7, 55.7, 39.8, 30.7, 18.5, 13.1, 10, 7.5, 5.5, 4.6, 4.3, 3.2, 2.8, 2.3, 1.9, 1.82];
+const K=[[[85.766,11.329,11.329,4.623,4.623,4.623],[78.891,10.218,10.218,4.355,4.355,4.355],[67.661,10.049,10.049,4.166,4.166,4.166],[47.42,17.22,5.689,4.268,2.599,1.915],[18.885,8.461,4.214,3.526,2.343,1.702],[10.338,6.151,3.653,3.264,2.236,1.544],[6.498,5.05,3.475,3.291,2.394,1.592],[4.328,3.884,3.131,3.096,2.471,1.803],[2.058,3.698,2.805,2.855,2.212,1.603],[2.73,2.73,2.291,2.325,1.994,1.47],[2.194,2.194,2.048,2.019,1.843,1.442],[1.911,1.911,1.888,1.703,1.676,1.36],[1.694,1.694,1.737,1.55,1.537,1.279],[1.646,1.646,1.657,1.526,1.465,1.257],[1.512,1.512,1.512,1.369,1.244,1.075],[1.399,1.399,1.408,1.219,1.181,1.057],[1.294,1.294,1.269,1.072,1.123,1.049],[1.112,1.112,1.082,1.002,1.022,1.035],[1,1,1,1,1,1]],[[98.727,19.601,19.601,7.871,7.871,7.871],[88.724,16.884,16.884,7.235,7.235,7.235],[72.007,15.377,15.377,6.869,6.869,6.869],[52.877,23.341,7.814,7.22,4.331,2.919],[19.526,12.401,5.996,6.043,3.812,2.502],[8.283,8.097,4.943,5.444,3.4,2.129],[1.514,6.076,4.353,5.232,3.567,2.184],[0.01,4.304,3.674,4.671,3.602,2.274],[0.01,3.581,3.238,4.162,3.284,2.069],[2.268,2.268,2.53,3.328,2.929,1.963],[1.769,1.769,2.096,2.745,2.586,1.864],[1.545,1.545,1.801,2.216,2.224,1.693],[1.316,1.316,1.583,1.886,1.931,1.535],[1.238,1.238,1.535,1.689,1.692,1.382],[1.139,1.139,1.346,1.418,1.359,1.156],[1.075,1.075,1.252,1.261,1.223,1.067],[1.022,1.022,1.159,1.108,1.115,1.049],[0.852,0.852,1.066,1.005,1.034,1.033],[1,1,1,1,1,1]]];
+const PO=[[[-0.3,-2.4,-1.9,-0.4,-2.3,-1.2,-1.3,-0.8,-1.3,-0.4,-0.5,-0.0,2.1,1.3,-0.6,-1.0,-0.6,0.2,-0.2,0.7,1.2,0.5,1.3,0.9,-0.5,1.4,0.3,0.6,0.2,0.0,-0.6,0.0,0.9,0.9,-0.4,-1.0,-0.1,0.1,-0.8,-0.4,-1.0,-1.4,-0.6,-0.9,-0.8,-0.4,0.0],[-0.6,-2.2,-0.8,0.2,-1.0,-0.1,-0.9,-0.6,-0.5,-0.4,-0.0,-0.0,0.3,0.6,-0.2,0.2,0.5,0.5,0.2,1.2,0.4,0.1,0.3,0.2,1.2,0.8,-0.7,0.2,0.9,-0.5,-0.1,0.1,0.4,0.5,-0.4,-0.2,0.1,-0.4,-0.7,-0.1,-0.1,-0.5,0.4,0.4,-0.3,-0.5,-0.8]],[[-0.1,-1.2,-1.3,0.3,-1.7,-1.0,-0.9,-0.4,-0.5,-0.5,-0.5,0.4,1.8,1.2,-0.7,-0.9,-0.5,-0.0,0.4,-0.1,0.1,1.1,0.8,0.4,-0.4,0.8,0.4,0.6,-0.0,0.6,0.5,0.1,1.1,1.0,0.1,-0.8,0.2,0.4,0.4,0.2,-0.3,-0.9,-0.3,-0.9,-0.5,-0.2,0.0],[-0.5,-1.3,-0.5,-0.1,-0.5,-0.2,-0.8,-0.7,-0.7,-0.4,-0.3,-0.1,0.3,0.3,-0.0,0.4,0.5,0.2,0.3,0.6,-0.1,-0.1,-0.1,-0.0,0.7,0.7,-0.2,0.3,0.4,-0.2,0.3,0.6,0.7,0.6,-0.2,-0.2,0.0,-0.3,0.2,0.1,0.2,-0.2,0.6,0.4,0.0,-0.1,0.3]]];
+
+// ===== 日本の統計テーブル（出典は引き継ぎ資料・調査メモ参照）[年,男,女] など =====
+const PN="北海道,青森,岩手,宮城,秋田,山形,福島,茨城,栃木,群馬,埼玉,千葉,東京,神奈川,新潟,富山,石川,福井,山梨,長野,岐阜,静岡,愛知,三重,滋賀,京都,大阪,兵庫,奈良,和歌山,鳥取,島根,岡山,広島,山口,徳島,香川,愛媛,高知,福岡,佐賀,長崎,熊本,大分,宮崎,鹿児島,沖縄".split(",");
+const PW=[510,120,118,228,93,103,177,281,187,189,734,628,1404,925,215,100,110,75,80,200,193,355,748,175,141,255,878,540,130,90,54,65,186,276,134,70,94,133,68,511,80,128,170,111,105,157,146];
+const RT=[5.2,5,4.9,5.7,4.3,5.5,5.5,5.7,5.6,5.8,6.1,6.1,6.8,6.3,5.5,6,6.4,6.6,6.1,6.1,5.9,5.9,7.1,6.2,7.1,6.1,6.7,6.3,5.7,5.8,7,6.4,6.8,6.6,6,5.9,6.3,5.9,5.5,7.2,7,6.6,7,6.2,6.8,6.8,9.4];
+const PB=PW.map((w,i)=>w*RT[i]);
+// 第1次産業就業者割合 [1950,1970,1995,2020]（国勢調査）
+const PRIM=[[47.4,21,9,6.3],[67.3,39.8,16.9,11.3],[68.6,42.6,16.7,9.6],[58.2,31.2,8.2,4],[65.4,41.8,13.1,8.6],[62.7,37.7,12.9,8.7],[62.4,36,10.8,6.2],[70,37,9.4,5.2],[58.6,28.5,8.4,5.2],[56.5,27.2,7.9,4.5],[54.2,14.7,2.8,1.5],[63.2,22.4,4.6,2.4],[6.4,1,.5,.4],[22.3,4,1.2,.8],[61.3,32.7,9.1,5.2],[52.8,24.5,5.6,3],[52.6,22,5.4,2.6],[51.6,24,6.5,3.2],[59.1,29.6,9.9,6.7],[62.7,31.8,12.8,8.5],[51.2,19.5,4.5,2.8],[50,17.7,6.1,3.5],[35.7,10,3.3,1.9],[54.5,25.8,6.5,3.2],[56,27.6,5,2.4],[28.5,9.6,3.3,1.9],[11.2,2.1,.6,.5],[33.7,10.8,3,1.8],[46,19,3.9,2.4],[49.6,22.2,11.7,8.1],[63.6,31.8,14,7.8],[66,38.7,13.7,6.6],[56,25.6,7.9,4.2],[48,17.3,5.7,2.7],[48.6,23.2,8.8,4.1],[60,31.4,12.2,7.6],[54.6,25.3,8.6,4.8],[56,29,12,6.7],[65.7,33.8,14.8,10.1],[30.6,14.3,4.3,2.4],[53.9,33.3,12.8,7.5],[51.8,28.7,11.1,6.7],[62.8,36.8,14.2,8.6],[61.9,34.9,11.3,6.1],[64.9,37.9,15,9.8],[72.7,42.3,14.9,8.3],[45,21.5,7.4,3.9]];
+// 都市区分: 0=大都市圏 1=地方中核 2=その他
+const PT=PN.map(n=>"東京神奈川埼玉千葉大阪京都兵庫愛知".includes(n)?0:"北海道宮城広島福岡静岡岡山".includes(n)?1:2);
+// 祭りと名物（地元の暮らしの彩り）
+const FE="さっぽろ雪まつり:ジンギスカン,ねぶた祭:りんご,さんさ踊り:わんこそば,仙台七夕まつり:牛タン,竿燈まつり:きりたんぽ,花笠まつり:芋煮,相馬野馬追:喜多方ラーメン,水戸の梅まつり:納豆,日光の祭り:宇都宮餃子,草津の湯もみ:焼きまんじゅう,秩父夜祭:草加せんべい,佐原の大祭:落花生,三社祭:もんじゃ焼き,横浜開港祭:シウマイ,長岡まつり大花火大会:コシヒカリ,おわら風の盆:ホタルイカ,百万石まつり:治部煮,三国祭:越前がに,信玄公祭り:ほうとう,御柱祭:信州そば,高山祭:飛騨牛,浜松まつり:お茶,熱田まつり:味噌カツ,伊勢神宮の初詣:伊勢うどん,大津祭:鮒ずし,祇園祭:京漬物,天神祭:たこ焼き,灘のけんか祭り:神戸牛,東大寺のお水取り:柿の葉寿司,熊野那智の火祭:梅干し,しゃんしゃん祭:松葉ガニ,出雲大社の神在祭:出雲そば,西大寺会陽（裸祭）:きびだんご,とうかさん大祭:お好み焼き,山口七夕ちょうちん祭り:ふぐ,阿波おどり:鳴門わかめ,丸亀の祭り:さぬきうどん,松山まつり:鯛めし,よさこい祭り:かつおのたたき,博多祇園山笠:豚骨ラーメン,唐津くんち:佐賀牛,長崎くんち:ちゃんぽん,火の国まつり:馬刺し,湯布院の祭り:とり天,神武さま:地鶏,おはら祭:黒豚,那覇大綱挽:ゴーヤーチャンプルー".split(",").map(x=>x.split(":"));
+// 沖縄の姓
+const SNO=["比嘉","金城","宮城","新垣","上原","大城","玉城","島袋","仲間","嘉数"];
+// [年, 男, 女]
+const HSR=[[1920,22,14],[1940,34,30],[1950,48,36.7],[1955,55.5,47.4],[1960,59.6,55.9],[1965,71.7,69.6],[1970,81.6,82.7],[1975,91,93],[1980,93.1,95.4],[1985,93.1,95.3],[1990,94,96.2],[1995,95.8,97.6],[2000,96.3,97.7],[2005,97.3,97.9],[2010,97.8,98.3],[2015,98.3,98.8],[2020,98.7,99],[2024,98.5,98.7]];
+const UNR=[[1920,3,.2],[1940,5,.3],[1950,9,1.5],[1955,13.1,2.4],[1960,13.7,2.5],[1965,20.7,4.6],[1970,27.3,6.5],[1975,41,12.7],[1980,39.3,12.3],[1985,38.6,13.7],[1990,33.4,15.2],[1995,40.7,22.9],[2000,47.5,31.5],[2005,51.3,36.8],[2010,56.4,45.2],[2015,55.4,47.4],[2020,57.7,50.9],[2024,61.9,56.2]];
+const JCR=[[1950,0,0],[1955,1.9,2.6],[1960,1.2,3],[1965,1.7,6.7],[1970,2,11.2],[1975,2.6,20.2],[1980,2,21],[1990,1.7,22.2],[1995,2.1,24.6],[2000,1.9,17.2],[2005,1.8,13],[2010,1.3,10.8],[2015,1.1,9.3],[2020,1,7.6],[2024,.9,5.5]];
+const SEN=[[1975,0,0],[1980,5,8],[1990,13,17],[2000,24,26],[2010,20,25],[2020,20,26],[2024,19,25]]; // 概数
+const GRD=[[1960,3,.5],[1980,6,1.5],[2000,10,3.5],[2020,14,7]]; // 大学卒のうち大学院へ 概数
+const TFR=[[1925,5.10],[1930,4.70],[1940,4.11],[1947,4.54],[1950,3.65],[1955,2.37],[1960,2],[1965,2.14],[1970,2.13],[1975,1.91],[1980,1.75],[1985,1.76],[1990,1.54],[1995,1.42],[2000,1.36],[2005,1.26],[2010,1.39],[2015,1.45],[2020,1.33],[2023,1.2],[2024,1.15]];
+const MSA=[[1910,27,23],[1920,27.4,23.2],[1925,27.1,23.1],[1947,26.1,22.9],[1950,25.9,23],[1955,26.6,23.8],[1960,27.2,24.4],[1965,27.2,24.5],[1970,26.9,24.2],[1975,27,24.7],[1980,27.8,25.2],[1985,28.2,25.5],[1990,28.4,25.9],[1995,28.5,26.3],[2000,28.8,27],[2005,29.8,28],[2010,30.5,28.8],[2015,31.1,29.4],[2023,31.1,29.7]];
+const UNM=[[1920,2.17,1.8],[1930,1.68,1.48],[1940,1.75,1.47],[1950,1.45,1.35],[1960,1.26,1.88],[1970,1.7,3.33],[1980,2.6,4.45],[1990,5.57,4.33],[2000,12.57,5.82],[2010,20.14,10.61],[2020,28.25,17.81],[2040,32,22]]; // 50歳時未婚割合（その年に50歳）
+const OMI=[[1935,.69],[1950,.6],[1960,.5],[1967,.45],[1975,.32],[1982,.249],[1995,.1],[2007,.053],[2012,.053],[2020,.098]]; // 見合い結婚の割合
+const IND=[[1920,53.8,20.5,23.7],[1930,49.7,20.3,29.8],[1940,44.3,26,29],[1950,48.5,21.8,29.6],[1955,41.1,23.4,35.5],[1960,32.7,29.1,38.2],[1965,24.7,31.5,43.7],[1970,19.3,34,46.6],[1975,13.8,34.1,51.8],[1980,10.9,33.6,55.4],[1990,7.1,33.3,59],[1995,6,31.6,61.8],[2000,5,29.5,64.3],[2005,4.8,26.1,67.2],[2010,4,23.7,66.5],[2015,3.8,23.6,67.2],[2020,3.2,23.4,73.4]];
+const NRG=[[1960,10],[1984,15.3],[1994,20.3],[2004,31.4],[2014,37.4],[2024,36.8]]; // 非正規雇用割合（概数）
+const POP=[[1920,5596],[1930,6445],[1940,7193],[1950,8320],[1955,8928],[1960,9342],[1965,9828],[1970,10372],[1975,11194],[1980,11706],[1985,12105],[1990,12361],[1995,12557],[2000,12693],[2005,12777],[2010,12806],[2015,12709],[2020,12615],[2024,12380],[2050,10469]];
+const AGD=[[1920,5.3],[1950,4.9],[1960,5.7],[1970,7.1],[1980,9.1],[1990,12.1],[2000,17.4],[2010,23],[2020,28.6],[2024,29.3],[2050,37.1]];
+const WG=[[1930,.03],[1955,.07],[1970,.28],[1985,.7],[1995,.95],[2026,1]]; // 名目賃金指数（2020年実質=1）
+const ipt=(t,y,c)=>{if(y<=t[0][0])return t[0][c];const n=t.length;for(let i=1;i<n;i++)if(y<=t[i][0]){const a=t[i-1],b=t[i],f=(y-a[0])/(b[0]-a[0]);return a[c]+(b[c]-a[c])*f}return t[n-1][c]};
+const g=y=>ipt(WG,y,1);
+const prim=(p,Y)=>{const r=PRIM[p],t=[[1950,r[0]],[1970,r[1]],[1995,r[2]],[2020,r[3]]];let v=ipt(t,Y,1);if(Y<1950)v*=ipt(IND,Y,1)/ipt(IND,1950,1);return Math.min(88,v)};
+const sfx=n=>n=="北海道"?n:n=="東京"?"東京都":n=="大阪"||n=="京都"?n+"府":n+"県";
+const era=y=>{const[n,k]=y>=2019?["令和",2018]:y>=1989?["平成",1988]:y>=1926?["昭和",1925]:y>=1912?["大正",1911]:["明治",1867];return n+(y-k==1?"元":y-k)+"年"};
+
+// ===== 基本ユーティリティ・乱数・名前・死亡モデル =====
+const $=i=>document.getElementById(i),E=(h,c,t)=>{const e=document.createElement(t||"div");e.className=c||"";e.innerHTML=h;return e};
+let R,s,seed,T,PACE=42857,mult=1,skip=false,pz=false,au=false,busy=false,cur=null,tone="bal",sqT;
+const mk=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const pick=a=>a[R()*a.length|0];
+const wp=w=>{let t=w.reduce((a,b)=>a+b,0)*R(),i=0;while(i<w.length-1&&(t-=w[i])>=0)i++;return i};
+const cl=(x,a=0,b=100)=>Math.max(a,Math.min(b,x));
+const gs=()=>Math.sqrt(-2*Math.log(1-R()))*Math.cos(2*Math.PI*R());
+const phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+const NMS=[["勇","清","一郎","正雄","茂","博","実","三郎"],["博","隆","誠","明","進","和夫","勝","弘"],["健太","大輔","浩","和也","剛","学","拓也","裕介"],["翔太","蓮","大翔","陽斗","悠真","颯太","拓海","樹"],["花子","幸子","和子","洋子","節子","文子","久子","トミ"],["洋子","京子","美智子","裕子","恵子","幸子","久美子","明美"],["由美","直美","真由美","智子","愛","美穂","麻衣","香織"],["美咲","陽菜","結衣","葵","凛","美月","莉子","咲良"]];
+const nm=(y,x)=>pick(NMS[x*4+(y<1945?0:y<1965?1:y<1990?2:3)]);
+const SN=["佐藤","鈴木","高橋","田中","伊藤","渡辺","山本","中村","小林","加藤","吉田","山田","佐々木","山口","松本","井上","木村","林","斎藤","清水"];
+const sname=pi=>PN[pi]=="沖縄"&&R()<.7?pick(SNO):pick(SN);
+const un=(y,x)=>{let n,i=0;do n=nm(y,x);while(s.used.has(n)&&++i<60);s.used.add(n);return n};
+const RELS=["特になし","特になし","特になし","仏教（浄土真宗）","仏教（曹洞宗）","仏教（浄土宗）","仏教（真言宗）","仏教（日蓮宗）","神道","神道","キリスト教","新宗教"];
+const FJOB=["農林漁業","商店・自営業","会社員","公務員・教員","工場・職人","医療・専門職"];
+const EDU=["中卒","高卒","専門・短大・高専卒","大卒","大学院修了"];
+// ---- 死亡確率（生命表モデル）----
+const ip=(r,Y)=>{if(Y<=AY[0])return r[0];for(let i=1;i<AY.length;i++)if(Y<=AY[i]){const f=(Y-AY[i-1])/(AY[i]-AY[i-1]);return r[i-1]+(r[i]-r[i-1])*f}return r[r.length-1]};
+const pe=(p,x,Y)=>{const d=[PO[x][0][p],PO[x][1][p]];return Y<=1965?d[0]:Y>=2020?d[1]:d[0]+(d[1]-d[0])*(Y-1965)/55};
+const hz=(a,x,by,hp,dz=0,p=-1,mo=1)=>{const Y=by+a;let q;
+if(a<1)q=(Y>2024?1.82*Math.pow(.99,Y-2024):ip(IM,Y))/1000*(1+(x?-1:1)*.06*Math.max(0,Math.min(1,(2000-Y)/60)));
+else{const b=a<15?0:a<40?1:a<65?2:a<75?3:a<90?4:5;q=Q[x][Math.min(a,105)]*ip(K[x].map(r=>r[b]),Y)*(Y>2024?Math.pow(.985,Math.min(Y,2090)-2024):1);
+if(p>=0)q*=Math.exp(-.105*pe(p,x,Y));q*=1+Math.max(0,50-hp)/100}
+return Math.min(1,q*mo+dz)};
+const sv=(by,x,p,mo,A,fz)=>{let r=1;for(let a=0;a<A;a++)r*=1-hz(a,x,fz?2024-a:by,100,0,p,mo);return r};
+// 死因（年齢帯ごとの構成。令和2年の死因順位などから作った概数）
+const CAUSE=[[0,["先天的な病気","周産期の病気","乳幼児突然死症候群","不慮の事故"],[40,25,10,8]],[5,["先天的な病気","がん","不慮の事故","心臓の病気"],[25,25,30,10]],[15,["その他（詳細は表示しません）","不慮の事故","がん","心臓の病気"],[45,25,15,6]],[35,["がん","その他（詳細は表示しません）","不慮の事故","心臓の病気","脳血管の病気"],[28,27,12,12,8]],[50,["がん","心臓の病気","脳血管の病気","その他（詳細は表示しません）","不慮の事故","肝臓の病気"],[40,15,9,8,6,5]],[65,["がん","心臓の病気","脳血管の病気","肺炎","老衰"],[38,17,9,6,3]],[80,["がん","心臓の病気","老衰","肺炎","脳血管の病気"],[25,17,17,9,8]],[90,["老衰","心臓の病気","がん","肺炎","脳血管の病気"],[32,17,12,10,7]]];
+const cause=a=>{let r=CAUSE[0];for(const c of CAUSE)if(a>=c[0])r=c;return r[1][wp(r[2])]};
+
+// ===== 職業・収入・年金・生活費 =====
+const J=[
+{n:"農業",g:0,b:290,w:.85,sx:[1,1],e:0,emp:"家族従業"},
+{n:"林業・漁業",g:0,b:310,w:.15,sx:[1.5,.3],e:0,emp:"自営"},
+{n:"工場・製造",g:1,b:420,w:.5,sx:[1.2,.8],e:0},
+{n:"建設・職人",g:1,b:430,w:.4,sx:[1.7,.12],e:0},
+{n:"炭鉱・鉱業",g:1,b:410,w:.04,sx:[1,0],e:0,y1:1975},
+{n:"繊維・縫製",g:1,b:260,w:.1,sx:[.4,1.7],e:0,y1:1990},
+{n:"会社員（事務・営業）",g:2,b:480,w:.3,sx:[1,1],e:1},
+{n:"販売・小売",g:2,b:330,w:.17,sx:[.8,1.2],e:0},
+{n:"飲食・サービス",g:2,b:290,w:.12,sx:[.8,1.2],e:0},
+{n:"運輸・配送",g:2,b:400,w:.09,sx:[1.7,.15],e:0},
+{n:"医療・福祉",g:2,b:430,w:.12,sx:[.45,1.8],e:1,y0:1950},
+{n:"教員",g:2,b:600,w:.04,sx:[.9,1.1],e:2},
+{n:"公務員",g:2,b:580,w:.06,sx:[1.2,.8],e:1},
+{n:"IT・技術職",g:2,b:580,w:.05,sx:[1.5,.5],e:2,y0:1985},
+{n:"金融・保険",g:2,b:560,w:.05,sx:[.8,1.2],e:2},
+{n:"専門職（医師・弁護士・研究など）",g:2,b:780,w:.03,sx:[1.2,.8],e:3},
+{n:"自営業（商店・工房）",g:2,b:380,w:.09,sx:[1.2,.8],e:0,emp:"自営"},
+{n:"保育・介護",g:2,b:330,w:.04,sx:[.3,1.7],e:0,y0:1960}];
+const JTOT=[0,1,2].map(g=>J.filter(j=>j.g==g).reduce((t,j)=>t+j.w,0));
+function jobW(Y,x,edu,pi,fj,rg){
+const p1=prim(pi,Y)/100*(rg==2?1.6:rg==0?.3:1),n1=ipt(IND,Y,1)/100,n2=ipt(IND,Y,2)/100,p2=Math.max(.05,n2*(1-p1)/(1-n1)),sh=[Math.min(.9,p1),p2,Math.max(.05,1-p1-p2)];
+return J.map(j=>{if(j.e>edu||(j.y0&&Y<j.y0)||(j.y1&&Y>j.y1))return 0;let w=sh[j.g]*j.w/JTOT[j.g]*(j.sx?j.sx[x]:1);
+if(fj==0&&j.g==0)w*=3;if(fj==1&&j.n.startsWith("自営"))w*=3;if(fj==3&&(j.n=="公務員"||j.n=="教員"))w*=2.5;if(fj==5&&(j.n.startsWith("専門職")||j.n=="医療・福祉"))w*=3;if(fj==4&&j.g==1)w*=2;return w+1e-9})}
+const jobPick=()=>J[wp(jobW(s.by+Math.max(s.ws||0,s.by+18)-s.by,s.sex,s.edu,s.pi0,s.fj,s.rg))];
+function empFor(j,Y){if(j.emp)return j.emp;const p=cl(ipt(NRG,Y,1)/100*.6*(s.sex?1.45:.7)+(Y>=1994&&Y<=2004?.1:0)-(s.sq-50)/300,0,.8);return R()<p?"非正規":"正規"}
+const AGEC=[[15,.45],[18,.5],[22,.62],[25,.75],[30,.9],[35,1],[40,1.1],[45,1.18],[50,1.22],[55,1.2],[60,.9],[65,.55],[70,.4],[85,.25]];
+const gap=Y=>ipt([[1950,.5],[1980,.6],[2000,.66],[2020,.72]],Y,1);
+function inc(){const a=s.age,Y=s.by+a,j=s.job;let c=ipt(AGEC,a,1);if(s.emp=="非正規")c=1+(c-1)*.4;
+let v=j.b*c*[.85,.95,1,1.12,1.3][s.edu]*(s.sex?gap(Y):1)*(s.emp=="非正規"?.45:s.emp=="自営"?.92:s.emp=="家族従業"?.72:1);
+v*=(s.pref=="東京"?1.15:"神奈川大阪愛知".includes(s.pref)?1.07:1)*(s.rg==2?.93:1)*(1+(s.sq-50)/400)*s.pm;return v}
+const incRank=v=>(1-phi(Math.log(Math.max(20,v)/400)/.62))*100;
+function pens(){const Y=s.by+s.age;let b=78*(s.emp0=="自営"||s.emp0=="家族従業"?.9:1)*s.pmul,k=s.kyrs>0?.0055*(s.avgI||300)*s.kyrs*s.pmul:0;
+if(s.sp&&s.sp.al&&Y-s.sp.by>=65)b+=78*.95+(s.sp.ky?.0055*s.sp.inc*s.sp.ky:0);return b+k}
+const REAL=v=>v*1;
+// ---- 効果の簡易記法: "hap+5 kn+2 $-30 loan+400" ----
+const FXK={hp:"健康",hap:"幸福",kn:"知識",rl:"人間関係",sq:"学力",$:"資産",loan:"奨学金"};
+function fx(str){if(!str)return;str.split(" ").forEach(t=>{const m=t.match(/^(hp|hap|kn|rl|\$|loan|sq)([+-])(\d+\.?\d*)$/);if(!m)return;const k=m[1],v=(m[2]=="-"?-1:1)*+m[3];if(k=="$"){if(s.age>=18&&s.by+s.age>=(s.ws||s.by+18))s.money+=v}else if(k=="loan")s.loan=Math.max(0,s.loan+v);else s[k]=cl(s[k]+v)})}
+function hint(str){if(!str)return"";return str.split(" ").map(t=>{const m=t.match(/^(hp|hap|kn|rl|\$|loan|sq)([+-])(\d+\.?\d*)$/);if(!m)return"";const k=m[1],n=+m[3];return k=="$"?(m[2]=="-"?"−":"＋")+n+"万円":k=="loan"?"奨学金"+(m[2]=="-"?"−":"＋")+n+"万円":FXK[k]+(m[2]=="-"?"−":"＋")}).filter(Boolean).join(" ")}
+// ---- 年中行事・日常の彩り（年齢帯の一言）----
+const FL=[// [最小年齢,最大年齢,確率,文,条件,初年]  条件 t=在学中 w=仕事中 k=子あり s=配偶者あり
+[3,5,.5,"保育園や幼稚園で、お遊戯会の練習をした。"],[3,6,.4,"{fn}と砂場で山を作って遊んだ。"],[4,7,.4,"節分の豆まきで、鬼の面をつけた父に豆をぶつけた。"],[3,7,.3,"{p}の{fe}を、親に連れられて見に行った。"],
+[6,12,.5,"給食の時間が楽しみで、{fd}の日は特にうれしかった。","t",1950],[6,12,.4,"{fn}と放課後、暗くなるまで遊んだ。","t"],[6,12,.35,"夏休みの宿題を、最終日にあわてて片づけた。","t"],[6,12,.3,"運動会の練習で日に焼けた。","t"],[7,12,.3,"遠足の前の晩は、うれしくてなかなか眠れなかった。","t"],[6,12,.3,"学校の帰り道で、{fn}と寄り道をして怒られた。","t"],[7,12,.25,"クラスの係で、飼育小屋の世話をした。","t"],[8,12,.25,"家のお手伝いでお駄賃をもらった。","t"],[6,12,.2,"夏休みのラジオ体操に、眠い目をこすって通った。","t",1950],
+[12,15,.45,"定期テストの前の週は、{fn}と図書室で勉強した。","t"],[12,17,.35,"部活の帰りに、{fn}と寄り道をして帰った。","t"],[13,17,.3,"席替えで気になる人の近くになった。","t"],[13,18,.3,"文化祭の準備で、遅くまで学校に残った。","t"],[15,18,.3,"模試の結果に一喜一憂した。","t",1960],[14,18,.25,"修学旅行の夜、先生に隠れて夜更かしした。","t"],
+[18,22,.4,"アルバイト先で、まかないが一番の楽しみだった。","t",1975],[18,22,.3,"大学の学食で、{fn}と長々と話し込んだ。","t"],[19,26,.25,"終電を逃して、友人の下宿に泊めてもらった。"],
+[22,40,.4,"仕事帰りに同僚と飲みに行った。","w"],[22,40,.35,"満員電車に揺られる毎日が続いた。","w",1955],[22,45,.3,"ボーナスの日、少しだけ自分にごほうびをした。","w"],[22,45,.25,"休日は、ひたすら寝て過ごした。","w"],[25,45,.25,"年末は仕事納めのあと、大掃除に追われた。","w"],[25,45,.25,"{fn}から、久しぶりに連絡が来た。"],[30,50,.25,"{p}の{fd}が無性に恋しくなった。"],
+[30,60,.3,"お盆休みに帰省して、墓参りをした。"],[30,60,.3,"年末年始は、実家で{fd}を食べながら過ごした。"],[30,60,.25,"町内会の当番が回ってきた。"],[28,50,.2,"季節の変わり目に体調を崩した。"],[28,50,.2,"家族で花見に出かけ、場所取りに苦労した。","k"],[30,55,.2,"授業参観や運動会に、仕事を調整して出かけた。","k"],
+[60,80,.4,"朝の散歩が日課になった。"],[60,85,.3,"町内の集まりで、昔話に花が咲いた。"],[60,85,.3,"家庭菜園の野菜が、思いのほかよく育った。"],[65,90,.3,"病院の待合室で、顔なじみとあいさつを交わした。"],[65,90,.25,"季節の花を見に出かけた。"],[70,95,.3,"縁側で日向ぼっこをして過ごした。"]];
+FL.push([6,25,.3,"ファミコンに夢中になって、時間を忘れた。","",1983,1995],[12,26,.3,"ウォークマンで音楽を聴きながら通学した。","",1979,1995],[14,30,.3,"ポケベルや携帯電話で、友人とやり取りをした。","",1993,2005],[12,60,.3,"スマートフォンでLINEのやり取りをした。","",2011,9999],[15,60,.2,"動画配信サービスを夜更かしして見た。","",2015,9999],[6,15,.3,"テレビの前で、家族そろって人気の番組を楽しんだ。","",1955,1985],[18,50,.2,"カラオケに行って、朝まで歌った。","",1985,2005]);
+// ---- 年表（出来事の一行）----
+const H={1923:"関東大震災。",1937:"日中戦争が始まる。",1941:"太平洋戦争が始まる。",1945:"終戦。",1947:"日本国憲法が施行され、学校制度が六・三・三・四制になる。",1953:"テレビ放送が始まる。",1959:"皇太子ご成婚。テレビが急速に広まる。伊勢湾台風。",1964:"東京オリンピック。東海道新幹線が開業。",1968:"日本のGNPが世界第2位になる。",1970:"大阪万博が開かれる。",1972:"札幌冬季五輪。沖縄が本土に復帰し、日中国交が正常化。",1973:"オイルショック。",1983:"東京ディズニーランド開園。ファミコン発売。",1985:"プラザ合意。つくば科学万博。",1987:"国鉄が民営化される。",1989:"昭和が終わり、平成へ。消費税が3%で始まる。",1991:"バブル崩壊。",1993:"Jリーグ開幕。",1995:"阪神・淡路大震災、地下鉄サリン事件。",1997:"消費税が5%に。金融危機。",1998:"長野冬季五輪。60歳定年が義務化される。",1999:"携帯電話でインターネットが使えるようになる（iモード）。",2002:"日韓ワールドカップ。",2005:"愛・地球博。",2008:"リーマン・ショック。",2011:"東日本大震災。",2014:"消費税が8%に。",2019:"令和へ改元。消費税が10%に。",2020:"新型コロナの流行が始まる。",2021:"東京2020オリンピックが開かれる。",2022:"生成AIが広まり始める。",2024:"新NISAが始まる。",2025:"大阪・関西万博。"};
+const D={1923:["東京神奈川千葉埼玉","関東大震災に被災した。",.04,.6],1934:["大阪京都兵庫","室戸台風に被災した。",.01,.2],1944:["東京大阪愛知神奈川兵庫","空襲を受け、疎開を余儀なくされた。",.03,.5],1945:["東京大阪愛知神奈川兵庫広島長崎福岡","空襲や原爆に被災した。",.08,.6],1946:["和歌山高知徳島香川愛媛","昭和南海地震に被災した。",.01,.2],1948:["福井","福井地震に被災した。",.02,.5],1954:["北海道","洞爺丸台風に被災した。",.01,.1],1959:["愛知三重","伊勢湾台風に被災した。",.03,.4],1960:["岩手宮城","チリ地震津波に被災した。",.005,.1],1964:["新潟山形","新潟地震に被災した。",.005,.1],1968:["青森","十勝沖地震に被災した。",.005,.15],1978:["宮城","宮城県沖地震に被災した。",.005,.15],1983:["秋田青森","日本海中部地震に被災した。",.005,.1],1991:["長崎","雲仙・普賢岳の噴火に被災した。",.005,.1],1993:["北海道","北海道南西沖地震に被災した。",.01,.1],1995:["兵庫","阪神・淡路大震災に被災した。",.03,.3],2004:["新潟","新潟県中越地震に被災した。",.005,.15],2011:["岩手宮城福島","東日本大震災に被災した。",.04,.5],2014:["長野岐阜広島","御嶽山の噴火や土砂災害に見舞われた。",.003,.05],2016:["熊本","熊本地震に被災した。",.01,.35],2018:["岡山広島愛媛北海道","西日本豪雨や地震に被災した。",.01,.15],2019:["福島宮城長野茨城栃木","令和元年東日本台風に被災した。",.003,.1],2024:["石川","能登半島地震に被災した。",.02,.25]};
+// ---- 年齢別のランダムな出来事 [最小,最大,確率,文,効果,条件,初年,終年]  条件: w仕事 k子 s配偶者 p親存命 f女 m男 e大卒以上 r農山漁村 u都市 h持家 ---
+const EV=[
+[1,6,.1,"高熱を出し、夜間の救急に駆け込んだ。","hp-5 $-3"],
+[4,12,.25,"近所の空き地や公園で、日が暮れるまで遊んだ。","hap+4"],
+[6,12,.1,"夏休みを祖父母の家で過ごした。","hap+5 rl+2"],
+[6,12,.07,"親の都合で転校した。","hap-5 rl-3"],
+[8,12,.1,"運動会のリレー選手に選ばれた。","hap+5"],
+[7,12,.08,"{fn}とけんかをして、仲直りするまで時間がかかった。","hap-3 rl-2"],
+[13,17,.2,"部活動に打ち込んだ。","hp+3 hap+5 rl+2"],
+[13,18,.12,"親友の{fn}と大げんかして、しばらく口をきかなかった。","hap-4 rl-3"],
+[15,19,.1,"初めて人を好きになった。","hap+7"],
+[15,18,.06,"受験勉強で体調を崩した。","hp-6 hap-3"],
+[10,18,.05,"クラスで居場所がなく、つらい時期を過ごした。","hap-8 rl-4","","","","いじめの認知件数は令和6年度に約76万9千件で、過去最多（文部科学省）。","bully"],
+[19,40,.08,"友人と国内旅行に出かけた。","hap+5 rl+2 $-20"],
+[20,64,.06,"インフルエンザで一週間寝込んだ。","hp-4 hap-2 $-5"],
+[22,60,.05,"転職した。","hap+2","c"],
+[22,60,.08,"昇進した。","hap+6 $+40","c"],
+[22,62,.04,"勤め先が傾き、職を失った。再就職まで苦労した。","hap-10 $-150","c"],
+[22,60,.05,"残業続きで、体を壊しかけた。","hp-8 hap-4","c"],
+[20,70,.03,"交通事故に遭った。","hp-12 hap-4 $-50"],
+[35,75,.05,"健康診断で数値を指摘され、食事と運動を見直した。","hp-5"],
+[45,80,.04,"がんが見つかり、治療を受けた。","hp-25 hap-8 $-150"],
+[55,90,.06,"孫と過ごす時間が何よりの楽しみになった。","hap+7","k"],
+[60,90,.06,"夫婦で温泉旅行に出かけた。","hap+5 $-20","s"],
+[65,95,.06,"転んで骨折し、入院した。","hp-15 hap-5 $-40"],
+[15,45,.1,"パソコンやインターネットに触れ、世界が広がった。","hap+4 kn+3 $-10","",1998],
+[12,60,.1,"スマートフォンを手に入れた。","hap+3 rl+2 $-8","",2010],
+[28,60,.05,"AIの普及で仕事の中身が変わった（将来予測にもとづく架空の出来事）。","hap-2","c",2030],
+[10,80,.12,"地元の{fe}に参加して、郷土のにぎわいを感じた。","hap+4 rl+2"],
+[5,12,.1,"七夕の短冊に、ささやかな願いごとを書いた。","hap+2"],
+[20,40,.1,"{fn}の結婚式に招かれ、祝福した。","rl+3 hap+3 $-5"],
+[30,70,.06,"同級生の訃報が届いた。","hap-5 rl-1"],
+[22,60,.05,"職場で新しい仲間ができた。","rl+4 hap+3","c"],
+[40,70,.05,"単身赴任を命じられた。","hap-6 rl-4 $+10","c,m",1955],
+[28,55,.06,"待望の連休に、家族で小旅行に出かけた。","hap+5 rl+2 $-15","k"],
+[25,45,.05,"住み慣れた街で、新しい趣味の仲間ができた。","rl+3 hap+3"]];
+EV.push(
+[9,17,.025,"学校に行けない日が続いた。","hap-6 kn-3 rl-3","",1990,"","小・中学校の不登校児童生徒は令和6年度に約35万4千人で、過去最多（文部科学省）。","school"],
+[16,62,.01,"人と会うのがつらくなり、家にこもる日が増えた。","hap-8 rl-6","","","","15〜64歳でひきこもり状態にある人は全国で推計約146万人、約50人に1人（内閣府・令和4年度調査）。","hikik"],
+[25,55,.03,"長時間労働が続き、心身がすり減った。","hp-8 hap-6 rl-2","c","","","過労死ラインは、時間外労働が月80時間を超える水準（厚生労働省）。","over"],
+[25,65,.02,"お酒の量がしだいに増えていった。","hp-4 hap-2","","","","","drink"],
+[22,60,.012,"ギャンブルに使うお金が増えていった。","hap-3 $-20","","","","","gamble"],
+[70,95,.05,"話し相手のいない日が増えた。","hap-6 rl-5","n","","","","lonely"],
+[10,17,.02,"家族の世話に時間をとられ、友人と遊ぶ余裕がなかった。","hap-4 rl-3","p"],
+[0,99,.7,"新型コロナの流行で、外出や会食が減り、暮らしが一変した。","hap-4 rl-3","",2020,2021,"最初の緊急事態宣言は2020年4月に出された（7都府県、のち全国に拡大）。"],
+[22,60,.3,"在宅勤務が広がり、通勤の時間が減った。","hap+2 rl-2","c",2020,2023],
+[0,99,.12,"新型コロナに感染して、数日間寝込んだ。","hp-6 hap-3 $-3","",2020,2024],
+[0,99,.5,"オイルショックで、トイレットペーパーを買い求める人が列をつくった。","hap-2","",1973,1973],
+[18,45,.35,"バブル景気で、街は活気にあふれていた。","hap+4 $+10","",1987,1990],
+[22,60,.25,"2000年代のなかばから、就職や転職の話題に「格差」という言葉が増えた。","hap-1","c",2005,2012]);
+const ONCE=/新型コロナの流行で|オイルショックで|住宅ローン|スマートフォン|パソコン|AIの普及|初めて人を好き|がんが見つかり/;
+
+// ===== 初期化・補助・意思決定 =====
+const HV=/学校に行けない|家にこもる|心身がすり減|ギャンブル|被災|徴兵|空襲|原爆|交通事故|がんが|骨折|離婚|職を失|居場所がなく|津波|噴火/;
+const hob=n=>{s.hobs[n]=(s.hobs[n]||0)+1};
+const FEo=()=>FE[s.pi]||["地元の祭り","郷土料理"];
+const FN=()=>s.fri&&s.fri.length?pick(s.fri):"友達";
+const tx=t=>t.replace(/\{fn\}/g,()=>FN()).replace(/\{p\}/g,sfx(s.pref)).replace(/\{fe\}/g,()=>FEo()[0]).replace(/\{fd\}/g,()=>FEo()[1]).replace(/\{sp\}/g,s.sp?s.sp.n:"配偶者").replace(/\{kid\}/g,()=>s.kids.length?pick(s.kids).n:"子ども");
+const setP=n=>{s.pref=n;s.pi=PN.indexOf(n);if(s.pl[s.pl.length-1]!=n)s.pl.push(n)};
+const eh=x=>{const e=E(`<span>${x.a}歳</span><p>${x.t}${x.f?`<small>資料 ${x.f}</small>`:""}</p>`,"e"+(x.b?" b":"")+(x.x?" x":"")+(x.q?" q":""));e.dataset.a=x.a;return e};
+function lg(t,o={}){const y=s.by+s.age;t=tx(t);if(s.sf&&!o.q&&HV.test(t))t="つらい出来事があった（詳細は表示しません）。";const e={a:s.age,y,t,...o};s.lg.push(e);if(!s.quick)$("lg").prepend(eh(e))}
+function add(t,f,o){if(t.includes("{np}")){const n=PN[wp(PW)];setP(n);t=t.replace("{np}",sfx(n))}lg(t,o||{});fx(f)}
+const pois=l=>{const L=Math.exp(-l);let k=0,p=1;do{k++;p*=R()}while(p>L&&k<12);return k-1};
+function eduRoll(by,x,cls,rg){const hs=Math.min(.995,ipt(HSR,by+15,1+x)/100*[.9,1,1.02][cls]);let u=ipt(UNR,by+18,1+x)/100*[.55,1,1.6][cls]*(rg==2?.85:1),j=(ipt(JCR,by+18,1+x)+ipt(SEN,by+18,1+x))/100*[1.1,1,.8][cls];const sm=u+j;if(sm>hs){u*=hs/sm;j*=hs/sm}const r=R();if(r>=hs)return 0;if(r<u)return R()<ipt(GRD,by+18,1+x)/100?4:3;if(r<u+j)return 2;return 1}
+function init(){
+R=mk(seed);const U=id=>$(id).value;
+const sx0=R()<.5?0:1,wdy=({p:1920+(R()*81|0),n:2026,f:2030+(R()*30|0),a:1920+(R()*131|0)})[U("wd")]||2026;
+const by=+U("by")||+U("era")||wdy,W=U("pm")=="b"?PB:PW,pi0=wp(W),cl0=wp([2,6,2]),bm0=1+(R()*12|0);
+const sex=U("sx")===""?sx0:+U("sx"),cls=U("cl")===""?cl0:+U("cl"),pi=U("pf")===""?pi0:PN.indexOf(U("pf")),bm=U("bm")===""?bm0:+U("bm");
+const pt=PT[pi],pr=prim(pi,by+10)/100,rg0=wp([[.78,.18,.04],[.45,.38,.17],[.18,.4,.42+pr*.8]][pt]),rg=U("rg")===""?rg0:+U("rg");
+const fj0=wp([prim(pi,by+25)*(rg==2?1.6:rg==0?.2:1)*.9+.1,9,42,8,22,5]),fj=U("fj")===""?fj0:+U("fj");
+const hh=R()<ipt([[1920,.45],[1960,.35],[1980,.22],[2000,.12],[2020,.07]],by,1)+(rg==2?.12:0)?1:0;
+const rlg=U("rl")===""?pick(RELS):RELS[+U("rl")];
+const pm=cl(1-ipt(UNM,by+50,1+sex)/100,.5,.99),mo=+U("mo")||1,sn=sname(pi),pb=by-28-(R()*5|0),mb=by-26-(R()*5|0);
+let mT=null;if(R()<pm){let m=ipt(MSA,by+28,1+sex);for(let i=0;i<3;i++)m=ipt(MSA,by+m,1+sex);mT=Math.round(cl(m+3.2*gs(),20,sex?40:44))}
+const kt=Math.min(7,pois(cl(ipt(TFR,by+27,1)/pm,.4,5.5)));
+const used=new Set();
+s={W,age:0,by,bm,sex,sn,sn0:sn,cls,rg,fj,hh,rlg,pm,mT,kt,mo,fut:$("fut").checked||by>=2026,frz:U("wd")=="n"&&!(U("by")||U("era")),sf:$("sf").checked||$("ed").checked,ed:$("ed").checked,
+pref:PN[pi],pi,pi0:pi,pl:[PN[pi]],used,name:"",sy:by+6+(bm>=4?1:0),dly:0,edu:1,eduT:eduRoll(by,sex,cls,rg),ws:null,path:0,hs:0,jobYear:null,job:null,emp:"",emp0:"",work:false,retired:false,ra:65,ps:65,pmul:1,pm_:1,yw:0,kyrs:0,avgI:0,
+sq:cl(40+cls*4+R()*10,0,100),pm:1,hp:100,hap:60,kn:20,rl:50,money:0,loan:0,inv:0,ins:0,home:{t:0,v:0,loan:0},fc:1,hobs:{},items:{},gks:[],pwm:U("pm")=="b"?"b":"p",fri:[],sp:null,exsp:0,kids:[],gk:0,sib:[],
+par:[],pe:[],notes:[],dn:{},cf:{},q:[],lg:[],h:[],end:null,tot:0,pk:0,ri:0,dz:0,sv:0,dd:{},mid:0,la:{}};
+s.pmM=pm;
+const ymax=1.0;s.name=nm(by,sex);used.add(s.name);
+s.par=[{r:"父",by:pb,a:1,n:sn+nm(pb,0)},{r:"母",by:mb,a:1,n:sn+nm(mb,1)}];
+for(let i=pois(Math.max(.1,ipt(TFR,by-1,1)-1+.2));i>0&&s.sib.length<6;i--){const sb=by+(R()<.5?-1:1)*(1+(R()*7|0));s.sib.push({by:sb,n:un(sb,R()<.5?0:1)})}
+s.pe=[0,1,2,3].map(()=>{const x=R()<.5?0:1,p=wp(PW);return{n:pick(SN)+" "+nm(by,x),sx:x,p:PN[p],j:J[wp(jobW(by+25,x,2,p,2,1))].n,e:[15,18,20,22,24][wp([1,5,2,4,1])],mt:22+(R()*10|0),m:R()<.8,k:pois(1.3),al:1}});
+$("lg").innerHTML="";s.stg="baby";s.fc=FSTAGE.baby.def;chips();
+}
+// 今年の重点（年代ごとに項目が変わる）[名前, 副題, [収入倍率,健康,幸福,知識,人間関係,学力]]
+const FSTAGE={
+baby:{n:"幼い頃",def:1,L:[["遊ぶ","幸福↑",[1,.3,2.5,.3,.5,0]],["家族と過ごす","人間関係↑ 幸福↑",[1,0,1.5,0,2,0]],["絵本・おしゃべり","知識↑",[1,0,.5,2,.5,.3]],["体を動かす","健康↑",[1,1.5,1,0,.5,0]],["ゆっくり休む","健康↑",[1,1,.5,0,0,0]]]},
+kid:{n:"小学生",def:1,L:[["勉強","知識↑ 幸福↓",[1,0,-.5,2.5,0,2]],["友だち・遊び","幸福↑ 人間関係↑",[1,.3,2,0,2,0]],["家の手伝い","家族との絆↑",[1,0,.3,.3,1.5,0]],["運動","健康↑",[1,2,1,0,.5,0]],["趣味・習い事","幸福↑ 知識↑",[1,.3,1.8,.8,.5,.5]]]},
+mid:{n:"中学生",def:1,L:[["勉強","知識↑ 幸福↓",[1,-.3,-.7,2.5,0,2]],["部活","健康↑ 人間関係↑",[1,2,1.2,0,1.5,0]],["友だち","人間関係↑ 幸福↑",[1,0,2,0,2.5,0]],["家族","人間関係↑",[1,0,.5,0,1.5,0]],["趣味・ゲーム","幸福↑ 知識↓",[1,-.3,2.5,-.2,.5,-1]],["休む","健康↑",[1,1.5,.8,0,0,0]]]},
+hs:{n:"高校生",def:1,L:[["受験勉強","知識↑ 幸福↓",[1,-.7,-1,3,-.5,3]],["部活","健康↑ 人間関係↑",[1,1.8,1.2,.2,1.5,0]],["友人・恋愛","人間関係↑ 幸福↑",[1,0,2.5,0,2.5,0]],["アルバイト","お金↑",[1,-.3,.3,0,.5,-1]],["趣味","幸福↑",[1,0,2.2,.5,.5,-.5]],["休む","健康↑",[1,1.5,.8,0,0,0]]]},
+uni:{n:"学生",def:1,L:[["勉強・資格","知識↑ 将来↑",[1,0,-.3,3,0,1]],["サークル","人間関係↑ 幸福↑",[1,.3,2,0,2.5,0]],["アルバイト","お金↑ 知識↓",[1.1,-.5,.2,-.3,.5,0]],["就職活動","将来↑",[1.05,-.5,-.8,1,.5,0]],["友人・恋愛","人間関係↑ 幸福↑",[1,0,2.5,0,2.5,0]],["趣味・旅","幸福↑",[1,.3,2.5,.5,.5,0]]]},
+work:{n:"社会人",def:1,L:[["仕事に没頭","収入↑ 健康・人間関係↓",[1.1,-1,-1,.5,-1,0]],["バランス","ほどよく整える",[1,0,.5,0,.5,0]],["家族・友人","人間関係↑ 幸福↑",[.95,0,1,0,2,0]],["健康管理","健康↑",[.97,1.5,.5,0,0,0]],["自己研鑽","知識↑",[1,0,0,2,0,0]],["趣味","幸福↑",[.97,.3,2,.3,.5,0]]]},
+old:{n:"老後",def:3,L:[["健康づくり","健康↑",[1,2,.5,0,.5,0]],["地域・ボランティア","人間関係↑ 幸福↑",[1,.3,1.5,.3,2.5,0]],["趣味・旅","幸福↑",[1,.3,2.5,.3,.5,0]],["家族・孫","人間関係↑ 幸福↑",[1,0,1.5,0,2.5,0]],["学び","知識↑",[1,0,.8,2,.8,0]],["のんびり","健康↑ 幸福↑",[1,.8,1.2,0,0,0]]]}};
+function stg(){const y=s.by+s.age,sch=y-s.sy-s.dly;if(s.retired||s.age>=65)return"old";if(s.work||(s.job&&s.path&&!CKt()))return"work";if(sch<0)return"baby";if(sch<6)return"kid";if(sch<9)return"mid";if(sch<12)return"hs";if(s.path&&s.edu>=2&&CKt())return"uni";return"work"}
+const CKt=()=>s.by+s.age<(s.ws||s.by+18);
+const fcur=()=>FSTAGE[s.stg||"work"].L[s.fc]||FSTAGE.work.L[1];
+function chips(){const st=FSTAGE[stg()];$("fc").innerHTML=st.L.map((f,i)=>`<button data-f="${i}">${f[0]}<small>${f[1]}</small></button>`).join("");$("fct").textContent=`今年の重点（${st.n}）`}
+function autoFocus(){const st=FSTAGE[s.stg],need=[100-s.hp,100-s.hap,100-s.kn,100-s.rl];let b=-99,bi=st.def;st.L.forEach((f,i)=>{const e=f[2],sc=e[1]*need[0]+e[2]*need[1]+e[3]*need[2]*(s.stg=="work"?.5:1)+e[4]*need[3]+(tone=="work"?(e[0]-1)*400:0)+(tone=="relax"?e[2]*20:0)+(tone=="safe"?e[1]*15:0)+R()*4;if(sc>b){b=sc;bi=i}});return bi}
+// ---- 手ざわり（おまかせの傾向）----
+const TONES={bal:["バランス",{}],safe:["堅実",{safe:2,family:1,bold:-1}],bold:["挑戦",{bold:2,study:1,safe:-1}],family:["家族重視",{family:2,safe:1}],work:["仕事一筋",{work:2,money:1,relax:-1}],relax:["のんびり",{relax:2,health:1,work:-1}]};
+const autoPick=o=>{const w=TONES[tone][1];let b=-9,bi=0;o.o.forEach((x,i)=>{const sc=(x[2]||"").split("|").filter(Boolean).reduce((t,k)=>t+(w[k]||0),0)+(i==o.dd0?1.5:0)+R()*.6;if(sc>b){b=sc;bi=i}});return bi};
+const O=(l,sub,tags,f,fn)=>[l,sub||"",tags||"",f||"",fn];
+const dq=(tt,ds,o,d,f)=>({tt,ds,o,d:d==null?0:d,f});
+const ask=d=>s.q.push(d);
+// ---- 進路の設定 ----
+function setPath(e){s.edu=e;s.ws=s.sy+s.dly+[9,12,14,16,18][e];s.path=1;s.jobYear=s.ws-1;if(e>=3||(e==2&&s.cls<2))ask(()=>dLoan());if(e<=1){s.jobAsked=1;ask(()=>dJob());ask(()=>dWhere());ask(()=>dLive())}}
+// ---- 決断の定義 ----
+const eraOK=(y,a)=>y>=a;
+function dNursery(){const y=s.by+s.age;return dq("保育園？ 幼稚園？","3歳になりました。",[O("保育園に通う（両親が働いている）","","family|work","rl+3",()=>lg("保育園に通い始めた。",{b:1})),O("幼稚園に通う","","safe|study","rl+3 kn+2",()=>lg("幼稚園に通い始めた。",{b:1})),O("家で親と過ごす","","family|relax","hap+3",()=>lg("入園せず、家で親と過ごした。"))],y>=1975&&R()<.45?0:y>=1950?1:2)}
+function dLessons(){return dq("習い事を始めようか","小学校に入りました。",[O("ピアノ・習字などの文化系","","study|relax","kn+3 hap+2",()=>{hob("音楽・習字")}),O("そろばん・学習塾","","study|safe","kn+5 hap-1",()=>{s.sq+=3}),O("水泳・野球・サッカーなどのスポーツ","","bold|health","hp+4 hap+3 rl+2",()=>{hob("スポーツ")}),O("習い事はしない","のびのび遊ぶ","relax","hap+3")],R()*4|0)}
+function dJuken(){return dq("中学受験をしますか？","小学6年生。私立の中高一貫校という道もあります。",[O("受験する","塾代がかかる。学力が伸びる","study|bold","sq+8 hap-6",()=>{s.jk=1;lg("中学受験に向けて塾に通った。",{b:1})}),O("地元の公立中学へ進む","友達と一緒に進む","safe|relax","hap+3 rl+2")],s.cls==2?0:1)}
+function dClub(){return dq("部活動を選ぼう","中学校に入りました。",[O("運動部","","health|bold","hp+4 hap+3 rl+3",()=>{hob("部活（運動）")}),O("文化部","","study|relax","kn+3 hap+3 rl+2",()=>{hob("部活（文化）")}),O("帰宅部・塾中心","","study|safe","sq+4 hap-1")],R()*3|0)}
+function dHS(){const y=s.by+s.age,e=s.eduT,o=[O("普通科（進学校）","大学進学をめざす","study|bold","sq+4 kn+4 hap-2",()=>{s.hs=1;s.sq+=6}),O("普通科（地元の公立）","","safe","hap+2",()=>{s.hs=1}),O("職業科（工業・商業・農業）","資格と就職に強い","safe|work","kn+2",()=>{s.hs=2}),O("定時制・通信制","働きながら学ぶ","work","$+10",()=>{s.hs=4}),O("高校には進まず働く","すぐに収入になる","work|money","$+0",()=>{s.hs=0;setPath(0);lg("中学を卒業し、すぐに働き始めた。",{b:1})})];
+if(y>=1962)o.splice(3,0,O("高等専門学校（5年制）","技術者をめざす","study|work","kn+4",()=>{s.hs=3;setPath(2);lg("高専に進学した。",{b:1})}));
+const d=e==0?o.length-1:(s.sq>=58?0:e==1&&s.fj!=0&&R()<.4?2:1);return dq("高校はどうする？","中学3年生。進路を決める季節です。",o,Math.min(d,o.length-1),"高校等への進学率は約99%（文部科学省、令和6年）。")}
+function dPath(){const y=s.by+s.age,x=s.sex,e=s.eduT,o=[];
+const pass=p=>R()<cl(p,.05,.97);
+o.push(O("国公立大学をめざす","学費は比較的安いが難関","study|bold","kn+4 hap-3",()=>{if(pass(.15+(s.sq-40)/70)){s.univ="国公立";setPath(R()<ipt(GRD,y+7,1+x)/100*1.4?4:3);lg("国公立大学に合格した。",{b:1,f:"大学進学率は約59%（短大・専門学校を除く、令和6年）"})}else{s.univ="私立";setPath(3);lg("国公立は不合格。私立大学に進むことにした。",{b:1})}}));
+o.push(O("私立大学に進学する","学費がかかる","study","kn+3",()=>{s.univ="私立";setPath(R()<ipt(GRD,y+7,1+x)/100?4:3);lg("私立大学に進学することにした。",{b:1})}));
+if(y>=1950)o.push(O(y>=1976?"専門学校・短大に進む":"短期大学に進む","早く資格や技術を身につける","safe|work","kn+2",()=>{setPath(2);lg("専門学校・短大に進むことにした。",{b:1})}));
+o.push(O("就職する","高卒求人で働く","work|money","$+0",()=>{setPath(1);lg("高校を出て働くことにした。",{b:1})}));
+o.push(O("公務員をめざす","安定した職","safe|work","kn+3",()=>{setPath(1);s.gv=1;lg("高卒程度の公務員試験を受けることにした。",{b:1})}));
+if((s.ron||0)<2)o.push(O("浪人して再挑戦する","もう1年かけて受験する","study|bold","kn+3 hap-6",()=>{s.dly++;s.ron=(s.ron||0)+1;lg("浪人して、もう1年受験勉強に打ち込むことにした。",{b:1})}));
+if(s.fj==0||s.fj==1||s.fj==4)o.push(O("家業を継ぐ","実家の仕事に入る","family|safe","rl+2 $+0",()=>{setPath(1);s.kg=1;lg("実家の家業を継ぐことにした。",{b:1})}));
+const d=e<=1?(s.gv?3:3):e==2?2:0;return dq("卒業後の進路は？","高校3年生。進路を決める時期です。",o,Math.min(d,o.length-1))}
+function dLoan(){return dq("奨学金を借りますか？","学費と生活費をどうまかなうか決めます。",[O("奨学金を借りる（貸与・総額約400万円）","卒業後に返済する","safe","loan+400",()=>lg("奨学金を借りて進学した。")),O("借りずに家計と貯金でまかなう","","family","$-0"),O("アルバイトを増やして学費を補う","","work","kn-2 hap-2",()=>{s.baito=(s.baito||0)+25})],s.cls==0?0:s.cls==1&&R()<.4?0:1,"大学生のうち、何らかの奨学金を受けている人は約5割（日本学生支援機構調査）。")}
+function dUniLife(){return dq("大学生活をどう過ごす？","大学に入学しました。",[O("サークルに打ち込む","仲間が増える","relax|bold","rl+6 hap+5 kn-1"),O("アルバイト中心","お金は貯まる","work|money","rl+2 kn-1",()=>{s.baito=(s.baito||0)+30}),O("勉強・資格に励む","","study|safe","kn+6 sq+2"),O("留学・長期の旅","視野が広がる","bold|study","kn+4 hap+4 $-60")],R()*4|0)}
+function dJob(){const y=s.by+s.age,Y=Math.max(y,s.ws||y);const mk_=()=>{const j=jobPick(),em=empFor(j,Y);return{j,em}};const c=[mk_(),mk_(),mk_()];
+const o=c.map(({j,em})=>O(`${j.n}（${em}）`,`年収の目安 ${Math.round(j.b*(em=="非正規"?.45:.85))}万円（2020年換算）`,em=="正規"?"safe|work":em=="非正規"?"relax":"bold|work","hap+0",()=>{s.job=j;s.emp=em;s.emp0=em;s.work=false;s.jobAsked=1;lg(`${j.n}（${em}）の仕事に就くことが決まった。`,{b:1,f:(Y>=1994&&Y<=2004)?"1993〜2004年ごろに就職期を迎えた世代は「就職氷河期世代」と呼ばれ、非正規雇用が多かった。":""})}));
+o.push(O("公務員試験に挑戦する","合格すれば安定","safe|study","kn+2",()=>{const ok=R()<cl(.25+(s.sq-40)/90+(s.edu>=3?.1:0),.05,.8);const j=J.find(v=>v.n=="公務員");s.job=ok?j:jobPick();s.emp=ok?"正規":empFor(s.job,Y);s.emp0=s.emp;s.jobAsked=1;lg(ok?"公務員試験に合格した。":"公務員試験は不合格だったが、別の仕事に就いた。",{b:1})}));
+if(s.kg||s.fj==0||s.fj==1)o.push(O("家業に入る","","family|safe","rl+2",()=>{s.job=J.find(v=>v.n==(s.fj==0?"農業":"自営業（商店・工房）"));s.emp=s.job.emp;s.emp0=s.emp;s.jobAsked=1;lg("実家の家業に入って働くことになった。",{b:1})}));
+const y0=s.eduT>=2?0:0;return dq("最初の仕事が見つかりました",`最終学歴：${EDU[s.edu]}。${sfx(s.pref)}ではこんな仕事があります。`,o,-1)}
+function dWhere(){const big="東京神奈川大阪愛知";if(big.includes(s.pref)||s.rg==0)return null;return dq("どこで暮らしながら働く？","就職を機に、住む場所を決めます。",[O("地元に残る","家族や友人の近くで","family|safe","rl+3",()=>lg("地元に残って働くことにした。")),O("東京へ出る","","bold|work","hap+2 rl-3 $+10",()=>{setP("東京");s.rg=0;lg("上京して、東京で暮らし始めた。",{b:1})}),O("大阪・名古屋へ出る","","bold","rl-2",()=>{setP(pick(["大阪","愛知"]));s.rg=0;lg("大都市で暮らし始めた。",{b:1})})],0)}
+function dLive(){if(s.home.t>0)return null;return dq("実家から通う？ 一人暮らしを始める？","社会人としての暮らしを始めます。",[O("実家から通う","家賃がかからず、家族のそばで","family|safe","rl+2",()=>{s.home={t:0,v:0,loan:0}}),O("一人暮らしを始める（賃貸）","自由だが家賃がかかる","bold|relax","hap+4 rl-1",()=>{s.home={t:1,v:0,loan:0};lg("一人暮らしを始めた。",{b:1})})],s.rg==2&&!s.par.some(p=>p.a)?1:(s.pref=='東京'||s.rg==0?1:0))}
+function dPTA(){return dq("PTAの役員を頼まれました","子どもが通う学校の保護者会で、役員のなり手を探しています。",[O("引き受ける","時間は取られるが、つながりが増える","family|safe","rl+5 hap-2 hp-1"),O("事情を話して断る","","work|relax","rl-2 hap+1")],R()<.5?0:1)}
+function dChonai(){return dq("町内会の班長が回ってきました","順番制の役目です。回覧板、ごみ置き場の当番、お祭りの手伝いなど。",[O("引き受ける","地域に顔が広がる","safe|family","rl+5 hap-1"),O("辞退する","","relax|work","rl-3 hap+1")],R()<.6?0:1)}
+function dUturn(){return dq("ふるさとへ帰る？ このまま暮らす？","生まれ育った土地のことを、ふと考えるようになりました。",[O(`${sfx(PN[s.pi0])}にUターンする`,"家族の近くで暮らす","family|safe","rl+5 hap+3 $-30",()=>{setP(PN[s.pi0]);lg("ふるさとにUターンした。",{b:1})}),O("今の土地で暮らし続ける","","bold|work","hap+0"),O("縁のない地方へ移り住む（Iターン）","自然の多い暮らしへ","bold|relax","hap+4 rl-3 $-40",()=>{const n=pick(PN.filter((v,i)=>PT[i]==2));setP(n);s.rg=2;lg(`${sfx(n)}の農山漁村に移り住んだ。`,{b:1})})],1)}
+function dGrave(){return dq("実家のお墓をどうする？","両親を見送り、お墓の管理が自分の役目になりました。",[O("先祖代々のお墓を守る","手間と費用が続く","family|safe","hap+1 rl+2 $-20",()=>lg("実家のお墓を守っていくことにした。")),O("墓じまいをして永代供養にする","継ぐ人がいなくても安心","safe|relax","hap+0 rl-1 $-100",()=>lg("墓じまいをして、永代供養にすることにした。",{b:1})),O("樹木葬など新しい形にする","","bold|relax","hap+2 $-80",()=>lg("樹木葬という形を選ぶことにした。"))],0)}
+function dSide(){return dq("副業を始めますか？","2018年に国が副業・兼業を後押しする指針を示しました。",[O("始めてみる","収入は増えるが休みが減る","money|bold","$+30 hp-2 hap-1",()=>lg("副業を始めた。")),O("本業に集中する","","safe|relax","hap+0")],1)}
+function dMarry(){const y=s.by+s.age,om=R()<ipt(OMI,y,1),how=om?"お見合い":pick(["職場","友人の紹介","学校","街なかや趣味の場","幼なじみ"].concat(y>=2015&&R()<.5?["マッチングアプリ"]:[]));
+return dq("結婚を考える相手がいます",`${how}で知り合った人です。`,[O("結婚する","結婚式と新生活の費用がかかる","family|safe","hap+14 $-80",()=>marry(how)),O("もう少し待つ","","bold|relax","hap-1",()=>{s.mT=Math.min(s.age+2,45)}),O("結婚はしないと決める","","bold|relax","hap+0",()=>{s.mT=null;lg("結婚はしない生き方を選んだ。")})],0,om?"見合い結婚の割合は戦前に約7割、1960年代末に恋愛結婚と逆転し、2010〜14年は5.3%（国立社会保障・人口問題研究所）。":"平均初婚年齢は男性約31歳・女性約30歳（令和5年、厚生労働省）。")}
+function marry(how){const y=s.by+s.age,x=s.sex,sy=s.sex?-2:2,by=s.by+(Math.round(sy+gs()*1.2));const wf=x==0;const emp=wf?(R()<ipt([[1950,.45],[1970,.4],[1990,.55],[2010,.62],[2020,.7]],y,1)?(R()<.55?"非正規":"正規"):"専業"):"正規";
+const sn=pick(SN),sp={n:nm(by,x?0:1),by,al:1,sn,emp,inc:emp=="専業"?0:wf?(emp=="非正規"?100:260):420,ky:emp=="正規"?(wf?R()*20+5|0:35):0,job:wf?"":""};s.sp=sp;s.mY=y;
+if(R()<(x?.94:.06)){s.sn0=s.sn;s.sn=sn;lg(`${sn}姓になった。`,{f:"婚姻届を出した夫婦の約94%は夫の姓（令和6年、内閣府男女共同参画局・厚生労働省）。"})}
+lg(`${sp.n}と結婚した。（${how}）`,{b:1});if(x==1&&s.work&&R()<ipt([[1950,.8],[1970,.7],[1990,.45],[2010,.25],[2020,.12]],y,1)){s.work=false;s.emp="専業";lg("結婚を機に仕事を辞め、家庭に入った。",{b:1})}
+ask(()=>dWedding())}
+function dWedding(){return dq("結婚式をどうする？","",[O("神前式・ホテルで披露宴","費用は大きいが記念に","family|safe","hap+8 rl+4 $-250"),O("教会や少人数のカジュアルな式","","bold|relax","hap+7 rl+3 $-120"),O("家族だけで食事会","","safe|relax","hap+5 rl+2 $-30"),O("式は挙げない","","relax","hap+2")],R()<.3?0:1)}
+function dKids(){return dq("子どもを持ちますか？",`${s.sp?s.sp.n+"と話し合います。":""}今、子どもは${s.kids.length}人です。`,[O("子どもを持つ","幸福＋、養育費がかかる","family","hap+12 $-60",()=>{const sx=R()<.5?0:1,k={n:un(s.by+s.age,sx),sx,by:s.by+s.age,stud:1};s.kids.push(k);lg(`第${s.kids.length}子の${k.n}が生まれた。`,{b:1});if(s.sex==1&&CK.c())ask(()=>dLeave());if(s.work||(s.sp&&s.sp.inc>0))ask(()=>dChildcare())}),O("今はやめておく","","relax|work","hap+0"),O("持たずに生きると決める","","bold|work","hap+0",()=>{s.kt=s.kids.length})],0,"合計特殊出生率は令和5年に1.20（厚生労働省）。")}
+function dLeave(){const y=s.by+s.age,o=[];if(y>=1992)o.push(O("育児休業を取って復帰する","育児休業法は1992年施行","family|work","hap+4 $-30",()=>lg("育児休業を取り、仕事に復帰することにした。")));
+o.push(O("仕事を辞めて育児に専念する","","family","hap+3 rl+1",()=>{s.work=false;s.emp="専業";lg("仕事を辞め、育児に専念することにした。",{b:1})}));o.push(O("パートや短時間勤務に切り替える","","family|safe","$-10",()=>{s.emp="非正規";lg("短時間勤務に切り替えた。")}));
+return dq("仕事と育児をどうする？","出産後の働き方を決めます。",o,y>=1992&&y>=1995?0:o.length-2,"女性の第1子出産前後の就業継続の割合は上昇してきた（出生動向基本調査）。")}
+function dHome(){if(s.home.t>=2)return null;return dq("住まいをどうする？","暮らしの拠点を決める時期です。",[O("賃貸のまま暮らす","身軽さを保つ","relax|bold","hap+1",()=>{s.home={t:1,v:0,loan:0}}),O("マイホームを買う（35年ローン）","頭金とローンの返済","safe|family","hap+6 $-320",()=>{s.home={t:2,v:3200,loan:2900,y:s.by+s.age};lg("住宅ローンを組んでマイホームを買った。",{b:1})}),O("実家で親と同居する（二世帯）","","family|safe","rl+3",()=>{s.home={t:0,v:0,loan:0};lg("実家で親と同居を続けることにした。")})],s.home.t==0&&s.par.some(p=>p.a)?2:(R()<.5?1:0))}
+function dCare(){const o=[O("自宅で介護する","身体的・精神的に負担","family","hp-4 hap-5 rl+3"),O("介護施設に入ってもらう","費用がかかる","safe|money","hap-1 $-120"),O("兄弟姉妹で分担する","","family|safe","hp-2 hap-3 rl+1")];
+if(s.work)o.push(O("仕事を辞めて介護に専念する","収入が途絶える","family","hp-5 hap-6 $-100",()=>{s.work=false;s.emp="無職";lg("介護のため離職した。",{b:1})}));
+return dq("親の介護が始まりました",`${s.par.find(p=>p.a)?s.par.find(p=>p.a).r:"親"}に介護が必要になりました。`,o,1,"家族の介護・看護を理由とした離職者は年間約9.9万人で、その約76%が女性（令和5年版高齢社会白書）。")}
+function dHobby(){return dq("新しい趣味を始めようか？",Object.keys(s.hobs).length?`今の趣味：${Object.keys(s.hobs).join("・")}`:"",[O("スポーツ・ウォーキング","","health","hp+8 hap+3",()=>{hob("スポーツ")}),O("音楽・創作","","relax","hap+8",()=>{hob("音楽・創作")}),O("読書・勉強","","study","kn+8",()=>{hob("読書・勉強")}),O("釣り・園芸・旅","","relax","hap+5 hp+2",()=>{hob("釣り・園芸")}),O("今の暮らしで十分","","safe","hap+0")],-1)}
+function dReunion(){return dq("同窓会の知らせが届きました","久しぶりに会おうという連絡です。",[O("出てみる","人間関係＋、少し出費","family|relax","rl+8 $-3"),O("欠席する","","work|safe","rl-1")],0)}
+function dRetire(){const y=s.by+s.age,o=[O("定年で退職する","年金暮らしが始まる","relax|family","hap+4",()=>{s.work=false;s.retired=true;s.emp="退職";lg("定年を迎え、仕事から退いた。",{b:1,f:y>=1998?"60歳未満の定年は禁止され（1998年〜）、65歳までの雇用確保が段階的に義務化された（高年齢者雇用安定法）。":""})})];
+if(s.ra<65)o.push(O("再雇用で65歳まで働く","収入は減るが続く","work|money","hp-2 hap+1",()=>{s.ra=65;s.emp="再雇用";lg("再雇用で働き続けることにした。")}));
+o.push(O("もう5年は働く","","work|bold","hp-3",()=>{s.ra+=5;lg("もう少し現役で働くことにした。")}));return dq("定年を迎えます","このあと、どう過ごしますか。",o,0,"65歳以上の人口割合は約29%（令和6年、総務省）。")}
+function dPension(){return dq("年金をいつから受け取る？","65歳になりました。受け取りの時期を選べます。",[O("65歳から受け取る","","safe","hap+0",()=>{s.ps=65}),O("70歳まで繰り下げる","増額率は約42%","work|money","hap+0",()=>{s.ps=70;s.pmul=1.42}),O("75歳まで繰り下げる","増額率は約84%","money|bold","hap+0",()=>{s.ps=75;s.pmul=1.84})],0,"繰下げ受給は1か月ごとに0.7%増額、最大75歳まで（日本年金機構）。")}
+function dAfter(){return dq("老後の暮らしをどうする？","",[O("住み慣れた土地で暮らす","","safe|family","hap+3"),O("ふるさとへ戻る","","family|relax","hap+4 rl+3",()=>{setP(PN[s.pi0]);lg("ふるさとに戻って暮らし始めた。",{b:1})}),O("ボランティアや地域活動に参加する","","bold|relax","hap+5 rl+5"),O("趣味と旅に時間を使う","","relax","hap+6 $-30")],0)}
+function dWill(){return dq("終活を考える","人生の締めくくりを意識する年齢になりました。",[O("お墓や葬儀の準備をする","家族を安心させる","safe|family","hap+2 rl+2 $-150",()=>{s.grave=1}),O("家族とよく話し合う","","family","hap+3 rl+4"),O("特に考えない","","relax","hap+0")],0)}
+function dNursing(){return dq("介護が必要になりました","これからの暮らしを選びます。",[O("家族のもとで在宅介護","","family","hap+2 rl+3 $-30"),O("介護施設に入る","","safe|money","hap+0 $-100"),O("住み慣れた家でサービスを使って暮らす","","relax","hap+1 $-50")],0,"要介護（要支援）認定率は、85〜89歳で約半数、90〜94歳で約7割（厚生労働省）。")}
+function dTransfer(){const o=[O("受け入れて転居する","","work|safe","hap-2 rl-3 $+20",()=>{const n=PN[wp(PW)];setP(n);lg(`転勤を受け入れ、${sfx(n)}へ引っ越した。`,{b:1})})];
+if(s.sp||s.kids.length)o.push(O("単身赴任する","家族と離れて暮らす","work","hap-5 rl-4 $+20",()=>{lg("単身赴任することになった。",{b:1})}));o.push(O("断って転職する","","bold","hap+0 $-20",()=>{lg("転勤を断り、転職した。",{b:1});s.pm=Math.max(.8,s.pm-.05)}));
+return dq("転勤の辞令が出ました","会社から、遠方への異動を命じられました。",o,0)}
+function dDisaster(){return dq("被災したあと、どうする？","暮らしを立て直す場所を決めます。",[O("この土地に残って復旧を手伝う","","family|safe","rl+5 hap-2",()=>lg("地元に残り、復旧に取り組んだ。",{b:1})),O("ほかの地域に移る","","bold","hap+0 rl-4",()=>{const n=PN[wp(PW)];setP(n);lg(`被災を機に、${sfx(n)}へ移り住んだ。`,{b:1})})],0)}
+function dKidWedding(k){return dq(`${k.n}が結婚します`,`${k.sp}と、結婚式を挙げるそうです。この国では、親が結婚の費用を援助することもよくあります。`,[O("結婚費用をたっぷり援助する","","family","hap+3 rl+4 $-200"),O("できる範囲で少し援助する","","family|safe","hap+2 rl+3 $-60"),O("気持ちだけでお祝いする","","safe|money","hap+1 rl+1")],1)}
+
+const DEC={school:()=>dq("学校に行けない日が続いています","どう過ごしますか。",[O("フリースクールや教育支援センターに通う","学校以外の居場所","safe|family","hap+3 rl+2 kn+1"),O("家で休みながら、少しずつ様子を見る","","relax","hap+1 kn-1"),O("保健室や別室から、また登校してみる","","bold","hap-1 rl+2")],0),
+bully:()=>dq("つらい状況が続いています","学校での人間関係に、悩んでいます。",[O("先生や家族に相談する","","family|safe","hap+3 rl+3"),O("転校して環境を変える","","bold","hap+2 rl-2",()=>lg("転校して、環境を変えることにした。",{b:1})),O("耐えて様子を見る","","relax","hap-4 rl-1")],0),
+hikik:()=>dq("家にこもる日が続いています","外に出るのが、むずかしくなっています。",[O("地域の相談窓口に相談する","ひきこもり地域支援センターなど","safe|family","hap+3 rl+3"),O("家族と話し、しばらく休む","","family|relax","hap+1"),O("ひとりで抱え込む","","relax","hap-3 rl-3")],0),
+over:()=>dq("働きすぎが続いています","体も心も、限界に近づいています。",[O("働き方を見直す（異動・時短）","","safe|relax","hp+5 hap+3 $-20",()=>{s.pm=Math.max(.8,s.pm-.05)}),O("転職して環境を変える","","bold","hp+3 hap+2",()=>lg("転職して、働き方を変えた。",{b:1})),O("このままがんばる","","work|money","hp-4 hap-2 $+20",()=>{s.pm+=.03})],0),
+drink:()=>dq("お酒の量が増えています","気づけば、毎日のように飲んでいます。",[O("お酒の量を減らす","","safe|health","hp+4 hap+2"),O("専門の相談窓口や医療機関に相談する","","safe|family","hp+4 hap+3 rl+2 $-5"),O("そのままにする","","relax","hp-6 hap-2")],0),
+gamble:()=>dq("ギャンブルにお金をつぎ込んでいます","生活に影響が出はじめています。",[O("やめると決める","","safe","hap+2"),O("相談窓口に連絡する","","safe|family","hap+3 rl+2"),O("もう少しだけ続ける","","bold","hap-3 $-60")],0),
+lonely:()=>dq("話し相手がいなくなってきました","ひとりで過ごす時間が長くなっています。",[O("地域のサロンやデイサービスに通う","","safe|family","hap+5 rl+6"),O("子や孫の近くへ引っ越す","","family","hap+5 rl+5 $-20"),O("ひとりで静かに暮らす","","relax","hap-2")],0)};
+function dChildcare(){const y=s.by+s.age,o=[O("保育園に預ける","認可保育所など","safe|work","rl+1 $-30"),O("祖父母に手伝ってもらう","","family|safe","rl+3"),O("自分が仕事を調整して育てる","","family","hap+2 $-40"),O("ベビーシッターやファミリーサポートを使う","","bold|money","$-60")];if(s.sp)o.splice(3,0,O("配偶者が休みを取る","","family","hap+3 rl+3"));return dq("子どもの世話を、誰がみる？","仕事と育児の両立を考えます。",o,0)}
+function dKidWish(k){return dq(`${k.n}がねだっているものがあります`,`${k.n}が、どうしてもほしいものがあるようです。`,[O("かなえてあげる","","family","hap+3 rl+3 $-8"),O("家計の事情を説明して、先送りする","","safe|money","rl+1"),O("代わりの提案をする","","safe","rl+2")],2)}
+function dKidSchool(k){return dq(`${k.n}の進路を考える`,`${k.n}も、もうすぐ中学校です。`,[O("中学受験をさせる","塾代がかかる","study|bold","hap-1 rl+1 $-60"),O("地元の公立中学へ進ませる","","safe|relax","hap+1")],s.cls==2?0:1)}
+function dAI(){return dq("働き方が変わりつつあります","職場に生成AIが導入され、仕事の中身が変わりはじめました。",[O("AIツールを身につける","","study|bold","kn+4 hap+1",()=>{s.pm+=.05}),O("人の世話をする仕事に移る","","family|safe","hap+2",()=>{const j=J.find(v=>v.n=="医療・福祉");if(j&&s.job)s.job=j;lg("人と向き合う仕事に移った。",{b:1})}),O("これまでどおりにやる","","safe|relax","hap+0")],0)}
+
+// ===== 1年を進める =====
+const CK={n:()=>!s.sp,t:()=>s.by+s.age<(s.ws||s.by+18),v:()=>s.edu>=2&&s.path&&s.by+s.age<(s.ws||s.by+18),c:()=>s.work&&/正規|非正規|再雇用/.test(s.emp),w:()=>s.work,k:()=>s.kids.length,s:()=>s.sp,p:()=>s.par.some(q=>q.a),m:()=>s.sex==0,f:()=>s.sex==1,r:()=>s.rg==2,u:()=>s.rg==0,e:()=>s.edu>=3,h:()=>s.home.t>=2};
+function autoItems(y,a){const it=s.items;if(!it["家電"]&&y>=1955&&(a>=22||s.work)&&R()<.5)it["家電"]=1;if(!it["スマホ"]&&y>=2010&&a>=12&&R()<cl((y-2009)*.1,0,.9)*.5)it["スマホ"]=1;if(!it["パソコン"]&&y>=1995&&a>=15&&R()<.1+(s.edu>=3?.1:0))it["パソコン"]=1;if(!it["自転車"]&&a>=8&&R()<.3)it["自転車"]=1;if(!it["車"]&&s.work&&y>=1970&&a>=20&&s.rg>=1&&s.money>150&&R()<(s.rg==2?.5:.15)){it["車"]=1;it.car=1;s.money-=120;lg("通勤や買い物のために車を手に入れた。",{q:1})}}
+const mvStr=()=>{const a=s.age;return a<4?"抱っこ・ベビーカー":a<12?"徒歩":a<18?"徒歩・自転車":s.items.car?"車":s.rg==0?"電車・バス":s.rg==1?"自転車・バス":"徒歩（車が必要な土地）"};
+const ok_=c=>!c||c.split(",").every(k=>CK[k]());
+const ill=a=>ipt([[75,.02],[80,.05],[85,.1],[90,.12]],a,1);
+const netW=()=>s.money+s.inv+(s.home.t>=2?s.home.v:0)-s.home.loan-s.loan;
+const LV=[185,88,58,88];
+function livC(y){if(y<(s.ws||s.by+18))return 0;let c=s.home.t==0&&!s.sp&&s.age<30?70:LV[0];if(s.sp&&s.sp.al)c+=LV[1];for(const k of s.kids){const ka=y-k.by;if(ka<18)c+=LV[2];else if(ka<23&&k.stud)c+=LV[3]}if(s.age>=65)c*=.85;return c}
+function step(){
+if(s.end)return;
+if(s.started)s.age++;s.started=1;
+const y=s.by+s.age,a=s.age,x=s.sex,sch=y-s.sy-s.dly,n0=s.lg.length;
+if(y>(s.fut?9999:2026)){s.age=Math.max(0,s.age-1);fin("現在も、この人生は続いている。",1);return}
+{const st=stg();if(s.stg!==st){s.stg=st;s.fc=FSTAGE[st].def;if(!s.quick)chips()}if(au)s.fc=autoFocus()}
+if(H[y])lg("【"+H[y]+"】",{q:1});
+s.dz=0;const dz=D[y];if(dz&&dz[0].includes(s.pref)&&R()<(dz[3]||.2)){add(dz[1],"hp-10 hap-15 $-150",{x:1});s.dz=dz[2];if(dz[2]>=.01)ask(()=>dDisaster())}
+if(x==0&&y>=1937&&y<=1945&&a>=19&&a<=40){if(!s.sv&&R()<.55){s.sv=1;add("徴兵され、戦地へ赴いた。","hp-15 hap-20",{b:1,x:1})}if(s.sv==1)s.dz=Math.max(s.dz,.07)}
+if(s.sv==1&&y>1945){s.sv=2;add("復員し、故郷へ戻った。","hap+5",{b:1})}
+// --- 誕生・行事 ---
+if(a==0){add(`${s.sn0}${s.name}（${x?"女":"男"}）は${era(y)}、${sfx(s.pref)}の${["暮らしに余裕のない","ごく普通の","比較的裕福な"][s.cls]}${FJOB[s.fj]}の家庭に生まれた。`,"",{b:1,f:`この年・性別・出身地の生命表モデルでは、65歳まで生きる確率${(sv(y,x,s.pi0,s.mo,65,s.frz)*100).toFixed(0)}%、90歳まで${(sv(y,x,s.pi0,s.mo,90,s.frz)*100).toFixed(0)}%（厚生労働省の生命表を年代補間）`});
+lg(`${["都市部","地方都市","農山漁村"][s.rg]}で、${s.hh?"祖父母も同居する三世代の家":"家族だけの家"}に育った。実家の信仰は「${s.rlg}」。`,{q:1})}
+if(a==3){add("七五三のお祝いで、晴れ着を着て神社にお参りした。","hap+3 rl+1");if(y>=1930)ask(()=>dNursery())}
+if(a==5&&x==0)add("七五三（五歳）のお祝いをした。","hap+3");
+if(a==7&&x==1)add("七五三（七歳）のお祝いをした。","hap+3");
+if(sch==0){add("小学校に入学した。（四月の入学式）","hap+4 kn+2",{b:1,f:s.bm<=3?"早生まれ（1〜3月生まれ）の子は、学年の中で年齢が低い。":""})}
+if(sch==1&&y>=1950)ask(()=>dLessons());
+if(sch==5&&s.rg<2&&s.cls>=1&&y>=1960)ask(()=>dJuken());
+if(sch==6)add("中学校に進学した。","kn+2",{b:1});
+if(sch==7&&y>=1955)ask(()=>dClub());
+if(sch==8&&y>=1948&&!s.path)ask(()=>dHS());
+if(sch==9&&(s.hs==1||s.hs==2||s.hs==4)&&!s.hsL){s.hsL=1;add("高校に進学した。","hap+2 rl+2",{b:1})}
+if(sch==11&&s.hs==4&&!s.path)setPath(1);
+if(sch==11&&(s.hs==1||s.hs==2)&&!s.path)ask(()=>dPath());
+if(sch==12&&s.path&&s.edu>=2&&s.edu<=4&&!s.univL&&s.hs!=3){s.univL=1;add(s.edu>=3?"大学に進学した。":"専門学校・短大に進学した。","kn+2 hap+3 rl+2",{b:1});if(s.edu>=3)ask(()=>dUniLife())}
+if(s.path&&!s.job&&!s.jobAsked&&s.jobYear!=null&&y>=s.jobYear){s.jobAsked=1;ask(()=>dJob());ask(()=>dWhere());ask(()=>dLive())}
+if(s.job&&!s.work&&!s.retired&&s.emp!="専業"&&s.emp!="無職"&&y>=s.ws){s.work=true;s.ra=/自営|家族従業/.test(s.emp)?72:s.by+60<2013?60:65;lg(`${s.job.n}として働き始めた。`,{b:1})}
+if(a==20)add("成人式を迎えた。","hap+3 rl+2",{b:1});
+if((x==0&&(a==24||a==41||a==60))||(x==1&&(a==18||a==32||a==36||a==60))){const o={};if(!s.dd.yk){s.dd.yk=1;o.f="男性は数え25・42・61歳、女性は数え19・33・37歳が本厄とされる。"}add("厄年を迎え、お祓いを受けた。","hap-1",o)}
+if(a==60)add("還暦を迎え、家族が小さなお祝いを開いてくれた。","hap+4 rl+2",{b:1});
+if(a==70||a==77||a==80||a==88||a==90||a==99)add(`${{70:"古希",77:"喜寿",80:"傘寿",88:"米寿",90:"卒寿",99:"白寿"}[a]}のお祝いをしてもらった。`,"hap+4 rl+3",{b:1});
+// --- 人間関係 ---
+if([5,12,15,19,23,35].includes(a)&&s.fri.length<8){const f=un(y,R()<.5?0:1);s.fri.push(f);lg(`${f}と仲良くなった。`,{q:1});fx("rl+4")}
+if(!s.sp&&s.mT&&a>=s.mT&&a<=45&&!s.dd["m"+a]&&(s.job||a>=24)&&!s.exsp){s.dd["m"+a]=1;ask(()=>dMarry())}
+if(s.sp&&R()<ipt([[1950,.003],[1980,.006],[2000,.009],[2020,.0075]],y,1)){add(`${s.sp.n}と離婚した。`,"hap-10",{x:1});s.sp=null;s.exsp=1;if(x==1&&s.sn!=s.sn0&&R()<.8)s.sn=s.sn0}
+else if(s.sp&&R()<hz(y-s.sp.by,1-x,s.sp.by,80,0,s.pi,1)){add(`${s.sp.n}を見送った。`,"hp-5 hap-14",{b:1,x:1});s.sp=null;s.wid=1;s.mT=null}
+const wa=s.sp?(x?a:y-s.sp.by):0;
+if(s.sp&&s.kids.length<s.kt&&wa>=22&&wa<=43&&R()<(s.kids.length==0?(y-s.mY>=1?.33:.05):(y-s.kids[s.kids.length-1].by>=2?.4:0)))ask(()=>dKids());
+for(const k of s.kids){const ka=y-k.by;if(ka==6)lg(`${k.n}が小学校に入学した。`,{q:1});if(ka==18)lg(`${k.n}が高校を卒業した。`,{q:1});if(ka==22){k.job=J[wp(jobW(y,k.sx||0,2,s.pi,2,s.rg))].n;lg(`${k.n}が社会人になった。（${k.job}）`,{q:1})}if(ka==28&&!k.m&&R()<.6){k.m=1;k.sp=nm(k.by,1-(k.sx||0));add(`${k.n}が${k.sp}と結婚した。`,"hap+6 rl+2",{b:1});if(s.sex!=null)ask(()=>dKidWedding(k))}}
+if(a>=50)for(const k of s.kids)if(y-k.by>=27&&R()<.06){s.gk++;const g={n:un(y,R()<.5?0:1),by:y,p:k.n};s.gks.push(g);add(`${k.n}に子の${g.n}が生まれた。孫が${s.gk}人になった。`,"hap+8",{b:1})}
+for(const p of s.par)if(p.a){if(R()<hz(y-p.by,p.r=="母"?1:0,p.by,75,0,s.pi0,1)){p.a=0;add(`${p.r}が${y-p.by}歳で亡くなった。`,"hap-12 $-150",{b:1,x:1,f:"葬儀の流れや費用は地域・宗派で差が大きい（概算）。"});if(s.par.every(q=>!q.a)){const iv=[0,200,800][s.cls]*(.5+R());if(iv>0){s.money+=iv;lg(`実家の整理と相続で、約${Math.round(iv)}万円を受け継いだ。`,{q:1})}}}
+else if(y-p.by>=78&&!p.cd&&R()<.1){p.cd=1;ask(()=>dCare())}}
+// --- 決断 ---
+if(a>=26&&a<=44&&s.home.t<=1&&(s.work||s.sp)&&(s.dd.home||0)<2&&y-(s.dd.hy||0)>=4&&R()<.25){s.dd.home=(s.dd.home||0)+1;s.dd.hy=y;ask(()=>dHome())}
+if(s.kids.some(k=>{const ka=y-k.by;return ka>=6&&ka<=15})&&a>=30&&a<=52&&(s.dd.pta||0)<2&&R()<.12){s.dd.pta=(s.dd.pta||0)+1;ask(()=>dPTA())}
+if(a>=40&&a<=75&&(s.dd.cho||0)<3&&R()<.07){s.dd.cho=(s.dd.cho||0)+1;ask(()=>dChonai())}
+if(a>=26&&a<=42&&s.pi!=s.pi0&&!s.dd.ut&&R()<.07){s.dd.ut=1;ask(()=>dUturn())}
+if(a>=55&&a<=85&&s.par.every(p=>!p.a)&&!s.dd.gr&&R()<.15){s.dd.gr=1;ask(()=>dGrave())}
+if(y>=2018&&CK.c()&&a>=24&&a<=55&&!s.dd.sj&&R()<.08){s.dd.sj=1;ask(()=>dSide())}
+if(a>=20&&a<=45&&R()<.06&&(s.dd.hb||0)<2){s.dd.hb=(s.dd.hb||0)+1;ask(()=>dHobby())}
+if(a==35)ask(()=>dReunion());
+if(CK.c()&&a>=24&&a<=58&&R()<.035)ask(()=>dTransfer());
+if(au&&a>=18)autoSpend();
+if(y>=2023&&CK.c()&&a>=24&&a<=58&&!s.dd.ai&&R()<.2){s.dd.ai=1;ask(()=>dAI())}
+if(s.kids.length)for(const k of s.kids){const ka=y-k.by;if(ka>=6&&ka<=12&&!k.w&&R()<.15){k.w=1;ask(()=>dKidWish(k))}if(ka==12&&!k.sc&&s.rg<2){k.sc=1;ask(()=>dKidSchool(k))}}
+if(s.work&&a>=s.ra&&!s.dd["ret"+s.ra]){s.dd["ret"+s.ra]=1;ask(()=>dRetire())}
+if(a==65&&!s.dd.pen){s.dd.pen=1;ask(()=>dPension())}
+if(a==66&&!s.work&&s.retired&&!s.dd.after){s.dd.after=1;ask(()=>dAfter())}
+if(a==75&&!s.dd.will){s.dd.will=1;ask(()=>dWill())}
+if(a>=75&&!s.care&&R()<ill(a)){s.care=1;add("体が弱り、要介護の認定を受けた。","hp-12 hap-4",{x:1,f:"要介護（要支援）の認定率は、85〜89歳で約5割、90〜94歳で約7割（厚生労働省）。"});ask(()=>dNursing())}
+if(BQ[a])s.q.push({tt:"ひと息",ds:BQ[a](),ta:1,d:1,o:[O("書き留めて、人生を続ける","書いたことは、この人生の記録に残ります","","",t=>{if(t&&t.trim()){s.notes.push({a,t:t.trim()});lg("思いを残した："+t.trim().slice(0,60),{b:1})}}),O("胸にしまって、人生を続ける","","","")]});
+// --- ランダムな出来事 ---
+for(const e of EV)if(a>=e[0]&&a<=e[1]&&R()<e[2]&&y>=(e[6]||0)&&y<=(e[7]||9999)&&ok_(e[5])&&(s.dn[e[3]]||0)<(ONCE.test(e[3])?1:3)){s.dn[e[3]]=(s.dn[e[3]]||0)+1;add(e[3],e[4],e[8]?{f:e[8]}:{});if(e[9]&&DEC[e[9]])ask(()=>DEC[e[9]]())}
+let fl=0;for(let i=0;i<10&&fl<2;i++){const f=pick(FL);if(a>=f[0]&&a<=f[1]&&R()<f[2]&&y>=(f[5]||0)&&y<=(f[6]||9999)&&ok_(f[4])&&(s.dn[f[3]]||0)<2){s.dn[f[3]]=(s.dn[f[3]]||0)+1;lg(f[3],{q:1});fl++}}
+autoItems(y,a);for(const h in s.hobs)s.hobs[h]=Math.min(9.9,s.hobs[h]+(/趣味|習い事|部活|サークル|旅|遊ぶ/.test(fcur()[0])?.4:.12));
+// --- お金 ---
+const f=fcur()[2];s.sq=cl(s.sq+(f[5]||0)*.6);
+let ri=0,earn=0,sinc=0,pn=0,repay=0,hc=0;
+if(s.work){const r=inc()*f[0];ri=r*g(y);earn=r*.78;s.yw++;if(s.emp=="正規"||s.emp=="再雇用"){s.kyrs++;s.avgI+=(r-s.avgI)/s.kyrs}else if(s.emp=="非正規"){s.kyrs+=.5}}
+else if(s.path&&!s.job&&a>=16&&a<22&&s.baito)earn=s.baito;
+if(a>=s.ps){pn=pens()*.9;ri+=pn*0}
+if(s.sp&&s.sp.al&&s.sp.inc>0&&y-s.sp.by<65)sinc=s.sp.inc*.78;
+if(s.loan>0&&s.work){repay=Math.min(s.loan,25);s.loan-=repay}
+const hm=s.home;if(hm.t==2){hc=105;hm.loan=Math.max(0,hm.loan-hc*.7);hm.v*=.992;if(y-hm.y>=35){hm.t=3;hm.loan=0;lg("住宅ローンを完済した。",{b:1});fx("hap+6")}}else if(hm.t==3){hc=15;hm.v*=.992}else if(hm.t==1)hc=85;else hc=a>=20&&s.work?20:0;
+const med=(a>=70?20:a>=50?5:0)*(s.ins?.7:1)+(s.care?40:0),liv=livC(y);
+s.cf={earn,pn:pn,sinc,liv:-liv,house:-hc,med:-med,repay:-repay};
+s.money+=earn+pn+sinc-liv-hc-med-repay;if(s.money<0)s.money*=1.03;if(s.money<-300)s.money=-300;s.inv*=1.02;
+s.rr=s.work?inc()*f[0]:0;s.ri=ri+pn;s.tot+=ri+pn;const nw=netW();s.pk=Math.max(s.pk,nw);
+// --- 状態 ---
+s.hp=cl(s.hp+f[1]+(s.hp<100&&a<60?2:0)-(a>40?.5:0)-(a>65?1:0));
+s.hap=cl(s.hap+f[2]+((50+(s.hp-70)*.2+(s.sp?6:0)+(s.kids.length?3:0)+(s.money>300?4:0)-(s.money<0?12:0)+(s.emp=="非正規"?-2:0)+(s.rl-50)*.1)-s.hap)*.25);
+s.kn=cl(s.kn+(sch>=0&&!s.job&&sch<16?2.5:.2)+f[3]);
+s.rl=cl(s.rl+((45+(s.sp?12:0)+(s.kids.length?6:0)+s.fri.length*1.5)-s.rl)*.2+f[4]);
+if(s.lg.length==n0)lg(a<3?"家族に見守られて、すくすくと育った。":a<6?"友達と遊んで過ごした。":CK.t()?(s.edu>=2&&s.path&&a>=18?"授業とアルバイトで日々が過ぎた。":"学校と家を行き来して過ごした。"):s.emp=="専業"?"家事と子育てに追われた。":s.work?"仕事に追われつつ、日々が過ぎた。":"穏やかな一年だった。",{q:1});
+s.h.push({a,hap:s.hap,inc:ri+pn,nw});
+for(const q of s.pe)if(q.al&&R()<hz(a,q.sx,s.frz?2024-a:s.by,100,0,PN.indexOf(q.p),1)){q.al=0;q.d=a;lg(`同じ1秒に生まれた${q.n.split(" ")[1]}が${a}歳で亡くなった。`,{q:1})}
+if(R()<hz(a,x,s.frz?2024-a:s.by,s.hp,s.dz,s.pi,s.mo)){const c=cause(a);lg(`${a}歳、${c}で生涯を閉じた。`,{b:1,x:1,f:"死亡確率は年齢・性別・時代・都道府県別の生命表に基づく。令和6年簡易生命表の平均寿命は男81.09年・女87.13年（厚生労働省）"});s.cod=c;ui();fin(`${a}歳で亡くなった。`,0);return}
+ui();
+}
+// ===== 決断ダイアログ =====
+const BQ={5:()=>`${s.name}、5歳。同じ年・性別の日本の子どものうち${(100-sv(s.by,s.sex,s.pi0,s.mo,5,s.frz)*100).toFixed(1)}%は、5歳の誕生日を迎えられません。この子は迎えることができました。あなたの5歳のころは、どんなふうでしたか？そのころ当たり前のように手にしていたものを、ひとつ思い浮かべてみてください。`,15:()=>"15歳。あなたが15歳のころ、いちばん大切にしていたものは何でしたか？",30:()=>`${s.name}、30歳。${s.name}の人生とあなたの人生は、何が同じで、何が違いますか？`,50:()=>"50歳。ここまでで、いちばん助けられた人を思い浮かべてみてください。",70:()=>"70歳。人生で「やってよかった」と思えることは何ですか？"};
+function flush(){
+if(s.end)return;
+let o=null;while(s.q.length){const it=s.q.shift();o=typeof it=="function"?it():it;if(o)break}
+if(!o){busy=false;loop();return}
+busy=true;skip=false;cur=o;o.dd0=o.d<0?R()*o.o.length|0:o.d;
+if(s.quick){pickO(autoPick(o));return}
+showDec(o);if(au)o.t=setTimeout(()=>pickO(autoPick(o)),o.ta?500:800);
+}
+function pickO(i){if(!cur)return;const o=cur,tx=!s.quick&&$("ta")?$("ta").value:"";cur=null;clearTimeout(o.t);if(!s.quick){$("md").hidden=true;$("dk").hidden=true}const it=o.o[i];if(!o.ta)lg("決断："+it[0],{q:1});fx(it[3]);if(it[4])it[4](tx);if(!s.quick)ui();flush()}
+function loop(){clearTimeout(T);if(!s||s.end||pz||busy||s.quick)return;saveCur();T=setTimeout(()=>{step();flush()},skip?40:PACE/mult)}
+function runQuick(){s.quick=true;let n=0;while(!s.end&&n++<200){step();flush();}}
+
+// ===== 画面描画 =====
+const tt=m=>{const e=$("tt");e.textContent=m;e.hidden=false;setTimeout(()=>e.hidden=true,2000)};
+const mdc=()=>{$("md").hidden=true};
+const mdo=h=>{$("md").innerHTML=`<div role="dialog">${h}</div>`;$("md").hidden=false};
+const NUM=v=>Math.round(v).toLocaleString();
+function showDec(o){
+const d=o.dd0,ta=o.ta;let pe="";
+if(ta)pe=`<div class="fb">同じ1秒に生まれた人たち — ${s.pe.map(p=>p.al?`${p.n.split(" ")[1]}（${sfx(p.p)}）：${s.age<p.e?"在学中":p.j}`:`<s>${p.n.split(" ")[1]}</s>`).join("・")}</div>`;
+mdo(`<div class="dh"><span>${ta?"ひと息":"大きな決断"}</span><span><b>${s.age}歳 · ${s.by+s.age}年</b> <button id="dn0">いったん下ろす ▾</button></span></div><h3 class="s">${o.tt}</h3><p>${o.ds}</p>${o.f?`<div class="fb">資料　${o.f}</div>`:""}${pe}${ta&&!s.ed?'<textarea id="ta" rows="3" placeholder="例：書かなくても大丈夫です"></textarea>':""}`+o.o.map((x,i)=>`<button class="o${i==d?" d":""}" data-i="${i}"><b>${i+1}</b>　${x[0]}<small>${x[1]||hint(x[3])}</small></button>`).join("")+`<p style="text-align:center;margin:10px 0 0"><button id="au0">これからの決断をおまかせにする</button></p>${au?'<small>まもなく選択が自動で進みます。カードを押すと止まります。 <button id="au1">おまかせをオフにする</button></small><div class="cdn"><i id="cdi"></i></div>':""}`);
+if(au)setTimeout(()=>{const i=$("cdi");if(i)i.style.width="100%"},30)}
+function avatar(){const c=$("av");if(!c||!c.getContext)return;const g=c.getContext("2d");if(!g)return;const a=s.age,x=s.sex;
+g.fillStyle="#22302b";g.fillRect(0,0,32,32);
+const hr=a>=70?"#e9e9e9":a>=55?"#8d8d8d":a>=40?"#3a3a3a":"#161616",sk="#efc7a0",bs=a<3?"#f4f0e8":a<12?"#4fa0d8":a<19?"#26334d":a<65?(x?"#9a5a78":"#4a5568"):"#8a7a58";
+const hd=a<3?9:a<12?10:12,hy=a<3?13:a<12?11:8,bx=a<3?10:a<12?9:7,bw=a<3?12:a<12?14:18;
+g.fillStyle=bs;g.fillRect(bx,hy+hd+1,bw,32-hy-hd-1);
+g.fillStyle=sk;g.fillRect(16-hd/2,hy,hd,hd);
+g.fillStyle=hr;g.fillRect(16-hd/2,hy-1,hd,3);if(x&&a>=3){g.fillRect(16-hd/2-1,hy,2,hd+2);g.fillRect(16+hd/2-1,hy,2,hd+2)}
+g.fillStyle="#222";g.fillRect(16-hd/4-1,hy+hd/2,1,1);g.fillRect(16+hd/4,hy+hd/2,1,1)}
+function scene(){const c=$("sc");if(!c||!c.getContext)return;const g=c.getContext("2d");if(!g)return;const y=s.by+s.age,n=(s.age*7+s.by)%3==0;
+g.fillStyle=n?"#14203a":"#9fd0e8";g.fillRect(0,0,200,60);
+if(n){g.fillStyle="#f5e9a8";g.fillRect(160,8,6,6)}else{g.fillStyle="#fff";g.fillRect(30,10,18,4);g.fillRect(110,16,22,4)}
+g.fillStyle=n?"#1d4a35":"#58a85a";g.fillRect(0,40,200,20);
+if(s.rg==0){g.fillStyle=n?"#2a3550":"#8a9ab0";[100,120,140,175].forEach((x0,i)=>g.fillRect(x0,10+i*4,14,32-i*4))}
+const hs=(x0,k)=>{g.fillStyle=k;g.fillRect(x0,28,22,14);g.fillStyle="#8b3a2e";g.fillRect(x0-2,24,26,5);g.fillStyle=n?"#ffd86b":"#7a5a3a";g.fillRect(x0+8,32,6,10)};
+hs(18,"#d9c7a0");if(s.age>=25&&s.rg!=0)hs(160,"#c9b090");
+if(y>=1950){g.fillStyle="#5a4630";g.fillRect(112,18,2,24);g.fillRect(108,20,10,1)}
+if(s.items.car&&s.age>=20){g.fillStyle="#c04040";g.fillRect(140,38,16,5);g.fillRect(143,35,9,4)}
+const pp=(x0,k,h)=>{g.fillStyle=k;g.fillRect(x0,42-h,4,h);g.fillStyle="#f0c8a0";g.fillRect(x0,40-h,4,3)};
+let x0=48;pp(x0,"#c2415f",s.age<15?6:10);x0+=8;
+s.par.forEach(q=>{if(q.a&&s.age<30&&x0<150){pp(x0,"#6a8fd0",10);x0+=8}});
+if(s.sp&&x0<150){pp(x0,"#d9b45a",10);x0+=8}
+s.kids.forEach(k=>{if(s.by+s.age-k.by<30&&x0<150){pp(x0,"#5fd1a5",5+Math.min(5,s.by+s.age-k.by));x0+=7}})}
+function ui(){
+if(s.quick)return;
+const y=s.by+s.age,rgN=["都市部","地方都市","農山漁村"][s.rg];
+$("age").textContent=s.age;$("shb").hidden=s.age<15;$("yr").textContent=`${y}年 · ${era(y)} · ${s.sn} ${s.name}`;$("pg").style.width=Math.min(100,s.age/84*100)+"%";
+const hm=["実家","賃貸","持ち家（ローン）","持ち家"][s.home.t],it=Object.keys(s.items).filter(k=>s.items[k]).join("・")||"—";
+$("cd").innerHTML=`<div class="idh"><span>身元記録 · JPN</span><span>${y}</span></div><div class="idb"><div class="ph"><canvas id="av" width="32" height="32"></canvas><div><div class="nm s">${s.sn} ${s.name}</div><small>${s.sex?"女":"男"}・${s.age}歳</small>${s.sn!=s.sn0?`<small>旧姓 ${s.sn0}</small>`:""}</div></div><table><tr><td>出生</td><td>${era(s.by)}${s.bm}月</td></tr><tr><td>出生地</td><td>${sfx(s.pl[0])}</td></tr><tr><td>現住所</td><td>${sfx(s.pref)}（${rgN}）</td></tr><tr><td>家庭</td><td>${["余裕のない","普通","裕福"][s.cls]}・${FJOB[s.fj]}${s.hh?"・三世代":""}</td></tr><tr><td>信仰</td><td>${s.rlg}</td></tr><tr><td>学歴</td><td>${s.age>=15&&s.path?EDU[s.edu]:"—"}</td></tr><tr><td>職業</td><td>${s.job?s.job.n+(s.emp?"（"+s.emp+"）":""):"—"}</td></tr><tr><td>住まい</td><td>${hm}</td></tr><tr><td>趣味</td><td>${Object.keys(s.hobs).map(k=>k+" Lv"+Math.floor(s.hobs[k])).join("・")||"—"}</td></tr><tr><td>移動</td><td>${mvStr()}</td></tr><tr><td>友人</td><td>${s.fri.length}人</td></tr><tr><td>持ち物</td><td>${it}</td></tr></table><div class="mrz">I&lt;JPN${String(seed).padStart(9,"0")}&lt;&lt;&lt;&lt;&lt;&lt;&lt;<br>${String(s.by).slice(2)}${String(s.bm).padStart(2,"0")}01${s.sex?"F":"M"}${String(y).slice(2)}&lt;&lt;JPN&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div></div>`;
+avatar();
+const b=(l,v,c)=>`${l}　${v|0}<div class="bar"><i style="width:${v}%;background:${c}"></i></div>`;
+$("sb").innerHTML=`<h4>状態（0〜100）</h4>${b("健康",s.hp,"var(--ac)")}${b("幸福",s.hap,"var(--yl)")}${b("知識",s.kn,"var(--bl)")}${b("人間関係",s.rl,"var(--pk)")}<details><summary class="mu">状態は何を表していますか？</summary><small>今年の重点、出来事、お金の使い方で変わります。健康が低いと亡くなる確率が上がります。</small></details>`;
+const nw=netW(),cf=s.cf||{},ln=(l,v)=>Math.abs(v)<.5?"":`<div><span>${l}</span><span class="${v>=0?"pos":"neg"}">${v>=0?"+":""}${Math.round(v)}</span></div>`;
+$("fi").innerHTML=`<h4>お金（2020年の物価で換算）</h4>純資産　<b class="s" style="font-size:1.2rem">${NUM(nw)}万円</b><small>貯金${NUM(s.money)}・投資${NUM(s.inv)}${s.home.t>=2?"・住宅"+NUM(s.home.v-s.home.loan):""}${s.loan?"・奨学金−"+NUM(s.loan):""}</small>年収　${NUM(s.ri)}万円<small>当時の額面${s.rr>0?"・給与所得者の上位約"+Math.max(1,Math.round(incRank(s.rr)))+"%（概算）":""}${s.age>=s.ps?"・年金月約"+(pens()*.9/12).toFixed(1)+"万円":""}</small><div class="cf"><small>この1年の増減（万円）</small>${ln("収入（手取り）",cf.earn||0)}${ln("年金",cf.pn||0)}${ln("配偶者の収入",cf.sinc||0)}${ln("生活費",cf.liv||0)}${ln("住居費",cf.house||0)}${ln("医療・介護",cf.med||0)}${ln("奨学金の返済",cf.repay||0)}</div>`;
+const yb=k=>y-k.by,kst=k=>{const ka=yb(k);return ka<3?"乳幼児":ka<6?"保育園・幼稚園":ka<12?"小学生":ka<15?"中学生":ka<18?"高校生":ka<22?"学生":k.job?(k.job+(k.m?"・既婚":"")):"社会人"},kid=s.kids.map(k=>`<small>${k.n}（${yb(k)}歳・${kst(k)}${k.sp?"・配偶者 "+k.sp:""}）</small>`).join("")||"なし";
+$("fm").innerHTML=`<h4>家族と暮らし</h4>`+s.par.map(p=>p.a?`${p.r}：${p.n}（${y-p.by}歳）`:`<s>${p.r}：${p.n}</s><small>亡くなった</small>`).join("<br>")+`<br>きょうだい：${s.sib.filter(k=>k.by<=y).map(k=>k.n+"（"+(y-k.by)+"歳）").join("・")||"なし"}<br>配偶者：${s.sp?s.sp.n+"（"+(y-s.sp.by)+"歳・"+s.sp.emp+"）":"なし"}${s.exsp?"<small>離婚歴あり</small>":""}<br>子：${s.kids.length?kid:"なし<br>"}孫：${s.gk}人${s.gks.length?"<small>"+s.gks.map(g=>g.n+"（"+(y-g.by)+"歳）").join("・")+"</small>":""}`;
+$("pe").innerHTML=`<h4>同じ1秒に生まれた人たち（日本）</h4>`+s.pe.map(p=>p.al?`${p.n}<small>${sfx(p.p)}・${s.age<6?"幼い":s.age<p.e?"学校に通っている":p.j+(p.m&&s.age>=p.mt?"・パートナーと同居":"")+(p.m&&s.age>=p.mt+2&&p.k?"・子ども"+Math.min(p.k,Math.floor((s.age-p.mt)/2))+"人":"")}</small>`:`<s>${p.n}</s><small>${p.d}歳で亡くなった</small>`).join("");
+$("mp").innerHTML=s.h.map(r=>`<i title="${r.a}歳・幸福${r.hap|0}" style="background:rgba(95,209,165,${.15+r.hap/125})"></i>`).join("");
+if(!s.scp){let S=1;s.scp=[];for(let a=0;a<=105;a++){s.scp.push(S);S*=1-hz(a,s.sex,s.frz?2024-a:s.by,100,0,s.pi0,s.mo)}}
+const X=10+Math.min(s.age,105)*2.67,pt=s.scp.map((v,a)=>(10+a*2.67)+","+(90-v*80)).join(" ");
+$("sv2").innerHTML=`<svg viewBox="0 0 300 100"><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${pt}"/><line x1="${X}" x2="${X}" y1="10" y2="90" stroke="var(--pk)"/></svg><small>生まれたとき、${s.age}歳まで生きる確率は約${(s.scp[Math.min(s.age,105)]*100).toFixed(0)}%</small>`;
+$("sct").textContent=`${sfx(s.pref)}の${rgN}・${s.job&&s.work?s.job.n:s.age<6?"幼い":s.age<19?"学生":s.retired?"退職後":"—"}・家族${1+(s.sp?1:0)+s.kids.length}人`;
+if($("fc").dataset.st!==s.stg){chips();$("fc").dataset.st=s.stg}$("fc").querySelectorAll("button").forEach((e,i)=>{e.classList.toggle("on",i==s.fc)});
+scene();
+}
+// ---- お金を使う・投資 ----
+const kU=()=>s.kids.filter(k=>s.by+s.age-k.by<18);
+const SH=[["家族・友人と外食・プレゼント",3.2,"rl+3 hap+2",0],["友人たちにごちそう",2.7,"rl+3",0],["帰省（交通費・お土産）",8,"rl+3 hap+2",0,()=>s.par.some(p=>p.a)],["お年玉・お祝い",3,"rl+2",0,()=>s.age>=22],
+["国内旅行（家族と）",29.4,"hap+6 rl+3",0,()=>s.sp||kU().length],["国内旅行（夫婦ふたりで）",18.8,"hap+6 rl+4",0,()=>s.sp],["国内旅行（友人たちと）",16.8,"hap+5 rl+3",0],["国内旅行（きょうだいと）",10.5,"hap+4 rl+3",0,()=>s.sib.length],["国内旅行（ひとりで）",10.5,"hap+4",0],["海外旅行",35,"hap+7 kn+2",1970],["温泉・日帰りのレジャー",6,"hap+3 hp+1",0],
+["健康診断・人間ドック",14.7,"hp+5",0,()=>s.age>=30],["ジム・パーソナルトレーニング",24,"hp+6 hap+1",1995,()=>s.age>=20],["医療保険・生命保険（年額）",12,"hap+1",0,()=>!s.ins&&s.age>=22,()=>{s.ins=1}],
+["本・習い事",5,"kn+4",0],["資格・社会人講座",15,"kn+5 sq+1",0,()=>s.age>=20],["子どもの塾・習い事（子ども全員）",56,"rl+2",0,()=>kU().length>1],["子どもの塾・習い事（ひとりだけ）",14.7,"rl+1",0,()=>kU().length>=1],
+["自転車",3.4,"hap+2 hp+1",0,()=>!s.items["自転車"],()=>{s.items["自転車"]=1}],["バイク",30,"hap+3",1955,()=>!s.items["バイク"]&&s.age>=16,()=>{s.items["バイク"]=1}],["車",166,"hap+4",1965,()=>!s.items["車"]&&s.age>=18,()=>{s.items["車"]=1;s.items.car=1}],["テレビ・冷蔵庫・洗濯機",13.7,"hap+3",1955,()=>!s.items["家電"],()=>{s.items["家電"]=1}],["パソコン",20,"hap+2 kn+2",1995,()=>!s.items["パソコン"],()=>{s.items["パソコン"]=1}],["スマートフォン",8,"hap+2 rl+2",2010,()=>!s.items["スマホ"],()=>{s.items["スマホ"]=1}],
+["積立投資（NISA・iDeCoなど）",24,"hap+0",2001,()=>s.work,()=>{s.inv+=24}],["マイホームを買う（小さめ・頭金）",220,"hap+5",1960,()=>s.home.t<2&&s.age>=25,()=>{s.home={t:2,v:2200,loan:1980,y:s.by+s.age};lg("小さめのマイホームを買った。",{b:1})}],["マイホームを買う（ふつう・頭金）",320,"hap+6",1960,()=>s.home.t<2&&s.age>=25,()=>{s.home={t:2,v:3200,loan:2880,y:s.by+s.age};lg("マイホームを買った。",{b:1})}],
+["仏壇・お墓の準備",150,"hap+2 rl+2",0,()=>s.age>=60&&!s.grave,()=>{s.grave=1}],["ボランティア・寄付",5,"hap+2 rl+1",0,()=>s.age>=18]];
+function autoSpend(){const y=s.by+s.age,pool=SH.filter(x=>y>=x[3]&&(!x[4]||x[4]())&&x[1]<=s.money*.12&&!/マイホーム|積立|仏壇|車|バイク/.test(x[0]));if(!pool.length||R()>.45)return;const x=pick(pool);s.money-=x[1];fx(x[2]);if(x[5])x[5]();lg(`${x[0]}にお金を使った。`,{q:1})}
+function shopR(){const y=s.by+s.age;shopL=SH.filter(x=>y>=x[3]&&(!x[4]||x[4]()));mdo(`<div class="dh"><span>お金を使う・投資</span><span></span></div><h3 class="s">貯金 ${NUM(s.money)}万円</h3><small>2020年の物価に換算した概算額です。</small>`+shopL.map((x,i)=>`<button class="o sh" data-i="${i}"${s.money<x[1]?" disabled":""}>${x[0]}<small>${x[1]}万円・${hint(x[2])||(x[0].includes("積立")?"年2%で増える（仮定）":"")}</small></button>`).join("")+`<p style="text-align:center"><button id="cl0">閉じる</button></p>`)}
+function shop(){if(cur||s.end||!$("md").hidden||s.age<15)return;busy=true;clearTimeout(T);shopR()}
+function buy(i){const x=shopL[i];s.money-=x[1];fx(x[2]);if(x[5])x[5]();lg(`${x[0]}に${x[1]}万円を使った。`,{q:1});ui();shopR()}
+// ---- 日本の統計 ----
+function e0p(Y,x,p){let l=1,T=0;for(let a=0;a<=105;a++){const d=l*hz(a,x,Y-a,100,0,p,1),l2=l-d;T+=a==0?l2+.2*d:l2+.5*d;l=l2}return T}
+function statsHTML(){const y=Math.min(2050,s.by+s.age),f=(l,v)=>`<div>${l}</div><div>${v}</div>`,p=s.pi;
+return `<div class="dh"><span>日本の${y}年の統計</span><span></span></div><h3 class="s">日本の${y}年（${era(y)}）</h3><div class="sg">${f("人口",NUM(ipt(POP,y,1))+"万人")}${f("65歳以上の割合",ipt(AGD,y,1).toFixed(1)+"%")}${f("平均寿命（男／女・モデル）",e0p(y,0,-1).toFixed(1)+"／"+e0p(y,1,-1).toFixed(1)+"年")}${f("合計特殊出生率",ipt(TFR,y,1).toFixed(2))}${f("高校等への進学率（男／女）",ipt(HSR,y,1).toFixed(0)+"／"+ipt(HSR,y,2).toFixed(0)+"%")}${f("大学進学率（男／女）",ipt(UNR,y,1).toFixed(0)+"／"+ipt(UNR,y,2).toFixed(0)+"%")}${f("平均初婚年齢（夫／妻）",ipt(MSA,y,1).toFixed(1)+"／"+ipt(MSA,y,2).toFixed(1)+"歳")}${f("50歳時の未婚割合（男／女）",ipt(UNM,y,1).toFixed(0)+"／"+ipt(UNM,y,2).toFixed(0)+"%")}${f("見合い結婚の割合",(ipt(OMI,y,1)*100).toFixed(0)+"%")}${f("非正規雇用の割合（概数）",ipt(NRG,y,1).toFixed(0)+"%")}${f("第1／2／3次産業の就業割合",ipt(IND,y,1).toFixed(0)+"／"+ipt(IND,y,2).toFixed(0)+"／"+ipt(IND,y,3).toFixed(0)+"%")}${f(sfx(s.pref)+"の第1次産業割合",prim(p,y).toFixed(1)+"%")}</div><small style="margin-top:8px">出典：国勢調査、人口動態統計、学校基本調査、出生動向基本調査（国立社会保障・人口問題研究所の人口統計資料集など）、労働力調査。年と年のあいだは直線で補間しています。非正規雇用・人口・高齢化率は概数です。2025年以降は予測や仮定を含みます。</small><p style="text-align:center"><button id="cl0">閉じる</button></p>`}
+
+// ===== 続きから・共有カード・ろうそく・整理・都道府県の統計・ショートカット =====
+function saveCur(){if(!s||s.end||s.quick||!s.lg)return;try{const o=JSON.stringify({s,seed,tone,PACE,mult},(k,v)=>k=="q"?undefined:v instanceof Set?{__set:[...v]}:v);localStorage.setItem("cur8jp",o)}catch(e){}}
+function clearCur(){try{localStorage.removeItem("cur8jp")}catch(e){}}
+function resumeCur(){try{const d=JSON.parse(localStorage.getItem("cur8jp"),(k,v)=>v&&v.__set?new Set(v.__set):v);s=d.s;seed=d.seed;tone=d.tone||"bal";PACE=d.PACE||42857;mult=d.mult||1;s.q=[];s.quick=false;s.W=s.pwm=="b"?PB:PW;R=mk(seed*7919+s.age*31+1);cur=null;busy=false;skip=false;pz=false;au=false;
+$("st0").hidden=true;$("top").hidden=$("app").hidden=false;$("lg").innerHTML="";s.lg.slice(-250).forEach(x=>$("lg").prepend(eh(x)));chips();$("fc").dataset.st=s.stg;$("au").classList.remove("on");ui();flushNow()}catch(e){tt("続きを読み込めませんでした")}}
+function flushNow(){busy=false;loop()}
+function curInfo(){try{const c=localStorage.getItem("cur8jp");if(!c)return null;const d=JSON.parse(c);return d.s&&!d.s.end?d.s:null}catch(e){return null}}
+const RGN=["都市部","地方都市","農山漁村"];
+function lifeT(g){g=g||s;const r=RGN[g.rg];return `${sfx(g.pl&&g.pl[0]!==undefined?g.pl[0]:PN[g.pi0])}${r?"の"+r:""}で${g.sex?"女の子":"男の子"}として生まれ、${g.age}歳まで生きました`}
+
+// ---- v4.3 出生届・最期の記録・同じ1秒の人たち ----
+const lifeExp=(sx,y,p,fz)=>{let l=1,T=0;for(let a=0;a<=105;a++){const d=l*hz(a,sx,fz?2024-a:y,100,0,p,1),l2=l-d;T+=a==0?l2+.2*d:l2+.5*d;l=l2}return T};
+const CLSN=["下位20%の家庭（暮らしに余裕がない）","中間層の家庭（上位20〜80%）","上位20%の家庭（比較的裕福）"];
+function settlePeers(){if(!s.pe||!s.pe.some(p=>p.al))return;const r=mk(((seed|0)*131+17)|0);for(const q of s.pe){if(!q.al)continue;for(let a=s.age+1;a<=110;a++){if(a==110||r()<hz(a,q.sx,s.frz?2024-a:s.by,100,0,PN.indexOf(q.p),1)){q.al=0;q.d=a;break}}}}
+function bcHTML(){const y=s.by,x=s.sex,e0=lifeExp(x,y,s.pi0,s.frz),p5=(1-sv(y,x,s.pi0,s.mo,5,s.frz))*100,s90=sv(y,x,s.pi0,s.mo,90,s.frz)*100,pr=s.W[s.pi0]/s.W.reduce((a,b)=>a+b,0)*100,rgN=RGN[s.rg];
+return `<small>出生届</small><div class="bcp"><div class="idh"><span>出生届 · JPN</span><span>${y}</span></div><div class="idb"><div class="nm s" style="font-size:1.5rem;margin-bottom:6px">${s.sn} ${s.name}</div><table>
+<tr><td>性別</td><td>${x?"女の子":"男の子"}</td></tr>
+<tr><td>生まれ</td><td>${era(y)}${s.bm}月（${y}年）</td></tr>
+<tr><td>出生地</td><td>${sfx(s.pref)}（${rgN}）</td></tr>
+<tr><td>生まれる確率</td><td>${pr>=1?pr.toFixed(1):pr.toFixed(2)}%（${s.pwm=="b"?"出生数の比":"人口の比"}）</td></tr>
+<tr><td>家庭</td><td>${CLSN[s.cls]}</td></tr>
+<tr><td>実家</td><td>${FJOB[s.fj]}${s.hh?"・三世代同居":""}</td></tr>
+<tr><td>信仰</td><td>${s.rlg}</td></tr>
+<tr><td>平均寿命</td><td>${e0.toFixed(1)}歳（${y}年生まれの${x?"女性":"男性"}・${sfx(s.pl[0])}、モデル上）</td></tr>
+<tr><td>5歳まで</td><td>この条件の子どもの約${p5<10?p5.toFixed(1):p5.toFixed(0)}%は、5歳の誕生日を迎えられません</td></tr>
+<tr><td>90歳まで</td><td>生きる確率は約${s90.toFixed(0)}%</td></tr>
+<tr><td>同じ1秒に<br>生まれた人</td><td>${s.pe.map(p=>`${p.n}（${p.sx?"女":"男"}・${sfx(p.p)}）`).join("<br>")}</td></tr></table></div></div>
+<small class="sec">どこで、誰の子として生まれるかは、決められません。あなたがそうだったように。</small>
+<p class="row"><button id="bc0" class="pk">人生を始める</button><button id="bcs">誕生カードを保存</button></p>`}
+function startLife(){$("bc").hidden=true;$("top").hidden=$("app").hidden=false;$("mb").classList.toggle("on",$("mu").checked);step();ui();flush()}
+function birthBlob(cb){const c=document.createElement("canvas");c.width=1200;c.height=630;const g=c.getContext&&c.getContext("2d");if(!g){cb(null);return}
+const F='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',x=s.sex,y=s.by,e0=lifeExp(x,y,s.pi0,s.frz),p5=(1-sv(y,x,s.pi0,s.mo,5,s.frz))*100;
+g.fillStyle="#0b0f0e";g.fillRect(0,0,1200,630);g.fillStyle="#c2415f";g.fillRect(0,0,1200,10);
+g.fillStyle="#7f9189";g.font="24px "+F;g.fillText("出生届 · 日本の1.25億分の1",60,70);
+g.fillStyle="#d9e4de";g.font="600 76px "+F;g.fillText(s.sn+" "+s.name,60,170);
+g.fillStyle="#7f9189";g.font="28px "+F;g.fillText(`${era(y)}${s.bm}月生まれ　${x?"女の子":"男の子"}`,60,220);
+g.fillStyle="#d9e4de";g.font="34px "+F;
+[`${sfx(s.pref)}（${RGN[s.rg]}）に生まれました`,CLSN[s.cls],`平均寿命 ${e0.toFixed(1)}歳／5歳まで生きられない確率 ${p5<10?p5.toFixed(1):p5.toFixed(0)}%`,`実家：${FJOB[s.fj]}`].forEach((t,i)=>g.fillText(t,60,300+i*58));
+g.fillStyle="#7f9189";g.font="26px "+F;g.fillText("同じ1秒に生まれた人："+s.pe.map(p=>p.n.split(" ")[1]).join("・"),60,540);
+g.fillStyle="#d9e4de";g.font="30px "+F;g.fillText("どこで、誰の子として生まれるかは、決められません。",60,590);
+c.toBlob(b=>cb(b),"image/png")}
+function birthDlg(){birthBlob(b=>{if(!b){tt("この環境では画像をつくれません");return}const u=URL.createObjectURL(b);mdo(`<div class="dh"><span>誕生カード</span><span></span></div><h3 class="s">誕生カード</h3><img src="${u}" alt="誕生カード" style="width:100%;border-radius:4px"><p class="row"><a id="dl" href="${u}" download="tanjo_card.png"><button>画像を保存</button></a><button id="cl0">閉じる</button></p><small>画像はこの端末の中でつくっています。</small>`)})}
+function endRec(){const x=s.sex,y=s.by,d=Math.round(s.age*365.25),dead=!!s.dead,e0=lifeExp(x,y,s.pi0,s.frz);
+let h=`<div class="c"><h4>最期の記録</h4><p class="s" style="font-size:1.05rem;margin:.2em 0">${y}年から${y+s.age}年、${sfx(s.pl[0]!==undefined?s.pl[0]:PN[s.pi0])}で生まれ${s.pl&&s.pl.length>1?"、各地で暮らし":""}、${s.age}年・約${d.toLocaleString()}日を生きました。日本の1.25億人のなかで、たった一度きりの人生でした。</p>`;
+if(dead){h+=`<h4 style="margin-top:12px">死亡記録</h4><p style="margin:.2em 0">${s.age}歳で亡くなりました。${s.cod?"死因は「"+s.cod+"」でした。":""}`;
+let bi=0;for(let i=0;i<CAUSE.length;i++)if(s.age>=CAUSE[i][0])bi=i;const B=CAUSE[bi],k=s.cod?B[1].indexOf(s.cod):-1;
+if(k>=0){const nx=CAUSE[bi+1],lo=B[0],hi=nx?nx[0]-1:null,tot=B[2].reduce((a,b)=>a+b,0);h+=`日本の${hi===null?lo+"歳以上":lo+"〜"+hi+"歳"}の死亡の約${Math.round(B[2][k]/tot*100)}%が、同じ系統の死因です（概数）。`}
+const P=sv(y,x,s.pi0,s.mo,s.age,s.frz)*100,df=s.age-e0;
+h+=`</p><p style="margin:.2em 0">同じ年・同じ出身地に生まれた${x?"女の子":"男の子"}の約${P.toFixed(0)}%が、この人より長く生きました。この年に生まれた${x?"女性":"男性"}の平均寿命（モデル上）${e0.toFixed(1)}歳より、${Math.abs(df).toFixed(1)}年${df>=0?"長く":"短く"}生きました。</p>`}
+else h+=`<p style="margin:.2em 0">${y+s.age>=2026?"この人生は、現在も続いています。"+s.age+"歳の時点までの記録です。":"この人生は、"+s.age+"歳の時点で閉じました。"}</p>`;
+return h+`</div>`}
+function peersRec(){if(!s.pe||!s.pe.length)return"";const me={n:s.sn+" "+s.name,sx:s.sex,p:s.pl&&s.pl[0]!==undefined?s.pl[0]:PN[s.pi0],j:s.job?s.job.n:s.age<15?"子ども":s.retired?"退職後":"—",d:s.age,me:1};
+return `<div class="c"><h4>同じ1秒に生まれた人たち</h4><small>全員の人生が終わりました。同じ統計のなかで、境遇はこれだけ違います。</small>`+[me,...s.pe].map(p=>`<div class="e${p.me?" b":""}"><span>${p.d}歳</span><p>${p.n}（${p.sx?"女":"男"}・${sfx(p.p)}・${p.j||"—"}）${p.me?"　← この人生":""}</p></div>`).join("")+`</div>`}
+function probSync(){const W=$("pm").value=="b"?PB:PW,t=W.reduce((a,b)=>a+b,0),ix=W.map((w,i)=>i).sort((a,b)=>W[b]-W[a]),top=ix.slice(0,10),mx=W[top[0]]/t*100,ap=PN.indexOf($("ap").value),f=v=>v>=1?v.toFixed(1):v.toFixed(2);
+const row=(i,me)=>`<div class="pr${me?" me":""}"><span>${sfx(PN[i])}</span><span class="b"><i style="width:${(W[i]/t*100)/mx*100}%"></i></span><span>${f(W[i]/t*100)}%</span></div>`;
+let h=top.map(i=>row(i)).join("");const out=ap>=0&&!top.includes(ap);
+if(out)h+=`<div class="pr"><span>⋯</span><span></span><span></span></div>`+row(ap,1);
+$("prb").innerHTML=h;$("prn").textContent=`ほか${47-top.length-(out?1:0)}都道府県。${$("pm").value=="b"?"出生数の比":"人口の比"}で生まれる場所が決まります。`+(ap>=0?`あなたの出身地（${sfx(PN[ap])}）に生まれる確率は${f(W[ap]/t*100)}%です。`:"")}
+// ---- 共有カード ----
+function cardBlob(cb){const c=document.createElement("canvas");c.width=1200;c.height=630;const g=c.getContext&&c.getContext("2d");if(!g){cb(null);return}
+const F='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',dead=!!s.dead;
+g.fillStyle="#0b0f0e";g.fillRect(0,0,1200,630);g.fillStyle="#c2415f";g.fillRect(0,0,1200,10);
+g.fillStyle="#7f9189";g.font="24px "+F;g.fillText("日本の1.25億分の1",60,70);
+g.fillStyle="#d9e4de";g.font="600 76px "+F;g.fillText(s.sn+" "+s.name,60,170);
+g.fillStyle="#7f9189";g.font="28px "+F;g.fillText(`${s.by} 〜 ${dead?s.by+s.age:""}　${s.sex?"女":"男"}`,60,220);
+g.fillStyle="#d9e4de";g.font="34px "+F;
+const L=[`${(s.pl&&s.pl.length?s.pl.map(sfx).join("→"):"")}で ${s.age}年を生きました。`,`職業：${s.job?s.job.n:"—"}　学歴：${EDU[s.edu]||"—"}`,`子ども ${s.kids.length}人・孫 ${s.gk}人`,s.cod&&dead?`最期：${s.cod}`:""];
+L.forEach((t,i)=>{if(t)g.fillText(t,60,300+i*58)});
+const hs=s.h||[],n=Math.min(100,hs.length);for(let i=0;i<n;i++){const x=720+(i%20)*22,y=330+Math.floor(i/20)*22,hp=hs[i].hap;g.fillStyle=`rgba(95,209,165,${.15+hp/125})`;g.fillRect(x,y,18,18)}
+g.fillStyle="#d9e4de";g.font="30px "+F;g.fillText("日本の1.25億人のなかで、たった一度きりの人生でした。",60,580);
+c.toBlob(b=>cb(b,c),"image/png")}
+function shareDlg(){cardBlob((b)=>{if(!b){tt("この環境では画像をつくれません");return}const u=URL.createObjectURL(b),txt=()=>{const n=($("shn")&&$("shn").value.trim())||"";return lifeT()+(n?"\n"+n:"")+"\n#日本の1_25億分の1"};
+mdo(`<div class="dh"><span>人生を共有</span><span></span></div><h3 class="s">人生を共有する</h3><img src="${u}" alt="共有カード" style="width:100%;border-radius:4px"><label class="mu" style="margin-top:8px;display:block;text-align:left">ひとことの感想（任意）<textarea id="shn" rows="2" maxlength="120" placeholder="感じたことを、ひとこと"></textarea></label><p class="row"><button id="shr">画像で共有</button><button id="shx">Xに投稿</button><button id="sht">スレッズに投稿</button><button id="shc">テキストをコピー</button><a id="dl" href="${u}" download="jinsei_card.png"><button>画像を保存</button></a><button id="cl0">閉じる</button></p><small>画像はこの端末の中でつくっています。投稿先に送られるのは、あなたが選んだ操作の内容だけです。</small>`);
+setTimeout(()=>{$("shr").onclick=async()=>{try{const f=new File([b],"jinsei_card.png",{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:txt()});else if(navigator.share)await navigator.share({text:txt()});else tt("このブラウザには共有機能がありません")}catch(er){}};
+$("shx").onclick=()=>window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(txt()),"_blank","noopener");
+$("sht").onclick=()=>window.open("https://www.threads.net/intent/post?text="+encodeURIComponent(txt()),"_blank","noopener");
+$("shc").onclick=()=>{try{navigator.clipboard.writeText(txt()).then(()=>tt("コピーしました"),()=>{})}catch(er){}}},0)})}
+// ---- ろうそくと決まった言葉 ----
+const PHR=["おつかれさまでした","ありがとう","安らかに","よく生きました","また会いましょう"];
+function candleDlg(i){const m=memLoad()[i];if(!m)return;mdo(`<div class="dh"><span>ろうそくを灯す</span><span></span></div><h3 class="s">${m.n}のメモリアル</h3><small>決まった言葉を、ひとつ残せます。</small>`+PHR.map((p,k)=>`<button class="o" data-ph="${i},${k}">🕯 ${p}</button>`).join("")+`<p style="text-align:center"><button id="cl0">閉じる</button></p>`)}
+function candleSet(i,k){const a=memLoad();if(!a[i])return;a[i].c=(a[i].c||0)+1;a[i].w=PHR[k];memSave(a);closeMd();memUI();tt("ろうそくを灯しました")}
+// ---- 記録を整理 ----
+function orgDlg(){const a=memLoad();mdo(`<div class="dh"><span>記録を整理する</span><span></span></div><h3 class="s">記録を整理する</h3>`+(a.length?a.map((m,i)=>`<label class="mu" style="justify-content:flex-start"><input type="checkbox" data-k="${i}"> ${m.n}（${m.by}〜${m.dy||"現在"}）${m.pl}</label>`).join("")+`<p class="row"><button id="orgd">選んだものを削除</button><button id="orga">すべて削除</button><button id="cl0">閉じる</button></p>`:`<small>まだ記録がありません。</small><p style="text-align:center"><button id="cl0">閉じる</button></p>`))}
+// ---- 都道府県の統計 ----
+let PSORT=[0,1];
+function prefDlg(){const tot=PB.reduce((a,b)=>a+b,0),rows=PN.map((n,i)=>[sfx(n),PW[i],RT[i],81.49+PO[0][1][i],87.6+PO[1][1][i],PRIM[i][3],PB[i]/tot*100]);
+const [c,d]=PSORT;rows.sort((a,b)=>d*(c==0?a[0].localeCompare(b[0],"ja"):a[c]-b[c]));
+const H=["都道府県","人口（万人）","出生率（‰）","平均寿命 男","平均寿命 女","第1次産業（%）","生まれる確率（%）"];
+mdo(`<div class="dh"><span>都道府県の統計</span><span></span></div><h3 class="s">47都道府県の統計</h3><small>見出しを押すと並び替えられます。</small><div style="overflow:auto;max-height:55vh"><table style="width:100%;font-size:.78rem;border-collapse:collapse"><tr>${H.map((h,i)=>`<th data-ps="${i}" style="cursor:pointer;text-align:${i?"right":"left"};position:sticky;top:0;background:var(--cd);color:var(--mu);font-weight:400">${h}${c==i?(d>0?" ▲":" ▼"):""}</th>`).join("")}</tr>${rows.map(r=>`<tr><td>${r[0]}</td><td style="text-align:right">${NUM(r[1])}</td><td style="text-align:right">${r[2].toFixed(1)}</td><td style="text-align:right">${r[3].toFixed(2)}</td><td style="text-align:right">${r[4].toFixed(2)}</td><td style="text-align:right">${r[5].toFixed(1)}</td><td style="text-align:right">${r[6].toFixed(2)}</td></tr>`).join("")}</table></div><small>人口は概数。出生率は令和4年（人口千対・厚生労働省）、平均寿命は令和2年の都道府県別生命表、第1次産業は令和2年の国勢調査。生まれる確率は、出生率×人口に比例（概算）。</small><p style="text-align:center"><button id="cl0">閉じる</button></p>`)}
+// ---- ショートカット ----
+document.addEventListener("keydown",e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+if(!$("md").hidden&&cur){const n=+e.key;if(n>=1&&n<=cur.o.length){e.preventDefault();pickO(n-1)}return}
+if(e.key=="Escape"&&!$("md").hidden){closeMd();return}
+if(!s||s.end||$("app").hidden||!$("md").hidden)return;
+if(e.key==" "){e.preventDefault();$("pz").click()}else if(e.key=="n"||e.key=="N")$("nx").click()});
+
+// ===== 終幕・記録・メモリアル・操作 =====
+const TH_=()=>$("th").textContent;
+function theme(on){const r=document.documentElement,d=r.getAttribute("data-theme")||"dark",n=on||(d=="dark"?"light":"dark");r.setAttribute("data-theme",n);try{localStorage.setItem("th8jp",n)}catch(e){}}
+let AC,mi;
+function music(on){try{if(!on){clearInterval(mi);if(AC)AC.suspend();return}AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();const sc=[261.6,293.7,329.6,392,440,523.3,587.3],pl=()=>{const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type="sine";o.frequency.value=sc[Math.random()*7|0]/(Math.random()<.3?2:1);g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.05,n+1.5);g.gain.linearRampToValueAtTime(0,n+5);o.connect(g);g.connect(AC.destination);o.start();o.stop(n+5.2)};pl();clearInterval(mi);mi=setInterval(pl,1800)}catch(e){}}
+// ---- メモリアル（localStorage）----
+const memLoad=()=>{try{return JSON.parse(localStorage.getItem("m8jp")||"[]")}catch(e){return[]}},memSave=a=>{try{localStorage.setItem("m8jp",JSON.stringify(a.slice(-30)))}catch(e){}};
+function memEntry(alive){return{rg:s.rg,pe:(s.pe||[]).map(p=>({n:p.n,sx:p.sx,p:p.p,j:p.j,d:p.d||0})),id:s.mid,n:s.sn+" "+s.name,sn0:s.sn0,name:s.name,by:s.by,bm:s.bm,sex:s.sex,age:s.age,dy:alive?0:s.by+s.age,pl:s.pl.map(sfx).join("→"),pi0:s.pi0,job:s.job?s.job.n:"",edu:s.edu,mo:s.mo,frz:s.frz?1:0,pw:s.pwm||(s.W===PB?"b":"p"),kids:s.kids.length,gk:s.gk,pk:Math.round(s.pk),tot:Math.round(s.tot),cod:s.cod||"",notes:s.notes,g:"",h:s.h.map(r=>[Math.round(r.hap),Math.round(r.nw),Math.round(r.inc)]),lg:s.lg.slice(0,500).map(x=>[x.a,x.t,(x.b?1:0)|(x.x?2:0)|(x.q?4:0),x.f||""])}}
+function memUI(){const m=memLoad();$("mem").innerHTML=m.length?m.map((x,i)=>`<div><b>${x.n}</b>（${x.by}〜${x.dy||"現在"}）${x.pl}・${x.job||"—"}<small>${x.g?"贈ったことば："+x.g+" ":""}${x.c?"🕯×"+x.c+"「"+x.w+"」":""}</small><button data-o="${i}">記録を開く</button> <button data-cd="${i}">🕯 ろうそくを灯す</button> <button data-d="${i}" aria-label="削除">×</button></div>`).reverse().join("")+`<p><button id="mex">記録を移す（書き出し・取り込み）</button></p>`:`<small>まだ記録がありません。人生を最後まで生きると、ここに残ります。</small><p><button id="mex">記録を移す（書き出し・取り込み）</button></p>`}
+function openMem(i){const m=memLoad()[i];if(!m)return;s={...m,dead:!!m.dy,sn:m.sn0,pk:m.pk,tot:m.tot,W:m.pw=="b"?PB:PW,notes:m.notes||[],mid:m.id,quick:0,
+h:m.h.map((r,a)=>({a,hap:r[0],nw:r[1],inc:r[2]})),lg:m.lg.map(r=>({a:r[0],t:r[1],b:r[2]&1,x:r[2]&2,q:r[2]&4,f:r[3]})),kids:new Array(m.kids).fill(0).map((_,k)=>({n:"",by:0})),end:m.dy?"":"",cod:m.cod,job:m.job?{n:m.job}:null,pl:[PN[m.pi0]],frz:!!m.frz,sib:[],par:[],pe:(m.pe||[]).map(p=>({...p,al:0})),sp:null,fri:[],edu:m.edu};s.name=m.name;s.sn=m.sn0;s.age=m.age;s.sex=m.sex;s.by=m.by;rec(true)}
+function exportMem(){const t=JSON.stringify(memLoad());mdo(`<div class="dh"><span>記録を移す</span><span></span></div><h3 class="s">記録の書き出しと取り込み</h3><small>メモリアルの記録を文字列にして、別の端末やブラウザに移せます。</small><textarea id="ex" rows="5">${t.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</textarea><p class="row"><button id="exc">コピー</button><button id="exi">この内容を取り込む</button><button id="cl0">閉じる</button></p>`)}
+function quickLife(sd){const ids=["by","era","sx","pf","rg","cl","fj","rl","bm","mo","wd","pm"],keep={};ids.forEach(i=>keep[i]=$(i).value);ids.forEach(i=>$(i).value="");$("wd").value="p";$("mo").value="1";$("pm").value="b";seed=sd;try{init();s.quick=true;s.sf=$("sf").checked;runQuick()}finally{ids.forEach(i=>$(i).value=keep[i])}s.quick=false;segSync()}
+function meet(sd){quickLife(sd==null?(Math.random()*1e9)|0:sd);s.mid=seed+"-"+Date.now();$("st0").hidden=true;rec(true)}
+function galDlg(){const L=[];for(let i=0;i<12;i++){const sd=(Math.random()*1e9)|0;quickLife(sd);L.push({sd,n:`${s.sn} ${s.name}（${s.by}〜${s.by+s.age}）`,d:lifeT(s)})}s=null;
+mdo(`<div class="dh"><span>メモリアルを見て回る</span><span></span></div><h3 class="s">この端末でつくった12の人生</h3><small>統計にもとづいて、いまランダムに生まれた12人です。名前を押すと、その人の記録を開きます。</small>`+L.map(x=>`<button class="o" data-g="${x.sd}"><b>${x.n}</b><small>${x.d}</small></button>`).join("")+`<p class="row"><button id="gal2">別の12人を見る</button><button id="cl0">閉じる</button></p>`)}
+// ---- 終幕 ----
+function fin(t,alive){
+s.end=t;s.dead=!alive;clearTimeout(T);if(cur){clearTimeout(cur.t);cur=null}
+settlePeers();
+if(s.quick){return}
+clearCur();
+mdc();$("dk").hidden=true;music(false);
+const ms=s.lg.filter(x=>x.b&&!x.q),st=Math.ceil(ms.length/6)||1,it=ms.filter((x,i)=>i%st==0).slice(0,6);let i=0;
+const card=()=>{clearTimeout(sqT);$("end").onclick=null;const d=Math.round(s.age*365.25),m=memLoad();s.mid=seed+"-"+Date.now();m.push(memEntry(alive));memSave(m);
+$("end").innerHTML=`<div class="ctr"><h1 class="s big" style="font-size:2.2rem">${s.sn} ${s.name}</h1><small>${s.by} 〜 ${alive?"":s.by+s.age}</small><p class="s" style="font-size:1.1rem;max-width:26em">${lifeT()}。</p><p>${sfx(s.pl[0])}で生まれ、${s.pl.length>1?"各地で暮らし、":""}${t}<br>${s.age}年、日数にすると約${d.toLocaleString()}日を生きました。<br>子ども${s.kids.length}人と孫${s.gk}人を残しました。</p><p class="s" style="font-size:1.15rem">日本の1.25億人のなかで、たった一度きりの人生でした。</p><button class="pk" id="rb">記録を見る</button><small>${$("hl").textContent}</small></div>`;$("rb").onclick=()=>rec()};
+const nx=()=>{clearTimeout(sqT);if(i>=it.length){card();return}const m=it[i++];$("end").innerHTML=`<div class="ctr"><button id="sk" style="position:absolute;top:10px;right:10px">スキップ</button><small>${m.a}歳</small><p class="s" style="font-size:1.25rem;max-width:30em">${m.t}</p><small>画面を押すと先へ進みます</small></div>`;$("sk").onclick=e=>{e.stopPropagation();i=99;nx()};sqT=setTimeout(nx,3000)};
+$("end").hidden=false;$("end").onclick=nx;nx()}
+const ch=(k,c)=>{const v=s.h.map(r=>r[k]),mx=Math.max(...v,1),mn=Math.min(...v,0),n=v.length,X=i=>10+i*280/Math.max(1,n-1),Y=x=>90-(x-mn)/(mx-mn||1)*80;return `<svg viewBox="0 0 300 100"><line x1="10" x2="290" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--bd)"/><polyline fill="none" stroke="${c}" stroke-width="2" points="${v.map((x,i)=>X(i)+","+Y(x)).join(" ")}"/></svg>`};
+function theme_(){const x=s.sex,o=1-x,y=s.by,p=s.pi0,m=s.mo;let a,b;const e=(sx)=>{let l=1,T=0;for(let a=0;a<=105;a++){const d=l*hz(a,sx,s.frz?2024-a:y,100,0,p,1),l2=l-d;T+=a==0?l2+.2*d:l2+.5*d;l=l2}return T};const me=e(x),ot=e(o),df=ot-me;
+const t1=`この人生は${x?"女性":"男性"}として生きました。同じ年・同じ出身地に生まれた${x?"男性":"女性"}の平均寿命は、モデル上で約${Math.abs(df).toFixed(1)}年${df>0?"長い":"短い"}です。`;
+const pc=s.dead?` 同じ条件の人のうち、${s.age}歳より長く生きるのは約${(sv(s.by,s.sex,s.pi0,s.mo,s.age,s.frz)*100).toFixed(0)}%でした。`:"";const t2=pc+(y>=1993&&y<=2005?"この世代の多くは、就職氷河期（1993〜2004年ごろ）に社会に出ました。":y<=1930?"この世代は、戦争の時代を生き抜きました。":y>=2026?"この人生は、これからの時代を先取りして生きた仮の人生です。":"");return t1+t2}
+function rec(fromMem){
+settlePeers();clearTimeout(sqT);$("end").hidden=true;$("top").hidden=$("app").hidden=true;$("st0").hidden=true;mdc();
+const av=s.h.reduce((t,r)=>t+r.hap,0)/Math.max(1,s.h.length),ln=s.h.slice(-10),la=ln.reduce((t,r)=>t+r.hap,0)/Math.max(1,ln.length);
+const ap=$("ap").value,ai=PN.indexOf(ap);let cmp="";
+if(ai>=0){const tot=s.W.reduce((a,b)=>a+b,0),sg=v=>(v>=0?"+":"")+v;cmp=`<div class="c"><h4>あなたの人生と並べて</h4>あなたの出身地は${sfx(ap)}、この人生は${sfx(s.pl[0])}でした。この条件で生まれる確率は、${sfx(ap)}が${(s.W[ai]/tot*100).toFixed(1)}%、${sfx(s.pl[0])}が${(s.W[s.pi0]/tot*100).toFixed(1)}%。令和2年の${s.sex?"女性":"男性"}の平均寿命は、${sfx(ap)}が全国より${sg(PO[s.sex][1][ai])}年、${sfx(s.pl[0])}が${sg(PO[s.sex][1][s.pi0])}年です。</div>`}
+const sc=(()=>{let S=1,q=[];for(let a=0;a<=105;a++){q.push((10+a*2.67)+","+(90-S*80));S*=1-hz(a,s.sex,s.frz?2024-a:s.by,100,0,s.pi0,s.mo)}const X=10+Math.min(s.age,105)*2.67;return `<svg viewBox="0 0 300 100"><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${q.join(" ")}"/><line x1="${X}" x2="${X}" y1="10" y2="90" stroke="var(--pk)" stroke-dasharray="3"/></svg>`})();
+const row=x=>`<div class="e${x.b?" b":""}${x.x?" x":""}${x.q?" q":""}" data-a="${x.a}"><span>${x.a}歳</span><p>${x.t}${x.f?`<small>資料 ${x.f}</small>`:""}</p></div>`;
+document.title=lifeT()+" · 日本の1.25億分の1";
+$("rec").innerHTML=`<h2 class="s">${s.sn} ${s.name}の記録</h2><p class="mu" style="margin:-6px 0 10px">${lifeT()}。</p>${endRec()}${peersRec()}<div class="c"><h4>振り返り</h4>${s.pk>500?"財産はそれなりに残りました。":"財産は多くありませんでした。"}${av>65?"全体として、穏やかで満ち足りた時間が長い人生でした。":av>45?"うれしい日も苦しい日もある、ごく普通の人生でした。":"苦労の多い人生でした。"}${la>=av?"最後の10年は、それまでより穏やかでした。":"最後の10年は、それまでより厳しいものでした。"}${s.cod?`<small>最期の原因：${s.cod}</small>`:""}</div>
+<div class="c"><h4>今日のテーマ</h4>${theme_()}</div>${cmp}
+<div class="c"><h4>心に残る瞬間</h4>${s.lg.filter(x=>x.b&&!x.q).slice(0,15).map(row).join("")}</div>
+${s.notes&&s.notes.length&&!s.ed?`<div class="c"><h4>残した思い</h4>${s.notes.map(x=>`<div class="e"><span>${x.a}歳</span><p>${x.t}</p></div>`).join("")}</div>`:""}
+${s.ed?"":`<div class="c"><h4>${s.name}へ贈ることば</h4><textarea id="gt" rows="3" placeholder="例：お疲れさまでした。（書かなくても大丈夫です）"></textarea><p><button id="gf">残す</button></p></div>`}
+<div class="c"><h4>人生マップ</h4><div class="mp">${s.h.map(r=>`<i title="${r.a}歳・幸福${r.hap|0}" style="background:rgba(95,209,165,${.15+r.hap/125})"></i>`).join("")}</div></div>
+<div class="c"><h4>所得（上）と純資産（下）の推移</h4>${ch("inc","#5fd1a5")}${ch("nw","#d9b45a")}<small>横軸は年齢。出典：このシミュレーション内の計算値。2020年の物価で換算。</small></div>
+<div class="c"><h4>生存曲線（同じ年・性別・出身地の人が各年齢まで生きる割合）</h4>${sc}<small>65歳まで生きる確率 ${(sv(s.by,s.sex,s.pi0,s.mo,65,s.frz)*100).toFixed(0)}%、90歳まで ${(sv(s.by,s.sex,s.pi0,s.mo,90,s.frz)*100).toFixed(0)}%。赤い線がこの人生の最期（または現在）。</small></div>
+<div class="c"><h4>人生の記録すべて（生まれた日から順に）</h4><div class="ch" id="df">${["すべて","幼い頃","10代","20代","30代","40代","50代","60代以上"].map((x,i)=>`<button data-r="${i}">${x}</button>`).join("")}</div><div id="all">${s.lg.map(row).join("")}</div></div>
+<p class="row"><button class="pk" id="ag">もう一度人生を生まれる</button><button id="scd">共有カードをつくる</button><button id="sh">共有用の文章をコピー</button><button id="ba">最初の画面へ</button></p><small>${$("hl").textContent}</small>`;
+$("df").onclick=e=>{const r=e.target.dataset.r;if(r==null)return;const R_=[[0,200],[0,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,200]][+r];[...$("all").children].forEach(c=>c.hidden=!(+c.dataset.a>=R_[0]&&+c.dataset.a<=R_[1]))};
+if($("gf"))$("gf").onclick=()=>{const m=memLoad(),e=m.find(x=>x.id==s.mid);if(e){e.g=$("gt").value.trim();memSave(m)}tt("残しました")};
+$("rec").hidden=false;scrollTo(0,0);$("scd").onclick=shareDlg;$("ag").onclick=()=>{location.hash="";location.reload()};$("ba").onclick=()=>{location.hash="";location.reload()};
+$("sh").onclick=()=>{const u=location.href,t=`${s.sn} ${s.name}（${s.by}〜${s.dy||s.by+s.age}）の人生：${sfx(s.pl[0])}で生まれ、${s.age}年を生きました。 #日本の1_25億分の1 ${u}`;try{navigator.clipboard.writeText(t).then(()=>tt("共有用の文章をコピーしました"),()=>prompt("共有用の文章",t))}catch(e){prompt("共有用の文章",t)}}}
+// ---- ダイアログ類 ----
+const ABOUT=`<div class="dh"><span>このページについて</span><span></span></div><h3 class="s">日本の1.25億分の1</h3><p>日本のどこかに生まれた、ひとりの人生を最後まで生きるシミュレーションです。Jin Hwi-eus氏の『80億分の1』と、MNM氏の日本版『1.2億分の1』に着想を得た非公式の作品で、AI（Claude）と一緒に作りました。</p><p>通信は一切行わず、記録はこの端末（ブラウザ）の中だけに残ります。実在の人物とは関係ありません。</p><small>つらいときは、よりそいホットライン 0120-279-338、#いのちSOS 0120-061-338（いずれも24時間・無料）へ。</small><p style="text-align:center"><button id="cl0">閉じる</button></p>`;
+const LOGS=`<div class="dh"><span>更新履歴</span><span></span></div><h3 class="s">更新履歴</h3><div class="sg" style="grid-template-columns:5em 1fr"><div>v4.3</div><div style="text-align:left;color:var(--fg)">ゲーム画面を公式にさらに近づけた：生まれる前に出生届（家庭・平均寿命・5歳まで生きられない確率・同じ1秒に生まれた人）と誕生カード、開始画面に「生まれる確率」の一覧（47都道府県）、身元記録、最期の記録（死亡記録・平均寿命との差・死因の割合）、同じ1秒に生まれた人たちの一覧、共有画面（ひとこと感想・スレッズ・テキストコピー）、上のバーに「家族と暮らしを見る」「お金を使う・投資」。</div><div>v4.2</div><div style="text-align:left;color:var(--fg)">公式サイト（v0.8.82）の開始画面に合わせて整理：「生まれる世界」「場所の決め方」「人生の長さ」をボタン式に、「メモリアルを見て回る」、前世の記録の注記、ホーム画面に追加、心がつらいとき、2時間以上・夜遅いときの休憩案内、いちばん上へ。公式のテーマカラー（えんじ色）に寄せ、人生の題名を「〇〇で女の子として生まれ、84歳まで生きました」の形に。スマホの上のバーを⋯メニューに。</div><div>v4.1</div><div style="text-align:left;color:var(--fg)">年代ごとに変わる「今年の重点」（幼い頃から）、続きから生きる、共有カード、ろうそく、記録の整理、47都道府県の統計、お金の使い方の細分化、趣味のレベル、子どもの人生、不登校・ひきこもり・過労などの社会課題、新型コロナと時代の暮らし。出生地ルーレットの表示を修正。</div><div>v4.0</div><div style="text-align:left;color:var(--fg)">進学・結婚・就職・住まい・介護・定年・年金など日本ならではの決断を追加。手ざわり、ランダムな出会い、メモリアル、授業用モード、記録の書き出し、日本の統計パネルを追加。</div><div>v3.0</div><div style="text-align:left;color:var(--fg)">元サイトの構成に合わせた画面、ひと息、買い物、ドット絵。</div><div>v2.3</div><div style="text-align:left;color:var(--fg)">生命表による死亡確率。</div></div><p style="text-align:center"><button id="cl0">閉じる</button></p>`;
+const HELP=`<div class="dh"><span>心がつらいとき</span><span></span></div><h3 class="s">話を聞いてくれる場所</h3><small style="text-align:left;line-height:1.8">・よりそいホットライン 0120-279-338（24時間・無料）<br>・#いのちSOS 0120-061-338（無料）<br>・いのちの電話 0120-783-556（毎日16〜21時、毎月10日は8時〜翌8時・無料）／0570-783-556（毎日10〜22時・通話料がかかります）<br>・こころの健康相談統一ダイヤル 0570-064-556（地域の公的な相談窓口につながります。受付時間は地域によります）<br>・チャイルドライン 0120-99-7777（18歳以下）<br>※電話は上の番号に直接かけてください。このページは通信しません。</small><p style="text-align:center"><button id="cl0">閉じる</button></p>`;
+const A2HS=`<div class="dh"><span>ホーム画面に追加</span><span></span></div><h3 class="s">ホーム画面に追加</h3><small style="text-align:left;line-height:1.8">・iPhone（Safari）：共有ボタン →「ホーム画面に追加」<br>・Android（Chrome）：右上のメニュー →「ホーム画面に追加」<br>・パソコン：ブックマークに入れるか、このHTMLファイルのショートカットをデスクトップに置いてください。<br>※このページは単体のHTMLファイルです。端末に置いたファイルを開いている場合は、ブラウザによってホーム画面に追加できないことがあります。</small><p style="text-align:center"><button id="cl0">閉じる</button></p>`;
+const SRC=`<div class="dh"><span>統計の出典</span><span></span></div><h3 class="s">統計の出典</h3><small style="text-align:left;line-height:1.7">・生命表：厚生労働省 簡易生命表（令和6年）・完全生命表、都道府県別生命表（令和2年）、国立社会保障・人口問題研究所の平均寿命表<br>・死亡：人口動態統計（死因、乳児死亡率）<br>・進学率：文部科学省 学校基本調査（社人研 人口統計資料集 表11-3）<br>・初婚年齢・出生率・生涯未婚率：人口動態統計、国勢調査（社人研 人口統計資料集）<br>・見合い結婚・出会い：出生動向基本調査（社人研）<br>・産業構成：国勢調査（都道府県別を含む）<br>・非正規雇用：労働力調査（厚生労働省資料）<br>・給与：国税庁 民間給与実態統計調査（令和7年分は平均487万円）<br>・年金：令和8年度の年金額（国民年金満額月7万608円）<br>・介護：介護保険事業状況報告、高齢社会白書<br>・夫婦の姓：厚生労働省 人口動態統計、内閣府男女共同参画局<br>※年と年の間は直線補間、職業別の収入や決断の効果は筆者の近似です。</small><p style="text-align:center"><button id="cl0">閉じる</button></p>`;
+function fbDlg(){mdo(`<div class="dh"><span>ご意見を送る</span><span></span></div><h3 class="s">ご意見・不具合のメモ</h3><small>このページには送信機能がありません。書いた内容は、お使いのメールアプリで送るか、コピーして使えます。</small><textarea id="fbt" rows="5"></textarea><p class="row"><button id="fbm">メールで送る</button><button id="fbc">コピー</button><button id="cl0">閉じる</button></p>`)}
+function toneDlg(){mdo(`<div class="dh"><span>手ざわりを決める</span><span></span></div><h3 class="s">おまかせの手ざわり</h3><small>おまかせにしているとき、決断の選び方にどんな傾向を持たせるかを決めます。</small>`+Object.keys(TONES).map(k=>`<button class="o${k==tone?" d":""}" data-t="${k}">${TONES[k][0]}</button>`).join("")+`<p style="text-align:center"><button id="cl0">閉じる</button></p>`)}
+function noteDlg(){if(s.ed){tt("授業用モードでは書き込みを控えています");return}busy=true;clearTimeout(T);mdo(`<div class="dh"><span>思いを残す</span><span>${s.age}歳</span></div><h3 class="s">いま思うこと</h3><textarea id="nt" rows="4" placeholder="書かなくても大丈夫です"></textarea><p class="row"><button id="ntk">書き留める</button><button id="cl0">閉じる</button></p>`)}
+function closeMd(){const open=!$("md").hidden;mdc();if(s&&!s.end&&busy&&!cur){busy=false;loop()}}
+// ---- 開始 ----
+function begin(){
+init();PACE=(+$("ln").value||60)*60000/84;mult=1;skip=false;tone=$("tn").value||"bal";
+const hs=[seed,$("by").value||$("era").value,$("pm").value,$("sx").value,encodeURIComponent($("pf").value),$("cl").value,$("mo").value,$("wd").value,$("ln").value,$("sf").checked?1:0,$("bm").value,$("rg").value,$("fj").value,$("rl").value,$("tn").value].join(",");try{location.hash=hs}catch(e){}
+$("st0").hidden=true;$("rl0").hidden=false;if($("mu").checked)music(true);
+const iv=setInterval(()=>$("rlt").textContent=sfx(PN[Math.random()*47|0]),70);
+setTimeout(()=>{clearInterval(iv);$("rlt").textContent=sfx(s.pref);$("pr").textContent="確率 "+(s.W[s.pi0]/s.W.reduce((a,b)=>a+b,0)*100).toFixed(2)+"%"},1500);
+setTimeout(()=>{$("rl0").hidden=true;$("bc").innerHTML=bcHTML();$("bc").hidden=false;scrollTo(0,0);$("bc0").onclick=startLife;$("bcs").onclick=birthDlg},2800)}
+const q$=(id,ev,f)=>{const e=$(id);if(e)e[ev]=f};
+let restShown=false;
+const needRest=()=>{const h=new Date().getHours();return Date.now()-t0>=7200000||h<5};
+q$("go","onclick",()=>{if(!restShown&&needRest()){restShown=true;const late=new Date().getHours()<5&&Date.now()-t0<7200000;
+mdo(`<div class="dh"><span>ひと休み</span><span></span></div><h3 class="s">少し休みませんか</h3><p>${late?"夜遅い時間です。":"この画面で2時間以上過ごしました。"}次の人生を始める前に、水を飲んだり、体を伸ばしたりしてみてください。休んでいる間も、記録はそのまま残ります。</p><p class="row"><button id="rs0" class="pk">そのまま生まれる</button><button id="cl0">少し休む</button></p><small>この案内は一度だけ出ます。</small>`);return}
+seed=(Math.random()*1e9)|0;begin()});
+q$("md","onclick",e=>{const T_=e.target,sh=T_.closest(".sh"),b=T_.closest(".o:not(.sh)");
+if(sh){if(!sh.disabled)buy(+sh.dataset.i);return}
+const gg=T_.closest("[data-g]");if(gg){meet(+gg.dataset.g);return}
+if(T_.id=="gal2"){galDlg();return}
+if(T_.id=="rs0"){mdc();seed=(Math.random()*1e9)|0;begin();return}
+if(T_.id=="cl0"){closeMd();return}
+if(T_.id=="dn0"){if(cur){$("md").hidden=true;$("dk").hidden=false}return}
+if(T_.id=="au0"){au=true;$("au").classList.add("on");if(cur){showDec(cur);cur.t=setTimeout(()=>pickO(autoPick(cur)),700)}return}
+if(T_.id=="au1"){au=false;$("au").classList.remove("on");if(cur){clearTimeout(cur.t);showDec(cur)}return}
+if(T_.id=="ntk"){const t=$("nt").value.trim();if(t){s.notes.push({a:s.age,t});lg("思いを残した："+t.slice(0,60),{b:1});ui()}closeMd();return}
+if(T_.id=="exc"){try{navigator.clipboard.writeText($("ex").value).then(()=>tt("コピーしました"),()=>{})}catch(er){}return}
+if(T_.id=="exi"){try{const a=JSON.parse($("ex").value);if(Array.isArray(a)){const m=memLoad();a.forEach(x=>{if(x&&x.id&&!m.find(v=>v.id==x.id))m.push(x)});memSave(m);memUI();tt("取り込みました");closeMd()}}catch(er){tt("読み込めませんでした")}return}
+if(T_.id=="fbm"){location.href="mailto:?subject="+encodeURIComponent("日本の1.25億分の1 ご意見")+"&body="+encodeURIComponent($("fbt").value);return}
+if(T_.id=="fbc"){try{navigator.clipboard.writeText($("fbt").value).then(()=>tt("コピーしました"),()=>{})}catch(er){}return}
+if(T_.dataset&&T_.dataset.t){tone=T_.dataset.t;$("tn").value=tone;toneDlg();return}
+if(T_.closest("[data-ph]")){const p=T_.closest("[data-ph]").dataset.ph.split(",");candleSet(+p[0],+p[1]);return}
+if(T_.id=="shr"||T_.closest("#dl"))return;
+if(T_.id=="orgd"){const ks=[...document.querySelectorAll("#md [data-k]:checked")].map(e=>+e.dataset.k),a=memLoad().filter((x,i)=>!ks.includes(i));memSave(a);memUI();orgDlg();return}
+if(T_.id=="orga"){memSave([]);memUI();orgDlg();return}
+if(T_.dataset&&T_.dataset.ps!=null){const c=+T_.dataset.ps;PSORT=PSORT[0]==c?[c,-PSORT[1]]:[c,c==0?1:-1];prefDlg();return}
+if(b&&cur)pickO(+b.dataset.i)});
+q$("dk","onclick",()=>{if(cur){$("dk").hidden=true;showDec(cur)}});
+q$("sp0","onclick",()=>shop());
+q$("stb","onclick",()=>{if(!s||$("md").hidden===false)return;busy=true;clearTimeout(T);mdo(statsHTML())});
+q$("fc","onclick",e=>{const b=e.target.closest("button"),f=b&&b.dataset.f;if(f!=null&&!b.disabled){s.fc=+f;ui()}});
+q$("pz","onclick",()=>{pz=!pz;$("pz").textContent=pz?"再開":"一時停止";if(!pz)loop()});
+document.querySelectorAll("#top [data-sp]").forEach(b=>b.onclick=()=>{mult=+b.dataset.sp;document.querySelectorAll("#top [data-sp]").forEach(x=>x.classList.toggle("on",x==b))});
+q$("nx","onclick",()=>{if(!s||s.end)return;if(pz){pz=false;$("pz").textContent="一時停止"}skip=true;loop()});
+q$("au","onclick",()=>{au=!au;$("au").classList.toggle("on",au);if(au&&cur){showDec(cur);cur.t=setTimeout(()=>pickO(autoPick(cur)),700)}});
+q$("tnb","onclick",toneDlg);q$("wb","onclick",noteDlg);q$("fbk","onclick",fbDlg);q$("th","onclick",()=>theme());
+q$("mb","onclick",()=>{const on=!$("mb").classList.contains("on");$("mb").classList.toggle("on",on);music(on)});
+q$("stp","onclick",()=>{if(s&&!s.end)fin(`${s.age}歳の時点で、この人生の記録を閉じた。`,1)});
+q$("mbtn","onclick",()=>{$("mem").hidden=!$("mem").hidden;memUI()});q$("mtbtn","onclick",()=>meet());q$("mgal","onclick",galDlg);
+q$("mem","onclick",e=>{const T_=e.target;if(T_.dataset.d!=null){const m=memLoad();m.splice(+T_.dataset.d,1);memSave(m);memUI()}else if(T_.dataset.o!=null)openMem(+T_.dataset.o);else if(T_.dataset.cd!=null)candleDlg(+T_.dataset.cd);else if(T_.id=="mex")exportMem()});
+q$("l6","onclick",orgDlg);q$("l7","onclick",prefDlg);q$("rsm","onclick",resumeCur);q$("l1","onclick",()=>mdo(ABOUT));q$("l2","onclick",()=>mdo(LOGS));q$("l3","onclick",exportMem);q$("l4","onclick",fbDlg);q$("l5","onclick",()=>mdo(SRC));
+$("pf").innerHTML='<option value="">出身地：ランダム</option>'+PN.map(n=>`<option value="${n}">${sfx(n)}</option>`).join("");
+$("ap").innerHTML='<option value="">（選ばない）</option>'+PN.map(n=>`<option value="${n}">${sfx(n)}</option>`).join("");
+$("tn").innerHTML=Object.keys(TONES).map(k=>`<option value="${k}">おまかせ：${TONES[k][0]}</option>`).join("");
+try{$("ap").value=localStorage.getItem("ap8jp")||"";const th=localStorage.getItem("th8jp");if(th)document.documentElement.setAttribute("data-theme",th)}catch(e){}
+$("ap").onchange=()=>{try{localStorage.setItem("ap8jp",$("ap").value)}catch(e){}probSync()};
+{const ci=curInfo();if(ci){$("rsm").hidden=false;$("rsm").textContent=`続きから生きる（${ci.sn} ${ci.name}・${ci.age}歳）`}}
+const t0=Date.now();setInterval(()=>{const q=(Date.now()-t0)/1000;$("c1").textContent=Math.floor(q/46);$("c2").textContent=Math.floor(q/20)},1000);
+
+// ---- v4.2 開始画面（ボタン式の選択ほか） ----
+const SEGD={wd:{p:"過去の世界：生まれた年の統計で一生を生きます。戦争や空襲、大震災のような実際の歴史も出てきます。年は空欄ならランダムです。",n:"いまの世界のまま一生を生きます。いまの統計（令和6年）が最後まで続きます。",f:"これからの世界：将来の死亡率は低下すると仮定した、架空の人生です。",a:"どの世界でも：過去・いま・これからのどこかの年に生まれます。"},
+pm:"出生率比で選ぶと都道府県ごとの年間出生数に、人口比で選ぶと人口の割合に応じて、生まれる都道府県が決まります。どちらでも、人生は0歳から始まります。",
+ln:v=>`平均寿命（約84年）まで生きるのにかかる時間です。${v==30?"約30分":v==90?"約1時間30分":"約1時間"}なら、1年が約${Math.round(v*60/84)}秒で過ぎていきます。生きているあいだも、一時停止や倍速ができます。`};
+function segSync(){document.querySelectorAll(".sgm").forEach(g=>{const v=$(g.dataset.for).value;g.querySelectorAll("button").forEach(b=>{const on=b.dataset.v==v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)})});
+const w=$("wd").value;$("wdd").textContent=SEGD.wd[w]||"";$("pmd").textContent=SEGD.pm;$("lnd").textContent=SEGD.ln(+$("ln").value||60);$("byr").hidden=!(w=="p"||w=="a");probSync()}
+document.querySelectorAll(".sgm").forEach(g=>g.onclick=e=>{const b=e.target.closest("button");if(!b)return;$(g.dataset.for).value=b.dataset.v;if(g.dataset.for=="wd"&&(b.dataset.v=="n"||b.dataset.v=="f"))$("by").value="";segSync()});
+q$("th0","onclick",()=>theme());q$("l3b","onclick",exportMem);q$("hp0","onclick",()=>mdo(HELP));q$("a2","onclick",()=>mdo(A2HS));q$("up","onclick",()=>window.scrollTo({top:0,behavior:"smooth"}));q$("l7","onclick",prefDlg);
+q$("fmb","onclick",()=>{const e=$("fm");if(!e)return;e.scrollIntoView({behavior:"smooth",block:"center"});e.classList.add("flash");setTimeout(()=>e.classList.remove("flash"),1600)});q$("shb","onclick",()=>{if(s&&!s.end)shop()});
+q$("mnb","onclick",()=>{const o=document.querySelector("#top .bt").classList.toggle("open");$("mnb").setAttribute("aria-expanded",o)});
+segSync();
+if(/[?&]edu=1/.test(location.search)){$("ed").checked=true;$("sf").checked=true;$("sf").disabled=true;$("edl").innerHTML=`授業用モードで開いています。<a href="${location.pathname}" style="color:var(--mu)">通常の画面に戻る</a>`}
+const hh_=location.hash.slice(1).split(",");
+if(+hh_[0]&&(()=>{try{const c=JSON.parse(localStorage.getItem("cur8jp"));return c&&c.seed==+hh_[0]&&c.s&&!c.s.end}catch(e){return false}})()){resumeCur()}
+else if(+hh_[0]){seed=+hh_[0];const F=[null,"by","pm","sx","pf","cl","mo","wd","ln","sf","bm","rg","fj","rl","tn"];F.forEach((id,i)=>{if(!id||hh_[i]===undefined||hh_[i]==="")return;const v=id=="pf"?decodeURIComponent(hh_[i]):hh_[i];if(id=="sf")$("sf").checked=v=="1";else $(id).value=v});segSync();begin()}
+
+</script></body></html>

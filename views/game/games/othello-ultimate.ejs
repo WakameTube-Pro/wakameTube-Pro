@@ -1,0 +1,2415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+
+<meta charset="UTF-8">
+
+<meta
+name="viewport"
+content="width=device-width,initial-scale=1">
+
+<title>
+Othello Ultimate Ver5 Lite
+</title>
+
+<style>
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+
+    margin:0;
+
+    background:#1f1f1f;
+
+    color:white;
+
+    font-family:
+    "Yu Gothic UI",
+    sans-serif;
+
+    text-align:center;
+}
+
+h1{
+
+    margin-top:20px;
+
+    margin-bottom:8px;
+}
+
+#menu{
+
+    margin:15px;
+
+    padding:12px;
+
+    border-radius:10px;
+
+    background:#303030;
+
+    display:inline-block;
+}
+
+label{
+
+    display:inline-block;
+
+    margin:5px;
+}
+
+select{
+
+    font-size:16px;
+
+    padding:4px;
+}
+
+button{
+
+    font-size:16px;
+
+    padding:8px 16px;
+
+    margin-top:8px;
+}
+
+#info{
+
+    margin-top:10px;
+
+    line-height:1.8;
+}
+
+#board{
+
+    display:grid;
+
+    grid-template-columns:
+    repeat(8,64px);
+
+    grid-template-rows:
+    repeat(8,64px);
+
+    gap:2px;
+
+    justify-content:center;
+
+    margin:20px auto;
+
+    background:#004400;
+
+    padding:6px;
+
+    border-radius:8px;
+}
+
+.cell{
+
+    width:64px;
+
+    height:64px;
+
+    background:#0b8d2a;
+
+    position:relative;
+
+    cursor:pointer;
+
+    user-select:none;
+}
+
+.cell.valid::after{
+
+    content:"";
+
+    width:12px;
+
+    height:12px;
+
+    border-radius:50%;
+
+    background:white;
+
+    opacity:.5;
+
+    position:absolute;
+
+    left:26px;
+
+    top:26px;
+}
+
+.stone{
+
+    width:54px;
+
+    height:54px;
+
+    border-radius:50%;
+
+    position:absolute;
+
+    left:5px;
+
+    top:5px;
+}
+
+.black{
+
+    background:#111;
+}
+
+.white{
+
+    background:white;
+}
+
+#thinking{
+
+    font-size:15px;
+
+    color:#80ff80;
+
+    margin-top:10px;
+}
+
+#status{
+
+    font-size:17px;
+
+    margin-top:8px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>
+
+Othello Ultimate Ver5 Lite
+
+</h1>
+
+<div id="menu">
+
+<label>
+
+先手
+
+<select id="blackPlayer">
+
+<option value="human">人</option>
+
+<option value="weakest">最弱</option>
+
+<option value="peace">
+平和主義
+</option>
+
+<option value="random">
+ランダム
+</option>
+
+<option value="easy">
+初級
+</option>
+
+<option value="normal" selected>
+標準
+</option>
+
+<option value="hard">
+上級
+</option>
+
+<option value="strong">
+最強
+</option>
+
+<option value="god">
+神
+</option>
+
+<option value="maou">
+魔王
+</option>
+
+</select>
+
+</label>
+
+<br>
+
+<label>
+
+後手
+
+<select id="whitePlayer">
+
+<option value="human">人</option>
+
+<option value="weakest">最弱</option>
+
+<option value="peace">
+平和主義
+</option>
+
+<option value="random">
+ランダム
+</option>
+
+<option value="easy">
+初級
+</option>
+
+<option value="normal" selected>
+標準
+</option>
+
+<option value="hard">
+上級
+</option>
+
+<option value="strong">
+最強
+</option>
+
+<option value="god">
+神
+</option>
+
+<option value="maou">
+魔王
+</option>
+
+</select>
+
+</label>
+
+<br>
+
+<label>
+
+<input
+type="checkbox"
+id="showThinking"
+checked>
+
+思考時間表示
+
+</label>
+
+<label>
+
+<input
+type="checkbox"
+id="showHints"
+checked>
+
+合法手表示
+
+</label>
+
+<br>
+
+<button
+id="resetButton">
+
+開始 / リセット
+
+</button>
+
+</div>
+
+<div id="status"></div>
+
+<div id="thinking"></div>
+
+<div id="info"></div>
+
+<div id="board"></div>
+
+<script>
+/**************************************************************************
+ * Ver5 Lite
+ * 基本定数・評価テーブル・AI設定
+ **************************************************************************/
+
+const SIZE = 8;
+
+const EMPTY = 0;
+const BLACK = 1;
+const WHITE = -1;
+
+const INF = 1000000000;
+
+/**************************************************************************
+ * AIレベル
+ **************************************************************************/
+
+const AI_DEPTH = {
+
+    weakest : 4,
+    peace    : 1,
+    random   : 0,
+    easy     : 1,
+    normal   : 2,
+    hard     : 3,
+    strong   : 6,
+    god      : 8,
+    maou     : 8
+
+};
+
+/**************************************************************************
+ * 評価テーブル
+ **************************************************************************/
+
+const POSITION_SCORE=[
+
+[120,-20,20,5,5,20,-20,120],
+
+[-20,-40,-5,-5,-5,-5,-40,-20],
+
+[20,-5,15,3,3,15,-5,20],
+
+[5,-5,3,3,3,3,-5,5],
+
+[5,-5,3,3,3,3,-5,5],
+
+[20,-5,15,3,3,15,-5,20],
+
+[-20,-40,-5,-5,-5,-5,-40,-20],
+
+[120,-20,20,5,5,20,-20,120]
+
+];
+
+/**************************************************************************
+ * ゲーム変数
+ **************************************************************************/
+
+let board=[];
+
+let currentPlayer=BLACK;
+
+let gameEnded=false;
+
+let thinkingStart=0;
+
+let lastThinkingTime=0;
+
+let searchDepth=0;
+
+let nodeCount=0;
+
+/****************************************************************************
+ * 反復深化
+ ****************************************************************************/
+
+let searchStartTime=0;
+
+let searchTimeLimit=10000; // ms
+
+let timeoutSearch=false;
+
+/****************************************************************************
+ * トランスポジションテーブル
+ ****************************************************************************/
+
+let transTable=new Map();
+
+const CACHE_LIMIT=50000;
+
+/**************************************************************************
+ * HTML取得
+ **************************************************************************/
+
+const boardDiv=document.getElementById("board");
+
+const infoDiv=document.getElementById("info");
+
+const thinkingDiv=document.getElementById("thinking");
+
+const statusDiv=document.getElementById("status");
+
+const resetButton=
+document.getElementById("resetButton");
+
+/**************************************************************************
+ * 方向
+ **************************************************************************/
+
+const DIRS=[
+
+[-1,-1],
+[-1,0],
+[-1,1],
+
+[0,-1],
+[0,1],
+
+[1,-1],
+[1,0],
+[1,1]
+
+];
+
+/**************************************************************************
+ * 初期化
+ **************************************************************************/
+
+resetButton.onclick=resetGame;
+
+function resetGame(){
+
+    board=[];
+
+    for(let y=0;y<SIZE;y++){
+
+        board.push([]);
+
+        for(let x=0;x<SIZE;x++){
+
+            board[y].push(EMPTY);
+
+        }
+
+    }
+
+    board[3][3]=WHITE;
+    board[3][4]=BLACK;
+    board[4][3]=BLACK;
+    board[4][4]=WHITE;
+
+    currentPlayer=BLACK;
+
+    gameEnded=false;
+
+    lastThinkingTime=0;
+
+    nodeCount=0;
+
+    transTable.clear();
+
+    drawBoard();
+
+    transTable.clear();
+
+    timeoutSearch=false;
+
+    requestAI();
+
+}
+
+/**************************************************************************
+ * プレイヤー取得
+ **************************************************************************/
+
+function currentAI(){
+
+    return currentPlayer==BLACK
+
+        ? document.getElementById("blackPlayer").value
+
+        : document.getElementById("whitePlayer").value;
+
+}
+
+function isHuman(){
+
+    return currentAI()=="human";
+
+}
+
+/**************************************************************************
+ * 盤面コピー
+ **************************************************************************/
+
+function cloneBoard(src){
+
+    return src.map(
+
+        row=>row.slice()
+
+    );
+
+}
+
+/**************************************************************************
+ * 範囲判定
+ **************************************************************************/
+
+function inside(y,x){
+
+    return(
+
+        y>=0&&
+
+        y<8&&
+
+        x>=0&&
+
+        x<8
+
+    );
+
+}
+/**************************************************************************
+ * 合法手判定
+ **************************************************************************/
+
+function getFlips(board,y,x,player){
+
+    if(board[y][x]!=EMPTY)
+        return [];
+
+    const flips=[];
+
+    for(const [dy,dx] of DIRS){
+
+        let cy=y+dy;
+        let cx=x+dx;
+
+        const line=[];
+
+        while(
+            inside(cy,cx)&&
+            board[cy][cx]==-player
+        ){
+
+            line.push([cy,cx]);
+
+            cy+=dy;
+            cx+=dx;
+
+        }
+
+        if(
+            line.length>0&&
+            inside(cy,cx)&&
+            board[cy][cx]==player
+        ){
+
+            flips.push(...line);
+
+        }
+
+    }
+
+    return flips;
+
+}
+
+function validMoves(board,player){
+
+    const moves=[];
+
+    for(let y=0;y<8;y++){
+
+        for(let x=0;x<8;x++){
+
+            if(
+                getFlips(
+                    board,
+                    y,
+                    x,
+                    player
+                ).length>0
+            ){
+
+                moves.push([y,x]);
+
+            }
+
+        }
+
+    }
+
+    return moves;
+
+}
+
+/**************************************************************************
+ * 着手
+ **************************************************************************/
+
+function makeMove(board,y,x,player){
+
+    const flips=
+        getFlips(
+            board,
+            y,
+            x,
+            player
+        );
+
+    if(flips.length==0)
+        return false;
+
+    board[y][x]=player;
+
+    for(const [fy,fx] of flips){
+
+        board[fy][fx]=player;
+
+    }
+
+    return true;
+
+}
+
+/**************************************************************************
+ * 石数
+ **************************************************************************/
+
+function countStone(board){
+
+    let black=0;
+    let white=0;
+
+    for(let y=0;y<8;y++){
+
+        for(let x=0;x<8;x++){
+
+            if(board[y][x]==BLACK)
+                black++;
+
+            else if(board[y][x]==WHITE)
+                white++;
+
+        }
+
+    }
+
+    return{
+
+        black,
+        white
+
+    };
+
+}
+
+/**************************************************************************
+ * 手番
+ **************************************************************************/
+
+function nextTurn(){
+
+    currentPlayer*=-1;
+
+    if(
+        validMoves(
+            board,
+            currentPlayer
+        ).length==0
+    ){
+
+        if(
+            validMoves(
+                board,
+                -currentPlayer
+            ).length==0
+        ){
+
+            finishGame();
+
+            return;
+
+        }
+
+        currentPlayer*=-1;
+
+    }
+
+    drawBoard();
+
+    requestAI();
+
+}
+
+/**************************************************************************
+ * クリック
+ **************************************************************************/
+
+function clickCell(y,x){
+
+    if(gameEnded)
+        return;
+
+    if(!isHuman())
+        return;
+
+    if(
+        !makeMove(
+            board,
+            y,
+            x,
+            currentPlayer
+        )
+    )
+        return;
+
+    nextTurn();
+
+}
+
+/**************************************************************************
+ * AI開始
+ **************************************************************************/
+
+function requestAI(){
+
+    if(gameEnded)
+        return;
+
+    if(isHuman())
+        return;
+
+    setTimeout(
+
+        aiMove,
+
+        80
+
+    );
+
+}
+/****************************************************************************
+ * AI本体
+ ****************************************************************************/
+
+function aiMove(){
+
+    if(gameEnded) return;
+
+    const level=currentAI();
+
+    thinkingStart=performance.now();
+
+    searchDepth=0;
+
+    nodeCount=0;
+
+    let move;
+
+    switch(level){
+
+        case "weakest":
+
+            move=aiWorst();
+
+            break;
+
+        case "peace":
+
+            move=aiPeace();
+
+            break;
+
+        case "random":
+
+            move=aiRandom();
+
+            break;
+
+        case "easy":
+
+            move=aiEasy();
+
+            break;
+
+        case "normal":
+
+            move=aiNormal();
+
+            break;
+
+        case "hard":
+
+            move=searchRoot(3,false);
+
+            break;
+
+        case "strong":
+
+            move=searchRoot(6,false);
+
+            break;
+
+        case "god":
+
+            move=searchRoot(8,false);
+
+            break;
+
+        case "maou":
+
+            if(
+
+    countStone(board).black+
+
+    countStone(board).white
+
+    >=54
+
+){
+
+    move=
+
+        searchRoot(
+
+            12,
+
+            true
+
+        );
+
+}
+
+else{
+
+    move=
+
+        searchRoot(
+
+            8,
+
+            true
+
+        );
+
+}
+
+            break;
+
+        default:
+
+            move=aiRandom();
+
+    }
+
+    lastThinkingTime=
+        performance.now()-thinkingStart;
+
+    if(move){
+
+        makeMove(
+            board,
+            move[0],
+            move[1],
+            currentPlayer
+        );
+
+    }
+
+    nextTurn();
+
+}
+
+/****************************************************************************
+ * ランダムAI
+ ****************************************************************************/
+
+function aiRandom(){
+
+    const moves=
+        validMoves(
+            board,
+            currentPlayer
+        );
+
+    return moves[
+        Math.floor(
+            Math.random()*moves.length
+        )
+    ];
+
+}
+
+/****************************************************************************
+ * 初級AI
+ ****************************************************************************/
+
+function aiEasy(){
+
+    const moves=
+        validMoves(
+            board,
+            currentPlayer
+        );
+
+    let best=moves[0];
+
+    let bestFlip=-1;
+
+    for(const move of moves){
+
+        const flips=
+            getFlips(
+                board,
+                move[0],
+                move[1],
+                currentPlayer
+            ).length;
+
+        if(flips>bestFlip){
+
+            bestFlip=flips;
+
+            best=move;
+
+        }
+
+    }
+
+    return best;
+
+}
+
+/****************************************************************************
+ * 標準AI
+ ****************************************************************************/
+
+function aiNormal(){
+
+    const moves=
+        validMoves(
+            board,
+            currentPlayer
+        );
+
+    let best=moves[0];
+
+    let score=-INF;
+
+    for(const move of moves){
+
+        const value=
+
+            POSITION_SCORE
+            [move[0]]
+            [move[1]]
+
+            +
+
+            getFlips(
+                board,
+                move[0],
+                move[1],
+                currentPlayer
+            ).length;
+
+        if(value>score){
+
+            score=value;
+
+            best=move;
+
+        }
+
+    }
+
+    return best;
+
+}
+
+/****************************************************************************
+ * 最弱AI
+ * 深さ4で自分が最も不利になる手を選ぶ
+ ****************************************************************************/
+
+/****************************************************************************
+ * 最弱AI
+ ****************************************************************************/
+
+function aiWorst(){
+
+    const moves=
+        validMoves(
+            board,
+            currentPlayer
+        );
+
+    let worst=moves[0];
+
+    let value=INF;
+
+    for(const move of moves){
+
+        const next=
+            cloneBoard(board);
+
+        makeMove(
+
+            next,
+
+            move[0],
+
+            move[1],
+
+            currentPlayer
+
+        );
+
+        const score=
+
+            minimax(
+
+                next,
+
+                4,
+
+                -currentPlayer,
+
+                -INF,
+
+                INF
+
+            );
+
+        if(score<value){
+
+            value=score;
+
+            worst=move;
+
+        }
+
+    }
+
+    moves=
+
+    validMoves(
+
+        board,
+
+        currentPlayer
+
+    );
+
+if(
+
+    Math.random()<0.35
+
+){
+
+    return moves[
+
+        Math.floor(
+
+            Math.random()
+
+            *moves.length
+
+        )
+
+    ];
+
+}
+
+return worst;
+
+}
+
+/****************************************************************************
+ * 平和主義AI
+ ****************************************************************************/
+
+/****************************************************************************
+ * 平和主義AI v2
+ ****************************************************************************/
+
+function aiPeace(){
+
+    const moves=
+
+        validMoves(
+
+            board,
+
+            currentPlayer
+
+        );
+
+    let best=moves[0];
+
+    let value=INF;
+
+    for(const move of moves){
+
+        const next=
+
+            cloneBoard(board);
+
+        makeMove(
+
+            next,
+
+            move[0],
+
+            move[1],
+
+            currentPlayer
+
+        );
+
+        const c=
+
+            countStone(next);
+
+        let diff=
+
+            Math.abs(
+
+                c.black-
+
+                c.white
+
+            );
+
+        diff-=
+
+            validMoves(
+
+                next,
+
+                -currentPlayer
+
+            ).length;
+
+        if(diff<value){
+
+            value=diff;
+
+            best=move;
+
+        }
+
+    }
+
+    return best;
+
+}
+
+/****************************************************************************
+ * Minimax + αβ枝刈り
+ ****************************************************************************/
+
+/****************************************************************************
+ * Root探索
+ ****************************************************************************/
+
+/****************************************************************************
+ * Root探索
+ ****************************************************************************/
+
+function searchRoot(
+    depth,
+    useOrdering=false,
+    reverse=false
+){
+
+    searchDepth=depth;
+
+    searchStartTime=
+        performance.now();
+
+    timeoutSearch=false;
+
+    const moves=
+        validMoves(
+            board,
+            currentPlayer
+        );
+
+    if(moves.length==0)
+        return null;
+
+    let ordered=[...moves];
+
+    if(useOrdering){
+
+        ordered.sort(
+            (a,b)=>
+                moveScore(b)-moveScore(a)
+        );
+
+    }
+
+    let bestMove=ordered[0];
+
+    for(let d=1;d<=depth;d++){
+
+        let bestScore=
+
+            reverse
+
+            ? INF
+
+            : -INF;
+
+        for(const move of ordered){
+
+            const next=
+                cloneBoard(board);
+
+            makeMove(
+                next,
+                move[0],
+                move[1],
+                currentPlayer
+            );
+
+            const score=
+
+                minimax(
+                    next,
+                    d-1,
+                    -currentPlayer,
+                    -INF,
+                    INF
+                );
+
+            if(timeoutSearch)
+                return bestMove;
+
+            if(reverse){
+
+                if(score<bestScore){
+
+                    bestScore=score;
+
+                    bestMove=move;
+
+                }
+
+            }else{
+
+                if(score>bestScore){
+
+                    bestScore=score;
+
+                    bestMove=move;
+
+                }
+
+            }
+
+        }
+
+    }
+
+    return bestMove;
+
+}
+
+/****************************************************************************
+ * minimax
+ ****************************************************************************/
+
+function minimax(
+
+    state,
+
+    depth,
+
+    player,
+
+    alpha,
+
+    beta
+
+){if(
+
+    performance.now()
+
+    -
+
+    searchStartTime
+
+    >
+
+    searchTimeLimit
+
+){
+
+    timeoutSearch=true;
+
+    return evaluate(
+        state,
+        currentPlayer
+    );
+
+}
+
+    nodeCount++;
+
+    const key=
+    hashBoard(
+        state,
+        player,
+        depth
+    );
+
+const cache=
+    transTable.get(key);
+
+if(
+    cache!==undefined
+){
+
+    return cache;
+
+}
+
+    /****************************************************************************
+ * 葉ノード・終局判定
+ ****************************************************************************/
+
+const myMoves =
+    validMoves(state, player);
+
+const enemyMoves =
+    validMoves(state, -player);
+
+if(
+    depth<=0 ||
+
+    (myMoves.length==0 &&
+     enemyMoves.length==0)
+){
+
+    const v =
+        evaluate(
+            state,
+            currentPlayer
+        );
+
+    transTable.set(key,v);
+
+    return v;
+
+}
+
+    const moves=
+        validMoves(
+            state,
+            player
+        );
+  /****************************************************************************
+ * パス処理
+ ****************************************************************************/
+
+if(moves.length==0){
+
+    return minimax(
+
+        state,
+
+        depth,
+
+        -player,
+
+        alpha,
+
+        beta
+
+    );
+
+}
+
+    if(moves.length==0){
+
+        const v=
+            evaluate(
+                state,
+                currentPlayer
+            );
+
+        if(
+    transTable.size
+    >CACHE_LIMIT
+){
+
+    transTable.clear();
+
+}
+
+transTable.set(
+            key,
+            v
+        );
+
+        return v;
+
+    }
+
+    let value;
+
+    if(player==currentPlayer){
+
+        value=-INF;
+
+        for(const move of moves){
+
+            const next=
+                cloneBoard(state);
+
+            makeMove(
+                next,
+                move[0],
+                move[1],
+                player
+            );
+
+            value=Math.max(
+
+                value,
+
+                minimax(
+
+                    next,
+
+                    depth-1,
+
+                    -player,
+
+                    alpha,
+
+                    beta
+
+                )
+
+            );
+
+            alpha=Math.max(
+
+                alpha,
+
+                value
+
+            );
+
+            if(beta<=alpha)
+                break;
+
+        }
+
+    }else{
+
+        value=INF;
+
+        for(const move of moves){
+
+            const next=
+                cloneBoard(state);
+
+            makeMove(
+                next,
+                move[0],
+                move[1],
+                player
+            );
+
+            value=Math.min(
+
+                value,
+
+                minimax(
+
+                    next,
+
+                    depth-1,
+
+                    -player,
+
+                    alpha,
+
+                    beta
+
+                )
+
+            );
+
+            beta=Math.min(
+
+                beta,
+
+                value
+
+            );
+
+            if(beta<=alpha)
+                break;
+
+        }
+
+    }
+
+    if(
+    transTable.size
+    >CACHE_LIMIT
+){
+
+    transTable.clear();
+
+}
+
+transTable.set(
+
+        key,
+
+        value
+
+    );
+
+    return value;
+
+}
+/****************************************************************************
+ * 評価関数
+ ****************************************************************************/
+
+/****************************************************************************
+ * Ver5 Lite 評価関数
+ ****************************************************************************/
+
+/****************************************************************************
+ * Ver5 Lite 評価関数 v2
+ ****************************************************************************/
+
+/****************************************************************************
+ * Ver5 Lite 評価関数 v3
+ ****************************************************************************/
+
+function evaluate(board,player){
+
+    let score=0;
+
+    score+=evaluatePosition(board,player);
+
+    score+=evaluateCorner(board,player);
+
+    score+=evaluateMobility(board,player);
+
+    score+=evaluateStoneCount(board,player);
+
+    score+=evaluateXSquare(board,player);
+
+    score+=evaluateCSquare(board,player);
+
+    score+=evaluateEdge(board,player);
+
+    score+=evaluateStable(board,player);
+
+    score+=evaluateFrontier(board,player);
+
+    score+=evaluateLiberty(board,player);
+
+    score+=evaluateParity(board,player);
+
+    score+=evaluateEndGame(board,player);
+
+    return score;
+
+}
+
+/****************************************************************************
+ * Liberty評価
+ ****************************************************************************/
+
+function evaluateLiberty(board,player){
+
+    let my=0;
+
+    let enemy=0;
+
+    for(let y=0;y<8;y++){
+
+        for(let x=0;x<8;x++){
+
+            if(board[y][x]==EMPTY)
+                continue;
+
+            let liberty=0;
+
+            for(const [dy,dx] of DIRS){
+
+                const ny=y+dy;
+
+                const nx=x+dx;
+
+                if(
+                    inside(ny,nx)&&
+                    board[ny][nx]==EMPTY
+                ){
+
+                    liberty++;
+
+                }
+
+            }
+
+            if(board[y][x]==player)
+
+                my+=liberty;
+
+            else
+
+                enemy+=liberty;
+
+        }
+
+    }
+
+    return enemy-my;
+
+}
+
+/****************************************************************************
+ * Parity評価
+ ****************************************************************************/
+
+function evaluateParity(board,player){
+
+    let empty=0;
+
+    for(let y=0;y<8;y++){
+
+        for(let x=0;x<8;x++){
+
+            if(board[y][x]==EMPTY)
+
+                empty++;
+
+        }
+
+    }
+
+    if(empty>14)
+        return 0;
+
+    return (empty%2==0)
+
+        ? 12
+
+        : -12;
+
+}
+
+/****************************************************************************
+ * 辺評価
+ ****************************************************************************/
+
+function evaluateEdge(board,player){
+
+    let score=0;
+
+    const edges=[];
+
+    for(let i=1;i<7;i++){
+
+        edges.push([0,i]);
+        edges.push([7,i]);
+        edges.push([i,0]);
+        edges.push([i,7]);
+
+    }
+
+    for(const [y,x] of edges){
+
+        if(board[y][x]==player)
+
+            score+=8;
+
+        else if(board[y][x]==-player)
+
+            score-=8;
+
+    }
+
+    return score;
+
+}
+
+/****************************************************************************
+ * 簡易安定石評価
+ ****************************************************************************/
+
+function evaluateStable(board,player){
+
+    let score=0;
+
+    const corners=[
+
+        [0,0],
+        [0,7],
+        [7,0],
+        [7,7]
+
+    ];
+
+    for(const [cy,cx] of corners){
+
+        if(board[cy][cx]!=player)
+            continue;
+
+        score+=60;
+
+        if(cy==0){
+
+            for(let x=1;x<8;x++){
+
+                if(board[0][x]==player)
+
+                    score+=6;
+
+                else
+
+                    break;
+
+            }
+
+        }
+
+        else{
+
+            for(let x=1;x<8;x++){
+
+                if(board[7][x]==player)
+
+                    score+=6;
+
+                else
+
+                    break;
+
+            }
+
+        }
+
+    }
+
+    return score;
+
+}
+
+/****************************************************************************
+ * フロンティア評価
+ ****************************************************************************/
+
+function evaluateFrontier(board,player){
+
+    let my=0;
+    let enemy=0;
+
+    for(let y=0;y<8;y++){
+
+        for(let x=0;x<8;x++){
+
+            if(board[y][x]==EMPTY)
+                continue;
+
+            let frontier=false;
+
+            for(const [dy,dx] of DIRS){
+
+                const ny=y+dy;
+                const nx=x+dx;
+
+                if(
+                    inside(ny,nx)&&
+                    board[ny][nx]==EMPTY
+                ){
+
+                    frontier=true;
+
+                    break;
+
+                }
+
+            }
+
+            if(!frontier)
+                continue;
+
+            if(board[y][x]==player)
+
+                my++;
+
+            else
+
+                enemy++;
+
+        }
+
+    }
+
+    return (enemy-my)*4;
+
+}
+/****************************************************************************
+ * Xマス評価
+ ****************************************************************************/
+
+function evaluateXSquare(board,player){
+
+    const xs=[
+
+        [1,1],
+        [1,6],
+        [6,1],
+        [6,6]
+
+    ];
+
+    let score=0;
+
+    for(const [y,x] of xs){
+
+        if(board[y][x]==player)
+
+            score-=40;
+
+        else if(board[y][x]==-player)
+
+            score+=40;
+
+    }
+
+    return score;
+
+}
+
+/****************************************************************************
+ * Cマス評価
+ ****************************************************************************/
+
+function evaluateCSquare(board,player){
+
+    const cs=[
+
+        [0,1],
+        [1,0],
+
+        [0,6],
+        [1,7],
+
+        [6,0],
+        [7,1],
+
+        [6,7],
+        [7,6]
+
+    ];
+
+    let score=0;
+
+    for(const [y,x] of cs){
+
+        if(board[y][x]==player)
+
+            score-=20;
+
+        else if(board[y][x]==-player)
+
+            score+=20;
+
+    }
+
+    return score;
+
+}
+
+/****************************************************************************
+ * 終盤評価
+ ****************************************************************************/
+
+/****************************************************************************
+ * 終盤評価
+ ****************************************************************************/
+
+/****************************************************************************
+ * 終盤評価 Ver2
+ ****************************************************************************/
+
+function evaluateEndGame(board,player){
+
+    let empty=0;
+
+    let my=0;
+
+    let enemy=0;
+
+    for(let y=0;y<8;y++){
+
+        for(let x=0;x<8;x++){
+
+            if(board[y][x]==EMPTY)
+
+                empty++;
+
+            else if(board[y][x]==player)
+
+                my++;
+
+            else
+
+                enemy++;
+
+        }
+
+    }
+
+    if(empty>14)
+        return 0;
+
+    const diff=my-enemy;
+
+    if(empty<=8){
+
+        return diff*40;
+
+    }
+
+    return diff*(18-empty);
+
+}
+
+/****************************************************************************
+ * 位置評価
+ ****************************************************************************/
+
+function evaluatePosition(board,player){
+
+    let score=0;
+
+    for(let y=0;y<8;y++){
+
+        for(let x=0;x<8;x++){
+
+            if(board[y][x]==player){
+
+                score+=POSITION_SCORE[y][x];
+
+            }
+
+            else if(board[y][x]==-player){
+
+                score-=POSITION_SCORE[y][x];
+
+            }
+
+        }
+
+    }
+
+    return score;
+
+}
+
+/****************************************************************************
+ * 角評価
+ ****************************************************************************/
+
+function evaluateCorner(board,player){
+
+    let score=0;
+
+    const corners=[
+
+        [0,0],
+        [0,7],
+        [7,0],
+        [7,7]
+
+    ];
+
+    for(const [y,x] of corners){
+
+        if(board[y][x]==player)
+
+            score+=120;
+
+        else if(board[y][x]==-player)
+
+            score-=120;
+
+    }
+
+    return score;
+
+}
+
+/****************************************************************************
+ * 合法手数(Mobility)
+ ****************************************************************************/
+
+function evaluateMobility(board,player){
+
+    const my=
+
+        validMoves(
+            board,
+            player
+        ).length;
+
+    const enemy=
+
+        validMoves(
+            board,
+            -player
+        ).length;
+
+    return (my-enemy)*8;
+
+}
+
+/****************************************************************************
+ * 石数評価
+ ****************************************************************************/
+
+function evaluateStoneCount(board,player){
+
+    let my=0;
+    let enemy=0;
+
+    for(let y=0;y<8;y++){
+
+        for(let x=0;x<8;x++){
+
+            if(board[y][x]==player)
+
+                my++;
+
+            else if(board[y][x]==-player)
+
+                enemy++;
+
+        }
+
+    }
+
+    return my-enemy;
+
+}
+
+/****************************************************************************
+ * 手順並べ替え
+ ****************************************************************************/
+
+/****************************************************************************
+ * 魔王用 手順並べ替え
+ ****************************************************************************/
+
+function moveScore(move){
+
+    let score=0;
+
+    const y=move[0];
+    const x=move[1];
+
+    /* 角は最優先 */
+
+    if(
+        (y==0&&x==0)||
+        (y==0&&x==7)||
+        (y==7&&x==0)||
+        (y==7&&x==7)
+    ){
+        return 100000;
+    }
+
+    /* Xマスは最後 */
+
+    if(
+        (y==1&&x==1)||
+        (y==1&&x==6)||
+        (y==6&&x==1)||
+        (y==6&&x==6)
+    ){
+        score-=200;
+    }
+
+    score+=POSITION_SCORE[y][x];
+
+    score+=
+        getFlips(
+            board,
+            y,
+            x,
+            currentPlayer
+        ).length*10;
+
+    return score;
+
+}
+
+/****************************************************************************
+ * ハッシュ
+ ****************************************************************************/
+
+/****************************************************************************
+ * 高速ハッシュ
+ ****************************************************************************/
+
+function hashBoard(board,player,depth){
+
+    let hash=depth*31;
+
+    hash+=player*17;
+
+    for(let y=0;y<8;y++){
+
+        for(let x=0;x<8;x++){
+
+            hash=
+
+            (
+
+                hash*131+
+
+                board[y][x]+1
+
+            )>>>0;
+
+        }
+
+    }
+
+    return hash;
+
+}
+/****************************************************************************
+ * 盤面描画
+ ****************************************************************************/
+
+function drawBoard(){
+
+    boardDiv.innerHTML="";
+
+    const moves=
+        validMoves(
+            board,
+            currentPlayer
+        );
+
+    const showHints=
+        document.getElementById(
+            "showHints"
+        ).checked;
+
+    for(let y=0;y<8;y++){
+
+        for(let x=0;x<8;x++){
+
+            const cell=
+                document.createElement("div");
+
+            cell.className="cell";
+
+            if(
+
+                showHints &&
+
+                isHuman() &&
+
+                moves.some(
+
+                    m=>
+
+                        m[0]==y &&
+
+                        m[1]==x
+
+                )
+
+            ){
+
+                cell.classList.add(
+                    "valid"
+                );
+
+            }
+
+            cell.onclick=
+                ()=>clickCell(y,x);
+
+            if(board[y][x]!=EMPTY){
+
+                const stone=
+                    document.createElement("div");
+
+                stone.className=
+
+                    "stone "+
+
+                    (
+
+                        board[y][x]==BLACK
+
+                        ? "black"
+
+                        : "white"
+
+                    );
+
+                cell.appendChild(stone);
+
+            }
+
+            boardDiv.appendChild(cell);
+
+        }
+
+    }
+
+    updateInfo();
+
+}
+
+/****************************************************************************
+ * 情報表示
+ ****************************************************************************/
+
+function updateInfo(){
+
+    const count=
+        countStone(board);
+
+    const turn=
+
+        currentPlayer==BLACK
+
+        ? "黒"
+
+        : "白";
+
+    const blackAI=
+
+        document.getElementById(
+            "blackPlayer"
+        ).value;
+
+    const whiteAI=
+
+        document.getElementById(
+            "whitePlayer"
+        ).value;
+
+    statusDiv.innerHTML=
+
+`
+手番：<b>${turn}</b>
+
+<br>
+
+黒：${count.black}
+　
+白：${count.white}
+`;
+
+    if(
+
+        document.getElementById(
+            "showThinking"
+        ).checked
+
+    ){
+
+        thinkingDiv.innerHTML=
+
+`
+思考時間：
+${lastThinkingTime.toFixed(1)} ms
+
+<br>
+
+探索深さ：
+${searchDepth}
+
+<br>
+
+探索ノード数：
+${nodeCount.toLocaleString()}
+
+<br>
+
+黒AI：
+${blackAI}
+
+<br>
+
+白AI：
+${whiteAI}
+`;
+
+    }
+
+    else{
+
+        thinkingDiv.innerHTML="";
+
+    }
+
+}
+
+/****************************************************************************
+ * ゲーム終了
+ ****************************************************************************/
+
+function finishGame(){
+
+    gameEnded=true;
+
+    drawBoard();
+
+    const c=
+        countStone(board);
+
+    let text="引き分け";
+
+    if(c.black>c.white)
+
+        text="黒の勝ち";
+
+    else if(c.white>c.black)
+
+        text="白の勝ち";
+
+    setTimeout(()=>{
+
+        alert(
+
+`ゲーム終了
+
+黒 ${c.black}
+
+白 ${c.white}
+
+${text}`
+
+        );
+
+    },100);
+
+}
+
+/****************************************************************************
+ * 起動
+ ****************************************************************************/
+
+resetGame();
+
+</script>
+
+</body>
+
+</html>

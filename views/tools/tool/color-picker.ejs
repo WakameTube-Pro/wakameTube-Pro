@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>画像カラーピッカー (ドラッグ＆ドロップ対応)</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f7;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 90vh;
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .controls {
+            margin-bottom: 20px;
+        }
+        /* カスタムファイルアップロードボタン */
+        input[type="file"] {
+            display: none;
+        }
+        .file-label {
+            background-color: #0071e3;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            transition: background-color 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .file-label:hover {
+            background-color: #0077ed;
+        }
+        /* 結果表示エリア */
+        .result-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .color-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            background-color: #ffffff;
+        }
+        .color-code {
+            font-size: 22px;
+            font-family: monospace;
+            font-weight: bold;
+        }
+        /* 画像表示・ドラッグ＆ドロップエリア */
+        .canvas-container {
+            width: 100%;
+            max-width: 800px;
+            min-height: 300px;
+            max-height: 65vh;
+            overflow: auto;
+            border: 3px dashed #ccc;
+            border-radius: 12px;
+            background: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            transition: all 0.2s ease;
+            position: relative;
+        }
+        /* ファイルを上に重ねた（ホバーした）時のスタイル */
+        .canvas-container.dragover {
+            border-color: #0071e3;
+            background-color: #f0f7ff;
+        }
+        /* 画像がまだない時の案内テキスト */
+        .drop-hint {
+            color: #888;
+            font-size: 16px;
+            pointer-events: none;
+            position: absolute;
+        }
+        canvas {
+            display: none; /* 初期状態は非表示 */
+            cursor: crosshair;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>画像カラーピッカー</h1>
+
+    <div class="controls">
+        <label class="file-label">
+            画像を選択する
+            <input type="file" id="imageLoader" accept="image/*">
+        </label>
+    </div>
+
+    <div class="result-container">
+        <div class="color-box" id="colorBox"></div>
+        <div class="color-code" id="colorCode">#ffffff</div>
+    </div>
+
+    <!-- ここに画像をドロップできます -->
+    <div class="canvas-container" id="dropZone">
+        <div class="drop-hint" id="dropHint">ここに画像をドラッグ＆ドロップ、または上のボタンから選択</div>
+        <canvas id="imageCanvas"></canvas>
+    </div>
+
+    <script>
+        const imageLoader = document.getElementById('imageLoader');
+        const dropZone = document.getElementById('dropZone');
+        const dropHint = document.getElementById('dropHint');
+        const canvas = document.getElementById('imageCanvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const colorBox = document.getElementById('colorBox');
+        const colorCode = document.getElementById('colorCode');
+
+        // 1. ファイル選択ボタンからの読み込み
+        imageLoader.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                loadImage(e.target.files[0]);
+            }
+        }, false);
+
+        // 2. ドラッグ＆ドロップのイベント処理
+        // ブラウザがデフォルトでファイルを開いてしまうのを防ぐ
+        window.addEventListener('dragover', (e) => e.preventDefault(), false);
+        window.addEventListener('drop', (e) => e.preventDefault(), false);
+
+        // エリア内にファイルが入ってきたとき
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        }, false);
+
+        // エリアからファイルが離れたとき
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        }, false);
+
+        // エリア内にファイルがドロップされたとき
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files && files[0] && files[0].type.startsWith('image/')) {
+                loadImage(files[0]);
+            }
+        }, false);
+
+        // 3. 画像をキャンバスに描画する共通関数
+        function loadImage(file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    // 案内テキストを非表示にし、キャンバスを表示
+                    dropHint.style.display = 'none';
+                    canvas.style.display = 'block';
+
+                    // キャンバスのサイズを画像の実際のサイズに合わせる
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    // キャンバスに画像を描画
+                    ctx.drawImage(img, 0, 0);
+                }
+                img.src = event.target.result;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        // 4. キャンバスがクリックされた時の処理（色取得）
+        canvas.addEventListener('click', function(e) {
+            const rect = canvas.getBoundingClientRect();
+            
+            // 画面上の表示サイズと実際のピクセル数の比率を計算して座標を補正
+            const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            // クリックした1ピクセルのRGBA値を取得
+            const imgData = ctx.getImageData(x, y, 1, 1).data;
+            const r = imgData[0];
+            const g = imgData[1];
+            const b = imgData[2];
+
+            // RGBを正確に16進数（HEX）の #ffffff 形式に変換
+            const hex = "#" + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+
+            // 画面の表示を更新
+            colorBox.style.backgroundColor = hex;
+            colorCode.textContent = hex;
+        });
+    </script>
+</body>
+</html>

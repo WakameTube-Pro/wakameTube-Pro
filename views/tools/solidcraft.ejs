@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SolidCraft（3D CAD）</title>
+    <script src="/js/tailwindcss.js"></script>
+    <link rel="stylesheet" href="/css/page.css">
+    <style>
+        /* 画面いっぱいに使う。上の細いバー + 残り全部が SolidCraft */
+        html, body { height: 100%; }
+        body { overflow: hidden; }
+        .sc-wrap { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+        .sc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; background: #1f2937; border-bottom: 1px solid #374151; }
+        .sc-chip { padding: 4px 10px; border-radius: 9999px; font-size: 0.875rem; text-decoration: none; color: #e5e7eb; background: #374151; }
+        .sc-chip:hover { background: #4b5563; }
+        .sc-chip[aria-current="page"] { background: #2563eb; color: #fff; }
+        .sc-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; font-size: 0.875rem; font-weight: 600; color: #fff; background: #2563eb; border: 0; text-decoration: none; cursor: pointer; }
+        .sc-btn:hover { background: #1d4ed8; }
+        .sc-warn { padding: 6px 12px; font-size: 0.8125rem; color: #fef3c7; background: #422006; border-bottom: 1px solid #854d0e; }
+        .sc-warn a { color: #fde68a; text-decoration: underline; }
+        .sc-more { padding: 4px 12px; font-size: 0.8125rem; color: #d1d5db; background: #1f2937; border-bottom: 1px solid #374151; }
+        .sc-more summary { cursor: pointer; }
+        .sc-more ul { margin: 6px 0 4px 1.25rem; list-style: disc; }
+        .sc-more li { margin: 3px 0; }
+        .sc-more a { color: #93c5fd; text-decoration: underline; }
+        .sc-grow { flex: 1 1 0; }
+        /* スマホ幅: 1段目=戻る・題名・全画面 / 2段目=版の切り替え・別タブで開く。副題は隠す */
+        @media (max-width: 640px) {
+            .sc-sub, .sc-grow { display: none; }
+            #scFs { order: 3; margin-left: auto; }
+            .sc-nav { order: 4; }
+            #scOpenTab { order: 5; margin-left: auto; }
+            .sc-bar { gap: 6px 8px; padding: 6px 10px; }
+            .sc-btn { padding: 5px 10px; }
+        }
+        #scFrame { flex: 1 1 auto; min-height: 0; width: 100%; border: 0; background: #1f2328; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans m-0 p-0">
+<div class="sc-wrap">
+
+    <header class="sc-bar">
+        <a href="/tools" class="sc-btn back-button">← 戻る</a>
+        <h1 class="text-base font-bold">SolidCraft <span class="sc-sub text-xs font-normal text-gray-400">パラメトリック3D CAD</span></h1>
+
+        <nav aria-label="SolidCraft の版" class="sc-nav flex items-center gap-1">
+            <% channels.forEach(function (c) { %>
+            <a class="sc-chip" href="/tools/solidcraft?ch=<%= c.id %>" title="<%= c.note %>"<% if (c.id === current.id) { %> aria-current="page"<% } %>><%= c.label %></a>
+            <% }); %>
+        </nav>
+
+        <span class="sc-grow"></span>
+
+        <a id="scOpenTab" class="sc-btn" href="<%= current.url %>" target="_blank" rel="noopener noreferrer">別タブで開く ↗</a>
+        <button id="scFs" class="sc-btn" type="button">全画面オン</button>
+    </header>
+
+    <div class="sc-warn">
+        <strong>ここではファイルの保存・読み込みが使えません</strong>（ブラウザの制限）。必要なときは <a href="<%= current.url %>" target="_blank" rel="noopener noreferrer">別タブで開く</a> から。
+    </div>
+
+    <details class="sc-more">
+        <summary>くわしい注意（読み込み量・保存場所・統計など）</summary>
+        <ul>
+            <li>GitHub で公開されている SolidCraft 公式の Web 版（<%= current.url %>）を、開くたびにそのまま読み込んで表示しています。このサイトにはファイルを置いていないので、公式が更新されると自動で新しい版になります。</li>
+            <li>初回は80MB以上（圧縮されない環境では200MB超。v0.62.0 のとき）のデータを読み込むので、時間がかかります。モバイル回線では通信量にご注意ください。</li>
+            <li>この画面の中で作った設計の保存場所は、「別タブで開く」で開いた SolidCraft とは別になることがあります（ブラウザの仕様）。残したい設計は、別タブで開いて File ▸ Save As で保存してください。</li>
+            <li>SolidCraft 自身の機能として、匿名の利用統計（設計データは含まれません）を送るかどうかの通知が出ます。設定から止められます。</li>
+            <li>画面が真っ白のまま・エラーになるときは、ブラウザを新しくする、WebGPU / WebGL2 が使える環境で開く、または <a href="https://solidcraft.io/app" target="_blank" rel="noopener noreferrer">公式サイトの Web 版</a> を直接開いてください。</li>
+            <li>SolidCraft は MIT / Apache-2.0 のオープンソースです（<a href="https://github.com/tangency-labs/solidcraft" target="_blank" rel="noopener noreferrer">tangency-labs/solidcraft</a>）。</li>
+        </ul>
+    </details>
+
+    <!-- referrerpolicy: このサイトのアドレスを公式側に送らない。allow: 全画面・コピペ・3Dマウス(WebHID / Gamepad)用 -->
+    <iframe id="scFrame" src="<%= current.url %>" title="SolidCraft"
+            allow="fullscreen; clipboard-read; clipboard-write; gamepad; hid"
+            referrerpolicy="no-referrer"></iframe>
+</div>
+
+<script>
+    // 全画面: 枠の中の SolidCraft だけを全画面にする(上のバーは隠れる)
+    (function () {
+        var frame = document.getElementById('scFrame');
+        var btn = document.getElementById('scFs');
+        btn.addEventListener('click', function () {
+            if (!document.fullscreenElement) {
+                if (frame.requestFullscreen) frame.requestFullscreen().catch(function () {});
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        });
+        document.addEventListener('fullscreenchange', function () {
+            btn.textContent = document.fullscreenElement ? '全画面オフ' : '全画面オン';
+        });
+    })();
+</script>
+</body>
+</html>

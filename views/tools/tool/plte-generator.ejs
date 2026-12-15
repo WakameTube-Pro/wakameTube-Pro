@@ -1,0 +1,2093 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PLTE Generator v39 - Width Fix</title>
+<style>
+:root{color-scheme:dark}
+body{margin:16px;background:#101216;color:#e8ebf0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{margin:0 0 6px}.lead,.note{font-size:12px;line-height:1.6;color:#aeb7c5}
+.grid{display:grid;grid-template-columns:430px minmax(0,1fr);gap:14px}
+.panel{background:#1a1d23;border:1px solid #353b46;border-radius:10px;padding:14px}
+label{display:block;font-size:12px;color:#cbd2dd;margin-top:8px}
+input,textarea,select,button{box-sizing:border-box;width:100%;margin-top:4px;padding:8px;border:1px solid #505967;border-radius:6px;background:#252b35;color:#eef1f5}
+textarea{min-height:140px;resize:vertical;font-family:ui-monospace,monospace}
+button{cursor:pointer;font-weight:700}button:disabled{opacity:.5;cursor:wait}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+canvas{display:block;width:100%;height:auto;background:#fff;border-radius:6px}
+#stats{white-space:pre-wrap;font:12px ui-monospace,monospace;max-height:210px;overflow:auto;color:#c2cad5}
+.ok{color:#a8e8b7}.warn{color:#ffb0b0}code{background:#292f39;padding:1px 4px;border-radius:3px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>PLTE Generator v39</h1>
+<div class="lead">
+v18では<strong>Skeleton中心線の切れ目を端点接続で修復</strong>します。直線は方向一致を厳しく判定し、曲線は端点の接線を使ったBezier補間で接続します。さらに各文字の<strong>文字幅を先頭に0〜255の1文字で格納</strong>し、その直後に<code>"</code>を置きます。
+</div>
+
+<div class="grid">
+<div class="panel">
+<label>フォントファイル<input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2"></label>
+
+<label>文字（重複は自動削除）
+<textarea id="chars">ABCDEF0123あいうえお予漢字</textarea>
+</label>
+
+<label>TXTから文字を追加<input id="textFile" type="file" accept=".txt"></label>
+
+<div class="row">
+<label>解析解像度<input id="res" type="number" value="512" min="128" max="2048"></label>
+<label>二値化閾値<input id="threshold" type="number" value="180" min="1" max="254"></label>
+</div>
+
+<div class="row">
+<label>pitch<input id="pitch" type="number" value="8" min="2" max="64"></label>
+<label>点統合距離<input id="mergeDist" type="number" value="4.5" min="0" max="40" step="0.5"></label>
+</div>
+
+<div class="row">
+<label>局所接続半径<input id="radius" type="number" value="14" min="2" max="100" step="0.5"></label>
+<label>候補近傍数<input id="kNeighbors" type="number" value="6" min="1" max="16"></label>
+</div>
+<div class="row">
+<label>Skeleton間引き間隔<input id="ridgeSpacing" type="number" value="3.5" min="1" max="50" step="0.5"></label>
+<label>距離尾根の強さ<input id="ridgeRatio" type="number" value="0.92" min="0.5" max="1" step="0.01"></label>
+</div>
+<div class="row">
+<label>中心外れ削除<input id="centerRatio" type="number" value="0.68" min="0.2" max="1" step="0.01"></label>
+<label>接続の中心度<input id="edgeCenterRatio" type="number" value="0.52" min="0.1" max="1" step="0.01"></label>
+</div>
+
+<div class="row">
+<label>枝の最小長<input id="spurLen" type="number" value="10" min="0" max="300"></label>
+<label>最小ストローク長<input id="minLen" type="number" value="10" min="0" max="500"></label>
+</div>
+
+<div class="row">
+<label>平滑化回数<input id="smoothPasses" type="number" value="2" min="0" max="10" step="1"></label>
+<label>RDP誤差<input id="rdp" type="number" value="1.35" min="0" max="30" step="0.05"></label>
+</div>
+<div class="row">
+<label>Cmid削減誤差<input id="cmidEps" type="number" value="5.0" min="0.1" max="20" step="0.05"></label>
+<label>最小点間隔<input id="cmidSpacing" type="number" value="24.0" min="0.5" max="60" step="0.5"></label>
+</div>
+<label>完成後Cmid比率<input id="finalRatio" type="number" value="0.045" min="0.02" max="1" step="0.005"></label>
+<div class="hint">
+  始点・終点は必ず保持。削除した中間Cmidは前後の保持点へ直接接続。
+  Cmid経路をさらに大幅統合。直線はつなぎ、曲がりも1stroke内にまとめる。中間Cmidを強めに省略し、角張ったpolylineを維持。
+</div>
+<div class="row">
+<label>角の保護角度<input id="cornerAngle" type="number" value="40" min="1" max="179" step="1"></label>
+<label>プレビュー文字<input id="previewChar" value="A"></label>
+</div>
+<div class="row">
+<label>接続最大隙間<input id="maxGap" type="number" value="55" min="1" max="100" step="0.5"></label>
+<label>直線接続角度<input id="straightAngle" type="number" value="78" min="1" max="90" step="1"></label>
+</div>
+<div class="row">
+<label>曲線接続角度<input id="curveAngle" type="number" value="165" min="1" max="180" step="1"></label>
+<label>接続線の内部率<input id="bridgeInside" type="number" value="0.70" min="0.5" max="1" step="0.01"></label>
+</div>
+
+<label>表示
+<select id="debug">
+<option value="both">元フォント + Cmid + 生成線</option>
+<option value="points">Cmidのみ</option>
+<option value="candidates">候補辺</option>
+<option value="tree">Skeleton / 骨格</option>
+<option value="lines">生成ストロークのみ</option>
+<option value="font">元フォントのみ</option>
+</select>
+</label>
+
+<button id="run">変換</button>
+<button id="copy">結果をコピー</button>
+<button id="download">TXT保存</button>
+
+<p class="note">
+v12の流れ:<br>
+<code>1文字ずつ処理 → PLTEデータ化 → 中間配列破棄 → 次の文字（中心外れ除去 + 中心度付き接続）</code>
+</p>
+<div id="stats"></div>
+</div>
+
+<div class="panel">
+<canvas id="canvas" width="512" height="512"></canvas>
+<label>PLTEデータ</label>
+<div class="row">
+<label><input id="includeCodepoint" type="checkbox" checked> 出力に U+XXXX とタブを付ける</label>
+</div>
+<textarea id="out" spellcheck="false"></textarea>
+<p class="note">v13は各文字を逐次処理し、中間データを次の文字へ持ち越しません。形式: <code>U+XXXX[TAB][文字幅][&quot;][PLTEデータ]</code>。先頭の文字幅は0〜255をU+0100〜U+01FFへ格納。座標0〜255も同じ方式。<code>'</code>=同一ストローク、<code>"</code>=次ストローク。</p>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const V=id=>Number($(id).value);
+// v12: 全文字の巨大な中間データを保持しない。
+// PLTE文字列と、プレビュー用の1文字だけを残す。
+let previewResult=null, previewBuiltChar=null;
+let fontFamily=null,sourceCanvas=null;
+const dist=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y):Infinity;
+const frame=()=>new Promise(requestAnimationFrame);
+const uniqueChars=s=>[...new Set([...s])];
+
+async function loadFont(){
+  const f=$("fontFile").files[0];
+  if(!f)throw new Error("フォントファイルを選択してください。");
+  const name="PLTE_V6_"+Date.now(),url=URL.createObjectURL(f);
+  const face=new FontFace(name,`url(${url})`);
+  await face.load();document.fonts.add(face);fontFamily=name;
+}
+$("textFile").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(f)$("chars").value+=await f.text();
+});
+
+function renderMask(ch){
+  const n=V("res"),c=document.createElement("canvas");c.width=c.height=n;
+  const ctx=c.getContext("2d",{willReadFrequently:true});
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,n,n);
+  ctx.fillStyle="#000";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.font=`${Math.round(n*.76)}px "${fontFamily}"`;
+  ctx.fillText(ch,n/2,n/2+n*.025);
+  const data=ctx.getImageData(0,0,n,n).data,mask=new Uint8Array(n*n),th=V("threshold");
+  for(let i=0;i<mask.length;i++)mask[i]=data[i*4]<th?1:0;
+  sourceCanvas=c;return{mask,w:n,h:n};
+}
+
+function mergePoints(points,r){
+  if(r<=0)return points.map(p=>({...p}));
+  const out=[],cell=Math.max(1,r),b=new Map(),key=(x,y)=>x+","+y;
+  for(const p of points){
+    const gx=Math.floor(p.x/cell),gy=Math.floor(p.y/cell);let hit=-1;
+    outer:for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+      const a=b.get(key(gx+ox,gy+oy));if(!a)continue;
+      for(const i of a)if(dist(p,out[i])<=r){hit=i;break outer}
+    }
+    if(hit>=0){
+      const q=out[hit],n=q.n+1;q.x=(q.x*q.n+p.x)/n;q.y=(q.y*q.n+p.y)/n;q.n=n;
+    }else{
+      const i=out.length;out.push({x:p.x,y:p.y,n:1});
+      const k=key(gx,gy);if(!b.has(k))b.set(k,[]);b.get(k).push(i);
+    }
+  }
+  return out;
+}
+
+function extractCmid(mask,w,h){
+  const pitch=V("pitch"),pts=[];
+  for(let y=Math.floor(pitch/2);y<h;y+=pitch){
+    let x=0;
+    while(x<w){
+      while(x<w&&!mask[y*w+x])x++;
+      if(x>=w)break;
+      const a=x;while(x<w&&mask[y*w+x])x++;
+      pts.push({x:(a+x-1)/2,y});
+    }
+  }
+  for(let x=Math.floor(pitch/2);x<w;x+=pitch){
+    let y=0;
+    while(y<h){
+      while(y<h&&!mask[y*w+x])y++;
+      if(y>=h)break;
+      const a=y;while(y<h&&mask[y*w+x])y++;
+      pts.push({x,y:(a+y-1)/2});
+    }
+  }
+  return mergePoints(pts,V("mergeDist"));
+}
+
+function distanceField(mask,w,h){
+  const n=w*h,INF=1e9;
+  const d=new Float32Array(n);
+
+  // 背景=0、文字内部=INF
+  for(let i=0;i<n;i++) d[i]=mask[i]?INF:0;
+
+  const diag=Math.SQRT2;
+
+  // forward
+  for(let y=0;y<h;y++){
+    for(let x=0;x<w;x++){
+      const i=y*w+x;
+      if(!mask[i]) continue;
+      let v=d[i];
+      if(x>0) v=Math.min(v,d[i-1]+1);
+      if(y>0) v=Math.min(v,d[i-w]+1);
+      if(x>0&&y>0) v=Math.min(v,d[i-w-1]+diag);
+      if(x+1<w&&y>0) v=Math.min(v,d[i-w+1]+diag);
+      d[i]=v;
+    }
+  }
+
+  // backward
+  for(let y=h-1;y>=0;y--){
+    for(let x=w-1;x>=0;x--){
+      const i=y*w+x;
+      if(!mask[i]) continue;
+      let v=d[i];
+      if(x+1<w) v=Math.min(v,d[i+1]+1);
+      if(y+1<h) v=Math.min(v,d[i+w]+1);
+      if(x+1<w&&y+1<h) v=Math.min(v,d[i+w+1]+diag);
+      if(x>0&&y+1<h) v=Math.min(v,d[i+w-1]+diag);
+      d[i]=v;
+    }
+  }
+  return d;
+}
+
+/*
+  8近傍の中で距離が局所的に大きい点を候補にする。
+  完全な最大値だけでは平坦な尾根が途切れるため、
+  最大値の ridgeRatio 以上なら尾根候補として残す。
+*/
+function extractRidgePoints(mask,w,h){
+  const d=distanceField(mask,w,h);
+  const ratio=V("ridgeRatio");
+  const candidates=[];
+
+  for(let y=1;y<h-1;y++){
+    for(let x=1;x<w-1;x++){
+      const i=y*w+x;
+      if(!mask[i]) continue;
+      const v=d[i];
+      if(v<1.25) continue;
+
+      let maxN=0;
+      for(let oy=-1;oy<=1;oy++) for(let ox=-1;ox<=1;ox++){
+        if(!ox&&!oy) continue;
+        maxN=Math.max(maxN,d[(y+oy)*w+x+ox]);
+      }
+
+      if(v>=maxN*ratio) candidates.push({x,y,d:v});
+    }
+  }
+
+  /*
+    全ての尾根ピクセルを使うと多すぎるので、指定間隔ごとに
+    空間ハッシュで代表点を選ぶ。距離が大きい（より中心に近い）点を優先。
+  */
+  const spacing=V("ridgeSpacing");
+  const cell=Math.max(1,spacing);
+  const buckets=new Map();
+
+  for(const p of candidates){
+    const gx=Math.floor(p.x/cell),gy=Math.floor(p.y/cell);
+    const k=gx+","+gy;
+    const q=buckets.get(k);
+    if(!q||p.d>q.d) buckets.set(k,p);
+  }
+
+  const selected=[...buckets.values()].sort((a,b)=>b.d-a.d);
+  const out=[];
+  for(const p of selected){
+    let ok=true;
+    for(const q of out){
+      if(dist(p,q)<spacing){ok=false;break}
+    }
+    if(ok) out.push({x:p.x,y:p.y,n:0,ridge:true,d:p.d});
+  }
+
+  return {points:out,distance:d};
+}
+
+/*
+  距離場Cmidは全体に大量追加すると直線部分の既存Cmidと競合する。
+  そのため、既存走査Cmidから一定距離以上離れている候補を優先する。
+  これが特に「走査法で欠ける角・接続部」を補う役割になる。
+*/
+function mergeRidgeWithScan(scan,ridge){
+  const spacing=V("ridgeSpacing");
+  const out=scan.map(p=>({...p}));
+  const ordered=[...ridge].sort((a,b)=>(b.d||0)-(a.d||0));
+
+  for(const p of ordered){
+    let nearest=Infinity;
+    for(const q of out){
+      nearest=Math.min(nearest,dist(p,q));
+      if(nearest<spacing*0.70) break;
+    }
+    if(nearest>=spacing*0.70) out.push(p);
+  }
+  return out;
+}
+
+
+/*
+  v11: 中心線らしさの判定
+
+  distance field の値が大きいほど、その点は文字の中心に近い。
+  ただし文字ごとに太さが違うので絶対値ではなく、
+  近傍の最大距離との比率で評価する。
+
+  角・端点は距離が一時的に低くなるため、
+  「近傍にもっと中心的な点があるのに自分だけ外側寄り」
+  の場合を主に削除する。
+*/
+function localMaxDistance(d,x,y,w,h,r){
+  let m=0;
+  const x0=Math.max(0,Math.floor(x-r)),x1=Math.min(w-1,Math.ceil(x+r));
+  const y0=Math.max(0,Math.floor(y-r)),y1=Math.min(h-1,Math.ceil(y+r));
+  for(let yy=y0;yy<=y1;yy++)for(let xx=x0;xx<=x1;xx++){
+    m=Math.max(m,d[yy*w+xx]);
+  }
+  return m;
+}
+
+function pointCenterScore(p,d,w,h,localRadius){
+  const x=Math.max(0,Math.min(w-1,Math.round(p.x)));
+  const y=Math.max(0,Math.min(h-1,Math.round(p.y)));
+  const own=d[y*w+x];
+  const mx=localMaxDistance(d,x,y,w,h,localRadius);
+  return mx>0 ? own/mx : 0;
+}
+
+/*
+  接続線をサンプリングし、文字内部にあるだけでなく
+  各サンプルが「中心線寄り」かを評価する。
+
+  これにより、太い角の内側を斜めにショートカットする線を
+  rejectしやすくする。
+*/
+function lineCenterScore(a,b,mask,d,w,h){
+  const len=dist(a,b),steps=Math.max(2,Math.ceil(len/1.5));
+  let inside=0,scoreSum=0,count=0;
+  const localR=Math.max(3,V("ridgeSpacing")*1.2);
+
+  for(let i=0;i<=steps;i++){
+    const t=i/steps;
+    const x=Math.round(a.x+(b.x-a.x)*t);
+    const y=Math.round(a.y+(b.y-a.y)*t);
+    if(x<0||x>=w||y<0||y>=h||!mask[y*w+x])continue;
+    inside++;
+    scoreSum+=pointCenterScore({x,y},d,w,h,localR);
+    count++;
+  }
+  return {
+    insideRatio:inside/(steps+1),
+    centerRatio:count?scoreSum/count:0
+  };
+}
+
+/*
+  走査Cmidのうち、近傍に明らかにより中心的な距離場Cmidが
+  存在するものだけを削除する。
+
+  これなら普通の直線・端点・曲線を一律に削らず、
+  「線から外れた余分な点」を狙って除去できる。
+*/
+function filterOffCenterPoints(points,d,w,h){
+  const ratio=V("centerRatio");
+  const r=Math.max(3,V("ridgeSpacing")*1.5);
+  const keep=[];
+
+  for(const p of points){
+    const score=pointCenterScore(p,d,w,h,r);
+
+    // 距離場の尾根点は画像由来の中心候補なので基本的に保持
+    if(p.ridge || score>=ratio){
+      keep.push(p);
+      continue;
+    }
+
+    // 近傍に中心度の高い点がある場合だけ削除
+    let better=false;
+    for(const q of points){
+      if(q===p)continue;
+      if(dist(p,q)>r*1.3)continue;
+      if(pointCenterScore(q,d,w,h,r)>=ratio) {
+        better=true;
+        break;
+      }
+    }
+    if(!better)keep.push(p);
+  }
+  return keep;
+}
+
+/* 局所候補辺 + 中心度チェック */
+function candidateEdges(points,mask,d,w,h){
+  const radius=V("radius"),k=Math.round(V("kNeighbors")),lists=Array.from({length:points.length},()=>[]);
+  const minCenter=V("edgeCenterRatio");
+
+  for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+    const dd=dist(points[i],points[j]);
+    if(dd>radius)continue;
+
+    const score=lineCenterScore(points[i],points[j],mask,d,w,h);
+
+    // 文字内部を十分通り、かつ中心寄りの線だけ候補にする。
+    if(score.insideRatio>=0.98 && score.centerRatio>=minCenter){
+      // 中心度の低いショートカットほど少しコストを増やす
+      const cost=dd*(1+(1-score.centerRatio)*1.5);
+      lists[i].push({j,d:cost,raw:dd,center:score.centerRatio});
+      lists[j].push({j:i,d:cost,raw:dd,center:score.centerRatio});
+    }
+  }
+
+  const map=new Map();
+  for(let i=0;i<points.length;i++){
+    lists[i].sort((a,b)=>a.d-b.d);
+    for(const e of lists[i].slice(0,k)){
+      const a=Math.min(i,e.j),b=Math.max(i,e.j),key=a+"-"+b;
+      if(!map.has(key))map.set(key,{a,b,d:e.d,raw:e.raw,center:e.center});
+    }
+  }
+  return [...map.values()];
+}
+
+/* Union-Find */
+class DSU{
+  constructor(n){this.p=Array.from({length:n},(_,i)=>i);this.r=new Uint8Array(n)}
+  find(x){while(this.p[x]!==x){this.p[x]=this.p[this.p[x]];x=this.p[x]}return x}
+  union(a,b){a=this.find(a);b=this.find(b);if(a===b)return false;
+    if(this.r[a]<this.r[b])[a,b]=[b,a];
+    this.p[b]=a;if(this.r[a]===this.r[b])this.r[a]++;return true;
+  }
+}
+
+/* MST: 局所候補の循環を除去 */
+function buildForest(n,edges){
+  const dsu=new DSU(n),tree=[];
+  for(const e of [...edges].sort((a,b)=>a.d-b.d)){
+    if(dsu.union(e.a,e.b))tree.push({...e});
+  }
+  return tree;
+}
+function adjacency(n,edges){
+  const g=Array.from({length:n},()=>[]);
+  for(const e of edges){g[e.a].push({to:e.b,d:e.d});g[e.b].push({to:e.a,d:e.d});}
+  return g;
+}
+
+/* 短い葉枝を繰り返し削除。角そのものは削らない。 */
+function pruneShortSpurs(n,edges){
+  const active=new Set(edges.map((_,i)=>i));
+  const min=V("spurLen");
+  if(min<=0)return edges;
+  let changed=true,guard=0;
+  while(changed&&guard++<n*3){
+    changed=false;
+    const g=Array.from({length:n},()=>[]);
+    for(const idx of active){const e=edges[idx];g[e.a].push([e.b,idx,e.d]);g[e.b].push([e.a,idx,e.d]);}
+    const leaves=[];
+    for(let i=0;i<n;i++)if(g[i].length===1)leaves.push(i);
+    for(const leaf of leaves){
+      let cur=leaf,prev=-1,total=0,path=[];
+      while(true){
+        const nexts=g[cur].filter(x=>x[0]!==prev);
+        if(!nexts.length)break;
+        const [to,idx,d]=nexts[0];
+        path.push(idx);total+=d;prev=cur;cur=to;
+        if(g[cur].length!==2)break;
+      }
+      /* 分岐点へ向かう短い枝だけ削除。
+         端点-端点の独立した短い線は残す。 */
+      if(g[cur].length>=3&&total<min){
+        for(const idx of path)active.delete(idx);
+        changed=true;
+      }
+    }
+  }
+  return edges.filter((_,i)=>active.has(i));
+}
+
+/* 次数 != 2 を境界にしてストロークへ分割。
+   これで交差・つなぎ目を無理に1本として追跡しない。 */
+function extractPaths(points,edges){
+  const n=points.length,g=adjacency(n,edges),used=new Set(),paths=[];
+  const key=(a,b)=>a<b?a+"-"+b:b+"-"+a;
+
+  function walk(start,next){
+    const path=[start];let prev=start,cur=next;
+    used.add(key(start,next));
+    while(true){
+      path.push(cur);
+      if(g[cur].length!==2)break;
+      const cand=g[cur][0].to===prev?g[cur][1].to:g[cur][0].to;
+      const k=key(cur,cand);
+      if(used.has(k))break;
+      used.add(k);prev=cur;cur=cand;
+    }
+    return path;
+  }
+
+  /* 端点・分岐点から開始 */
+  for(let i=0;i<n;i++)if(g[i].length!==2){
+    for(const e of g[i]){
+      const k=key(i,e.to);if(!used.has(k))paths.push(walk(i,e.to));
+    }
+  }
+  /* 閉路が残った場合 */
+  for(const e of edges){
+    const k=key(e.a,e.b);if(!used.has(k))paths.push(walk(e.a,e.b));
+  }
+  return paths.map(p=>p.map(i=>points[i]));
+}
+
+function rdp(p,eps){
+  p=sanitizePath(p);
+  if(p.length<3)return p;
+  const a=p[0],b=p[p.length-1],dx=b.x-a.x,dy=b.y-a.y,den=Math.hypot(dx,dy)||1;
+  let md=-1,at=0;
+  for(let i=1;i<p.length-1;i++){
+    const q=p[i],d=Math.abs(dy*q.x-dx*q.y+b.x*a.y-b.y*a.x)/den;
+    if(d>md){md=d;at=i}
+  }
+  if(md>eps){const l=rdp(p.slice(0,at+1),eps),r=rdp(p.slice(at),eps);return l.slice(0,-1).concat(r)}
+  return[a,b];
+}
+
+/*
+  v10: 曲線を壊さないギザギザ除去
+
+  v9の問題:
+    A-B-C のBを「ほぼ直線」として削除
+  を繰り返すと、円弧も多数の小さな折れ線なので、
+  0・D・Cなどの曲線全体が直線化されてしまう。
+
+  v10:
+    点を先に削除せず、座標の高周波な揺れだけを滑らかにする。
+    その後、低いRDP誤差で必要な曲線点を残す。
+
+  平滑化は
+      prev + 2*current + next
+      ---------------------
+                 4
+  を使う。ただし大きな方向転換は本物の角として固定する。
+*/
+
+function turnAngle(a,b,c){
+  if(!a||!b||!c)return 0;
+  const ux=a.x-b.x, uy=a.y-b.y;
+  const vx=c.x-b.x, vy=c.y-b.y;
+  const lu=Math.hypot(ux,uy),lv=Math.hypot(vx,vy);
+  if(lu===0||lv===0)return 0;
+  const dot=Math.max(-1,Math.min(1,(ux*vx+uy*vy)/(lu*lv)));
+  // 直線なら 0、鋭い折れほど PI に近づく
+  return Math.PI-Math.acos(dot);
+}
+
+function smoothPath(path){
+  if(path.length<3)return path.map(p=>({...p}));
+
+  let out=path.map(p=>({x:p.x,y:p.y}));
+  const passes=Math.round(V("smoothPasses"));
+  const protect=V("cornerAngle")*Math.PI/180;
+
+  for(let pass=0;pass<passes;pass++){
+    const next=[{...out[0]}];
+
+    for(let i=1;i<out.length-1;i++){
+      const a=out[i-1],b=out[i],c=out[i+1];
+      const angle=turnAngle(a,b,c);
+
+      // 大きな角は固定。丸い曲線は各点の角度が小さいので平滑化される。
+      if(angle>=protect){
+        next.push({...b});
+        continue;
+      }
+
+      next.push({
+        x:(a.x+2*b.x+c.x)/4,
+        y:(a.y+2*b.y+c.y)/4
+      });
+    }
+    next.push({...out[out.length-1]});
+    out=next;
+  }
+  return out;
+}
+
+/*
+  RDPだけでは、角保護点が必ず残るとは限らないため、
+  大きな角を区切りとして分割してからRDPを適用する。
+*/
+function curvePreservingSimplify(path){
+  path=sanitizePath(path);
+  if(path.length<2)return path;
+  const originalStart={x:path[0].x,y:path[0].y};
+  const originalEnd={x:path[path.length-1].x,y:path[path.length-1].y};
+  if(path.length<3)return path;
+
+  const protect=V("cornerAngle")*Math.PI/180;
+  const smooth=smoothPath(path);
+  const cuts=[0];
+
+  for(let i=1;i<smooth.length-1;i++){
+    if(turnAngle(smooth[i-1],smooth[i],smooth[i+1])>=protect){
+      cuts.push(i);
+    }
+  }
+  cuts.push(smooth.length-1);
+
+  const out=[];
+  for(let k=0;k<cuts.length-1;k++){
+    const a=cuts[k],b=cuts[k+1];
+    const part=smooth.slice(a,b+1);
+    // 低い誤差で曲線の形を保持
+    const simplified=rdp(part,V("rdp"));
+    if(out.length)out.pop();
+    out.push(...simplified);
+  }
+  return out;
+}
+
+/*
+  v23: Cmid間引き
+  ----------------
+  「点を減らす」ことを目的にするが、単純な等間隔削除はしない。
+
+  残す:
+    - 始点 / 終点
+    - 大きく曲がる点
+    - 直線から外れている点
+
+  消す:
+    - ほぼ同一直線上で、前後の点から近すぎる中間点
+
+  これにより、曲線の輪郭を保ちながらCmid数だけを減らす。
+*/
+function shapePreservingCmidThin(path){
+  path=sanitizePath(path);
+  if(path.length<3)return path;
+
+  const eps=Math.max(0.01,V("cmidEps"));
+  const minSpacing=Math.max(0.1,V("cmidSpacing"));
+  const cornerProtect=V("cornerAngle")*Math.PI/180;
+
+  /*
+    v28:
+    「間をつなぎながら省略」を明示的に行う。
+
+    A-B-C-D-E
+      ↓ B,Dを省略
+    A---------E
+
+    省略した区間は必ず、直前の保持点から直後の保持点へ
+    1本の線分として接続される。
+
+    ただし、A-Eが元の経路から大きく外れる場合は一気に
+    飛ばさず、必要なCmidを残す。
+
+    つまり「点を削除する」のではなく、
+    「隣接する2本の線分を1本へ置き換える」処理。
+  */
+
+  const original=path.map(p=>({x:p.x,y:p.y}));
+  const n=original.length;
+
+  function pointLineDistance(p,a,b){
+    const dx=b.x-a.x,dy=b.y-a.y;
+    const den=Math.hypot(dx,dy)||1;
+    return Math.abs(dy*p.x-dx*p.y+b.x*a.y-b.y*a.x)/den;
+  }
+
+  function angleAt(a,b,c){
+    return turnAngle(a,b,c);
+  }
+
+  function isCorner(prev,cur,next){
+    return angleAt(prev,cur,next)>=cornerProtect*0.70;
+  }
+
+  /*
+    現在の保持点列に対して、1点ずつ
+        A -> B -> C
+    を
+        A ------> C
+    に置き換えられるか判定。
+  */
+  function canRemove(a,b,c){
+    const err=pointLineDistance(b,a,c);
+    if(err>eps*1.15)return false;
+
+    // 明確な角は残す。
+    if(isCorner(a,b,c))return false;
+
+    const ab=dist(a,b);
+    const bc=dist(b,c);
+
+    // 非常に短い点は積極的に消す。
+    if(ab<=minSpacing || bc<=minSpacing)return true;
+
+    // 長い区間でも、完全に近い直線上ならまとめる。
+    const ac=dist(a,c);
+    const straightAngle=angleAt(a,b,c);
+
+    return err<=eps*0.75 &&
+           straightAngle<cornerProtect*0.35 &&
+           ac<=minSpacing*6.0;
+  }
+
+  /*
+    保持インデックス。
+    0 と n-1 は絶対に保持。
+  */
+  let ids=Array.from({length:n},(_,i)=>i);
+
+  /*
+    まず局所的な「2本→1本」置換を繰り返す。
+    削除するたびに、削除点の前後が新しく直接接続された状態になる。
+  */
+  let changed=true;
+  let guard=0;
+
+  while(changed && ids.length>2 && guard++<n*3){
+    changed=false;
+
+    for(let k=1;k<ids.length-1;k++){
+      const ia=ids[k-1];
+      const ib=ids[k];
+      const ic=ids[k+1];
+
+      const a=original[ia];
+      const b=original[ib];
+      const c=original[ic];
+
+      if(canRemove(a,b,c)){
+        // ibを削除。
+        // 出力時にia -> icが必ず直接接続される。
+        ids.splice(k,1);
+        changed=true;
+        k=Math.max(0,k-2);
+      }
+    }
+  }
+
+  /*
+    さらに長い直線区間は、元の点群から最大誤差が
+    eps以内になる範囲をまとめる。
+    これも必ず「保持点→保持点」の直接接続になる。
+  */
+  let improved=true;
+  guard=0;
+
+  while(improved && ids.length>2 && guard++<n*2){
+    improved=false;
+
+    for(let k=0;k<ids.length-2;k++){
+      const ia=ids[k];
+      const ic=ids[k+2];
+      const a=original[ia];
+      const c=original[ic];
+
+      let maxErr=0;
+      for(let q=k+1;q<k+2;q++){
+        const p=original[ids[q]];
+        maxErr=Math.max(maxErr,pointLineDistance(p,a,c));
+      }
+
+      const middle=original[ids[k+1]];
+      if(!isCorner(a,middle,c) &&
+         maxErr<=eps &&
+         dist(a,c)<=minSpacing*5){
+        ids.splice(k+1,1);
+        improved=true;
+        break;
+      }
+    }
+  }
+
+  /*
+    最終的なpolylineを作る。
+    省略されたすべてのCmidは、この配列では
+    前後の保持点を結ぶ線分に置き換わっている。
+  */
+  const out=[];
+  for(const idx of ids){
+    const p=original[idx];
+    if(!out.length || dist(out[out.length-1],p)>1e-9){
+      out.push({x:p.x,y:p.y});
+    }
+  }
+
+  // 元の始点・終点を完全固定。
+  out[0]={x:original[0].x,y:original[0].y};
+
+  if(out.length<2){
+    out.push({x:original[n-1].x,y:original[n-1].y});
+  }else{
+    out[out.length-1]={
+      x:original[n-1].x,
+      y:original[n-1].y
+    };
+  }
+
+  return sanitizePath(out);
+}
+
+/* v33: 最終Cmidを大幅削減する後段専用間引き。
+   抽出段階のCmidは多く残してよい。その代わり、stroke化後に
+   「始点/終点 + 角 + 形状を保つための必要点」だけへ圧縮する。
+   削除は必ず前後の保持点を直接つなぐので、strokeは途切れない。 */
+function aggressivePostCmidThin(path){
+  path=sanitizePath(path);
+  if(path.length<3)return path;
+  const eps=Math.max(0.5,V("cmidEps"));
+  const minGap=Math.max(2,V("cmidSpacing"));
+  const corner=V("cornerAngle")*Math.PI/180;
+  const original=path.map(p=>({x:p.x,y:p.y}));
+
+  function pointLineDistance(p,a,b){
+    const dx=b.x-a.x,dy=b.y-a.y,den=Math.hypot(dx,dy)||1;
+    return Math.abs(dy*p.x-dx*p.y+b.x*a.y-b.y*a.x)/den;
+  }
+  function protectedCorner(a,b,c){
+    return turnAngle(a,b,c)>=corner*0.72;
+  }
+
+  /* まず長い区間を一気に圧縮する。
+     ただし角・大きな形状誤差は必ず残す。 */
+  const keep=[0];
+  let anchor=0;
+  for(let i=1;i<original.length-1;i++){
+    const a=original[anchor],b=original[i];
+    if(protectedCorner(original[Math.max(0,i-1)],b,original[i+1])){
+      keep.push(i); anchor=i; continue;
+    }
+    const gap=dist(a,b);
+    if(gap>=minGap){
+      let maxErr=0;
+      for(let q=anchor+1;q<=i;q++) maxErr=Math.max(maxErr,pointLineDistance(original[q],a,b));
+      if(maxErr>eps*1.35){
+        keep.push(i); anchor=i;
+      }
+    }
+  }
+  if(keep[keep.length-1]!==original.length-1)keep.push(original.length-1);
+
+  /* 上の処理で残りすぎた部分を、A-B-C の B削除でさらに圧縮。 */
+  let ids=keep;
+  let changed=true,guard=0;
+  while(changed && ids.length>2 && guard++<ids.length*3){
+    changed=false;
+    for(let k=1;k<ids.length-1;k++){
+      const a=original[ids[k-1]],b=original[ids[k]],c=original[ids[k+1]];
+      if(protectedCorner(a,b,c))continue;
+      const err=pointLineDistance(b,a,c);
+      const ac=dist(a,c);
+      if(err<=eps*1.15 && ac>=minGap*0.72){
+        ids.splice(k,1); changed=true; k=Math.max(0,k-2);
+      }
+    }
+  }
+
+  return sanitizePath(ids.map(i=>({x:original[i].x,y:original[i].y})));
+}
+
+/* v35: 完成後のCmidを目標比率までさらに圧縮する。
+   目標はデフォルト10%。始点/終点と強い角は保護し、残りは
+   「消しても局所形状が最も変わらない点」から順に削除する。
+   削除後は必ず前後の保持点を直接結ぶため、連続strokeのまま。 */
+function segmentInsideMask(a,b,mask,w,h){
+  if(!a||!b||!mask)return false;
+  const len=dist(a,b);
+  const steps=Math.max(2,Math.ceil(len*1.5));
+  for(let i=0;i<=steps;i++){
+    const t=i/steps;
+    const x=Math.round(a.x+(b.x-a.x)*t);
+    const y=Math.round(a.y+(b.y-a.y)*t);
+    if(x<0||x>=w||y<0||y>=h||!mask[y*w+x])return false;
+  }
+  return true;
+}
+
+function pathInsideMask(path,mask,w,h){
+  for(let i=1;i<path.length;i++){
+    if(!segmentInsideMask(path[i-1],path[i],mask,w,h))return false;
+  }
+  return true;
+}
+
+function ultraSparseFinalThin(path,mask,w,h){
+  path=sanitizePath(path);
+  if(path.length<=2)return path;
+
+  const original=path.map(p=>({x:p.x,y:p.y}));
+  const n=original.length;
+  const ratio=Math.max(0.02,Math.min(1,V("finalRatio")));
+  const target=Math.max(2,Math.ceil(n*ratio));
+  if(target>=n)return original;
+
+  /*
+    v37: 「ざっくり形状」を優先する最終Cmid整理。
+
+    軽いカーブ  -> できるだけ1本の直線
+    普通のカーブ -> 少数の折れ線
+    急なカーブ  -> 曲がりの強い点だけ残す
+
+    単純な等間隔抽出ではなく、局所曲率と弦からのズレで残す点を決める。
+    そのため、草かんむりの斜め線など「向きそのもの」は保持しやすい。
+  */
+  const cornerRad=V("cornerAngle")*Math.PI/180;
+  const ids=[0];
+
+  const pointLineDistance=(p,a,b)=>{
+    const dx=b.x-a.x,dy=b.y-a.y,den=Math.hypot(dx,dy)||1;
+    return Math.abs(dy*p.x-dx*p.y+b.x*a.y-b.y*a.x)/den;
+  };
+
+  // まず、曲率の高い本物の折れだけを保護する。
+  const strong=[];
+  for(let i=1;i<n-1;i++){
+    const ang=turnAngle(original[i-1],original[i],original[i+1]);
+    if(ang>=Math.max(cornerRad*0.90,32*Math.PI/180)){
+      strong.push({i,ang});
+    }
+  }
+
+  // 強い角が多すぎる場合は、強い順に残す。
+  strong.sort((a,b)=>b.ang-a.ang);
+  const maxStrong=Math.max(0,target-2);
+  const protectedIds=new Set(strong.slice(0,maxStrong).map(q=>q.i));
+
+  // 軽い曲線は長い弦へ置き換え、急な部分だけ折れを残す。
+  let changed=true;
+  let guard=0;
+  const keep=new Set([0,n-1,...protectedIds]);
+
+  while(changed && guard++<n*2){
+    changed=false;
+    const cur=[...keep].sort((a,b)=>a-b);
+    for(let k=1;k<cur.length-1;k++){
+      const ia=cur[k-1],ib=cur[k],ic=cur[k+1];
+      if(protectedIds.has(ib))continue;
+
+      const a=original[ia],b=original[ib],c=original[ic];
+      const ang=turnAngle(a,b,c);
+      const err=pointLineDistance(b,a,c);
+
+      // 軽いカーブは積極的に直線化。
+      const limit = ang<18*Math.PI/180 ? 2.4 :
+                    ang<30*Math.PI/180 ? 1.8 :
+                    ang<42*Math.PI/180 ? 1.35 : 0.9;
+
+      if(err<=limit){
+        if(!mask || segmentInsideMask(a,c,mask,w,h)){
+          keep.delete(ib);
+          changed=true;
+          break;
+        }
+      }
+    }
+  }
+
+  // まだ点が多ければ、形状への影響が最も小さい点から削る。
+  while(keep.size>target){
+    const cur=[...keep].sort((a,b)=>a-b);
+    let best=-1,bestScore=Infinity;
+
+    for(let k=1;k<cur.length-1;k++){
+      const ib=cur[k];
+      if(protectedIds.has(ib))continue;
+      const a=original[cur[k-1]],b=original[ib],c=original[cur[k+1]];
+      if(mask && !segmentInsideMask(a,c,mask,w,h))continue;
+
+      const ang=turnAngle(a,b,c);
+      const err=pointLineDistance(b,a,c);
+      const score=err*0.30 + (ang/Math.PI)*1.2;
+      if(score<bestScore){bestScore=score;best=ib;}
+    }
+
+    if(best<0)break;
+    keep.delete(best);
+  }
+
+  // 最後に、隣接保持点間がフォント外へ出ないことを再確認。
+  let out=[...keep].sort((a,b)=>a-b).map(i=>({...original[i]}));
+  if(mask && !pathInsideMask(out,mask,w,h)){
+    // 危険な弦だけ、元経路上の最小限の点を戻す。
+    const safe=[out[0]];
+    for(let i=1;i<out.length;i++){
+      const a=safe[safe.length-1],b=out[i];
+      if(segmentInsideMask(a,b,mask,w,h)){
+        safe.push(b);
+        continue;
+      }
+
+      const ia=[...keep].sort((x,y)=>x-y)[i-1] ?? 0;
+      const ib=[...keep].sort((x,y)=>x-y)[i] ?? (n-1);
+      let inserted=false;
+      for(let j=ia+1;j<ib;j++){
+        const q=original[j];
+        if(segmentInsideMask(a,q,mask,w,h) && segmentInsideMask(q,b,mask,w,h)){
+          safe.push(q,b);inserted=true;break;
+        }
+      }
+      if(!inserted)safe.push(b);
+    }
+    out=safe;
+  }
+
+  return sanitizePath(out);
+}
+
+function cleanStroke(path,mask=null,w=0,h=0){
+  const safe=sanitizePath(path);
+  if(safe.length<2)return safe;
+
+  const originalStart={x:safe[0].x,y:safe[0].y};
+  const originalEnd={x:safe[safe.length-1].x,y:safe[safe.length-1].y};
+
+  let simplified=curvePreservingSimplify(safe);
+  // ここで一度、文字内部から出る弦が発生していないか確認。
+  if(mask && !pathInsideMask(simplified,mask,w,h))simplified=safe;
+
+  simplified=shapePreservingCmidThin(simplified);
+  if(mask && !pathInsideMask(simplified,mask,w,h))simplified=curvePreservingSimplify(safe);
+
+  simplified=aggressivePostCmidThin(simplified);
+  if(mask && !pathInsideMask(simplified,mask,w,h))simplified=shapePreservingCmidThin(safe);
+
+  simplified=ultraSparseFinalThin(simplified,mask,w,h);
+  if(mask && !pathInsideMask(simplified,mask,w,h)){
+    // 最終弦が外へ出る場合は、マスク安全な直前段階へ戻す。
+    simplified=shapePreservingCmidThin(safe);
+    if(mask && !pathInsideMask(simplified,mask,w,h))simplified=safe;
+  }
+
+  simplified=sanitizePath(simplified);
+  if(simplified.length<2)return [originalStart,originalEnd];
+
+  simplified[0]={x:originalStart.x,y:originalStart.y};
+  simplified[simplified.length-1]={x:originalEnd.x,y:originalEnd.y};
+  return simplified;
+}
+function lengthOf(p){
+  let z=0;
+  for(let i=1;i<p.length;i++)z+=dist(p[i-1],p[i]);
+  return z;
+}
+
+function enc(n){
+  return String.fromCharCode(0x100+Math.max(0,Math.min(255,Math.round(n))));
+}
+
+// 文字幅はフォントのadvance widthを、解析キャンバス上の文字領域に対して
+// 0〜255へ正規化する。先頭に「幅文字 + "」として格納する。
+function measureGlyphWidth(ch){
+  const n=V("res");
+  const fontSize=Math.round(n*.76);
+  const c=document.createElement("canvas");
+  c.width=c.height=n;
+  const ctx=c.getContext("2d");
+  ctx.font=`${fontSize}px "${fontFamily}"`;
+  const m=ctx.measureText(ch);
+
+  // v39: canvas全体(n)ではなく、フォントのem(=fontSize)を基準に幅を正規化。
+  // v38では widthPx / n * 255 だったため、renderMask()で使っている
+  // 0.76n px のフォントサイズ分だけ、全文字の幅が約24%小さくなっていた。
+  // 例: em幅いっぱいの文字なら、おおむね255になる。
+  const advancePx=Math.max(0,m.width);
+  const widthEm=fontSize>0 ? advancePx/fontSize : 0;
+  return Math.max(0,Math.min(255,widthEm*255));
+}
+
+function encode(strokes,w,h,ch){
+  const widthChar=enc(measureGlyphWidth(ch));
+
+  /*
+    PLTE stroke encoding:
+      xy'xy'xy'...xy"xy'xy'...xy"
+    つまり各stroke内は
+      x y ' x y ' x y ...
+    strokeの終端だけ \" で区切る。
+    最後のstrokeも同じく \" で閉じる。
+  */
+  const body=strokes.map(s=>{
+    if(!s||!s.length)return "";
+    return s.map((p,i)=>
+      (i?"'":"")+enc(p.x/(w-1)*255)+enc(p.y/(h-1)*255)
+    ).join("");
+  }).filter(Boolean).join('"');
+
+  return widthChar+'"'+body+'"';
+}
+
+/*
+  Accuracy Skeleton pipeline
+  --------------------------
+  二値文字画像を1px幅のSkeletonへ細線化し、まずトポロジーを保つ。
+  その後「近い端点」を方向・文字内部率つきで修復する。
+
+  重要:
+    - MSTでは全体を強制接続しない。
+    - 近接端点だけを候補にする。
+    - 直線は厳しく、曲線は接線方向を使ってやや広く許可する。
+    - 接続線が文字外へ飛び出す場合は接続しない。
+*/
+
+function cropMask(mask,w,h){
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x]){
+    if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+  }
+  if(x1<0)return {mask:new Uint8Array(0),w:0,h:0,ox:0,oy:0};
+  const pad=3,nw=x1-x0+1+pad*2,nh=y1-y0+1+pad*2,out=new Uint8Array(nw*nh);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    if(mask[y*w+x])out[(y-y0+pad)*nw+(x-x0+pad)]=1;
+  }
+  return {mask:out,w:nw,h:nh,ox:x0-pad,oy:y0-pad};
+}
+
+function zhangSuen(mask,w,h,maxIter=160){
+  const a=new Uint8Array(mask);
+  if(w<3||h<3)return a;
+  const del=[];
+  let changed=true,iter=0;
+  const idx=(x,y)=>y*w+x;
+
+  while(changed&&iter++<maxIter){
+    changed=false;
+    del.length=0;
+
+    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+      const i=idx(x,y);
+      if(!a[i])continue;
+      const p2=a[idx(x,y-1)],p3=a[idx(x+1,y-1)],p4=a[idx(x+1,y)],
+            p5=a[idx(x+1,y+1)],p6=a[idx(x,y+1)],p7=a[idx(x-1,y+1)],
+            p8=a[idx(x-1,y)],p9=a[idx(x-1,y-1)];
+      const B=p2+p3+p4+p5+p6+p7+p8+p9;
+      const A=(p2===0&&p3===1)+(p3===0&&p4===1)+(p4===0&&p5===1)+(p5===0&&p6===1)+
+              (p6===0&&p7===1)+(p7===0&&p8===1)+(p8===0&&p9===1)+(p9===0&&p2===1);
+      if(B>=2&&B<=6&&A===1&&p2*p4*p6===0&&p4*p6*p8===0)del.push(i);
+    }
+    if(del.length){changed=true;for(const i of del)a[i]=0;}
+
+    del.length=0;
+    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+      const i=idx(x,y);
+      if(!a[i])continue;
+      const p2=a[idx(x,y-1)],p3=a[idx(x+1,y-1)],p4=a[idx(x+1,y)],
+            p5=a[idx(x+1,y+1)],p6=a[idx(x,y+1)],p7=a[idx(x-1,y+1)],
+            p8=a[idx(x-1,y)],p9=a[idx(x-1,y-1)];
+      const B=p2+p3+p4+p5+p6+p7+p8+p9;
+      const A=(p2===0&&p3===1)+(p3===0&&p4===1)+(p4===0&&p5===1)+(p5===0&&p6===1)+
+              (p6===0&&p7===1)+(p7===0&&p8===1)+(p8===0&&p9===1)+(p9===0&&p2===1);
+      if(B>=2&&B<=6&&A===1&&p2*p4*p8===0&&p2*p6*p8===0)del.push(i);
+    }
+    if(del.length){changed=true;for(const i of del)a[i]=0;}
+  }
+  return a;
+}
+
+function componentPaths(mask,w,h,ox=0,oy=0){
+  const id=new Int32Array(w*h);
+  id.fill(-1);
+  const pts=[];
+
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x]){
+    id[y*w+x]=pts.length;
+    pts.push({x:x+ox,y:y+oy,skeleton:true});
+  }
+
+  const g=Array.from({length:pts.length},()=>[]);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=id[y*w+x];
+    if(i<0)continue;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy)continue;
+      const xx=x+dx,yy=y+dy;
+      if(xx>=0&&xx<w&&yy>=0&&yy<h){
+        const j=id[yy*w+xx];
+        if(j>=0)g[i].push(j);
+      }
+    }
+  }
+  return {pts,g};
+}
+
+function pathLength(p){
+  let z=0;
+  for(let i=1;i<p.length;i++)z+=dist(p[i-1],p[i]);
+  return z;
+}
+
+function extractSkeletonPaths(mask,w,h){
+  const c=cropMask(mask,w,h);
+  if(!c.w)return {points:[],paths:[],skeleton:c};
+
+  const sk=zhangSuen(c.mask,c.w,c.h,160);
+  const {pts,g}=componentPaths(sk,c.w,c.h,c.ox,c.oy);
+  const used=new Set();
+  const edgeKey=(a,b)=>a<b?a+","+b:b+","+a;
+  const usedEdge=(a,b)=>used.has(edgeKey(a,b));
+  const markEdge=(a,b)=>used.add(edgeKey(a,b));
+  const degree=i=>g[i].length;
+  const raw=[];
+
+  function walk(start,next){
+    const path=[pts[start]];
+    let prev=start,cur=next;
+    markEdge(start,next);
+    path.push(pts[cur]);
+
+    while(degree(cur)===2){
+      const a=g[cur][0],b=g[cur][1];
+      const cand=(a===prev)?b:a;
+      if(usedEdge(cur,cand))break;
+      markEdge(cur,cand);
+      prev=cur;
+      cur=cand;
+      path.push(pts[cur]);
+    }
+    return path;
+  }
+
+  // 端点・分岐点から各枝を取り出す。
+  for(let i=0;i<pts.length;i++){
+    if(degree(i)===2)continue;
+    for(const j of g[i]){
+      if(!usedEdge(i,j))raw.push(walk(i,j));
+    }
+  }
+
+  // 閉路。
+  for(let i=0;i<pts.length;i++)for(const j of g[i]){
+    if(!usedEdge(i,j))raw.push(walk(i,j));
+  }
+
+  const paths=raw.filter(p=>p.length>=2&&pathLength(p)>=1.25);
+  const spacing=Math.max(1,V("ridgeSpacing"));
+  const spaced=paths.map(p=>curvatureAwareResample(p,spacing));
+
+  const flat=[];
+  for(const p of spaced)for(const q of p)flat.push(q);
+
+  return {
+    points:flat,
+    paths:spaced,
+    skeleton:{mask:sk,w:c.w,h:c.h,ox:c.ox,oy:c.oy}
+  };
+}
+
+function curvatureAwareResample(path,spacing){
+  path=sanitizePath(path);
+  if(path.length<2)return path.map(p=>({...p}));
+
+  const step=Math.max(1,spacing);
+  const total=pathLength(path);
+  if(total<=1e-9)return path.map(p=>({...p}));
+
+  // まず弧長ベースでほぼ等間隔に取る。
+  // 旧方式の「元ピクセル位置次第で点間隔がバラつく」問題を避ける。
+  const cumulative=[0];
+  for(let i=1;i<path.length;i++) cumulative.push(cumulative[i-1]+dist(path[i-1],path[i]));
+
+  const out=[];
+  const pushUnique=p=>{
+    if(!out.length || dist(out[out.length-1],p)>0.35)out.push({x:p.x,y:p.y});
+  };
+
+  pushUnique(path[0]);
+
+  // 曲率の高い場所は等間隔サンプルだけだと角が抜けるので追加保護。
+  const protect=V("cornerAngle")*Math.PI/180;
+  const corners=[];
+  for(let i=1;i<path.length-1;i++){
+    const a=path[i-1],b=path[i],c=path[i+1];
+    const ang=turnAngle(a,b,c);
+    if(ang>=protect*0.55)corners.push({i,ang,s:cumulative[i]});
+  }
+
+  // 等間隔の目標弧長位置。
+  for(let target=step;target<total;target+=step){
+    let lo=1,hi=cumulative.length-1;
+    while(lo<hi){
+      const m=(lo+hi)>>1;
+      if(cumulative[m]<target)lo=m+1;else hi=m;
+    }
+    const i=lo;
+    const p0=path[i-1],p1=path[i];
+    const a=cumulative[i-1],b=cumulative[i];
+    const t=(b-a)>1e-9?(target-a)/(b-a):0;
+    pushUnique({x:p0.x+(p1.x-p0.x)*t,y:p0.y+(p1.y-p0.y)*t});
+  }
+
+  // 強い角は最近傍位置へ戻して保護。
+  for(const c of corners){
+    let best=0,bestD=Infinity;
+    for(let i=1;i<path.length-1;i++){
+      const d=Math.abs(cumulative[i]-c.s);
+      if(d<bestD){bestD=d;best=i;}
+    }
+    // 角を単純に末尾へ追加すると並び順が壊れるため、後で弧長順に統合。
+    c.p={x:path[best].x,y:path[best].y};
+  }
+
+  const all=out.concat(corners.map(c=>({...c.p})));
+  all.push({...path[path.length-1]});
+
+  // 各点を元経路上の弧長へ射影し、弧長順に並べ直す。
+  const withS=all.map(p=>{
+    let bestS=0,bestD=Infinity;
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i];
+      const dx=b.x-a.x,dy=b.y-a.y,den=dx*dx+dy*dy||1;
+      let t=((p.x-a.x)*dx+(p.y-a.y)*dy)/den;
+      t=Math.max(0,Math.min(1,t));
+      const qx=a.x+dx*t,qy=a.y+dy*t;
+      const dd=(p.x-qx)**2+(p.y-qy)**2;
+      if(dd<bestD){bestD=dd;bestS=cumulative[i-1]+Math.sqrt(den)*t;}
+    }
+    return {p,s:bestS};
+  }).sort((a,b)=>a.s-b.s);
+
+  const result=[];
+  for(const q of withS){
+    if(!result.length || dist(result[result.length-1],q.p)>0.35)result.push({...q.p});
+  }
+  if(dist(result[result.length-1],path[path.length-1])>0.35)result.push({...path[path.length-1]});
+  else result[result.length-1]={...path[path.length-1]};
+  result[0]={...path[0]};
+  return sanitizePath(result);
+}
+
+function pathTangent(path,atStart){
+  const n=path.length;
+  if(n<2)return {x:0,y:0};
+
+  const span=Math.min(
+    8,
+    Math.max(2,Math.floor(n/4)),
+    n-1
+  );
+  let a,b;
+
+  if(atStart){
+    a=path[0];
+    b=path[span];
+  }else{
+    a=path[n-1];
+    b=path[n-1-span];
+  }
+
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const len=Math.hypot(dx,dy)||1;
+  return {x:dx/len,y:dy/len};
+}
+
+function angleBetweenVectors(a,b){
+  const la=Math.hypot(a.x,a.y),lb=Math.hypot(b.x,b.y);
+  if(!la||!lb)return Math.PI;
+  const c=Math.max(-1,Math.min(1,(a.x*b.x+a.y*b.y)/(la*lb)));
+  return Math.acos(c);
+}
+
+function sampleMaskLine(a,b,mask,w,h,step=1){
+  const len=dist(a,b);
+  const n=Math.max(2,Math.ceil(len/step));
+  let inside=0,total=0;
+
+  for(let i=0;i<=n;i++){
+    const t=i/n;
+    const x=Math.round(a.x+(b.x-a.x)*t);
+    const y=Math.round(a.y+(b.y-a.y)*t);
+    total++;
+    if(x>=0&&x<w&&y>=0&&y<h&&mask[y*w+x])inside++;
+  }
+  return total?inside/total:0;
+}
+
+function sampleQuadratic(a,c,b,mask,w,h,step=1){
+  const approx=dist(a,c)+dist(c,b);
+  const n=Math.max(3,Math.ceil(approx/step));
+  let inside=0,total=0;
+
+  for(let i=0;i<=n;i++){
+    const t=i/n,u=1-t;
+    const x=Math.round(u*u*a.x+2*u*t*c.x+t*t*b.x);
+    const y=Math.round(u*u*a.y+2*u*t*c.y+t*t*b.y);
+    total++;
+    if(x>=0&&x<w&&y>=0&&y<h&&mask[y*w+x])inside++;
+  }
+  return total?inside/total:0;
+}
+
+function endpointInfo(path,atStart){
+  const p=atStart?path[0]:path[path.length-1];
+  return {
+    p,
+    dir:pathTangent(path,atStart),
+    atStart
+  };
+}
+
+function endpointNearJunction(ep, ownPathIndex, allPaths, radius=9){
+  if(!ep || !validPoint(ep.p)) return true;
+  let nearby=0;
+  for(let i=0;i<allPaths.length;i++){
+    if(i===ownPathIndex) continue;
+    const q=allPaths[i];
+    if(!q||q.length<2) continue;
+    // 他ストロークの「端点」だけでなく、その周辺の骨格も見る。
+    // ここに複数ストロークが集まっているなら、曲線で新規接続すると
+    // 分岐部を三角形状にショートカットしやすい。
+    const samples=[q[0],q[q.length-1]];
+    let hit=false;
+    for(const pt of samples){
+      if(validPoint(pt)&&dist(ep.p,pt)<=radius){hit=true;break;}
+    }
+    if(hit){
+      nearby++;
+      if(nearby>=2) return true;
+    }
+  }
+  return false;
+}
+
+function bridgePassesNearOtherStroke(a,b,allPaths,skipI,skipJ,radius=4){
+  const n=Math.max(3,Math.ceil(dist(a.p,b.p)/1.5));
+  for(let k=1;k<n;k++){
+    const t=k/n;
+    const x=a.p.x+(b.p.x-a.p.x)*t;
+    const y=a.p.y+(b.p.y-a.p.y)*t;
+    const p={x,y};
+    for(let i=0;i<allPaths.length;i++){
+      if(i===skipI||i===skipJ)continue;
+      const q=allPaths[i];
+      if(!q||q.length<2)continue;
+      for(const pt of q){
+        if(validPoint(pt)&&dist(p,pt)<radius)return true;
+      }
+    }
+  }
+  return false;
+}
+
+function bridgeCurvePassesNearOtherStroke(a,b,control,allPaths,skipI,skipJ,radius=3.0){
+  if(!control||!validPoint(control.c1)||!validPoint(control.c2))return true;
+  const approx=dist(a.p,control.c1)+dist(control.c1,control.c2)+dist(control.c2,b.p);
+  const n=Math.max(5,Math.ceil(approx/1.25));
+  for(let k=1;k<n;k++){
+    const t=k/n,u=1-t;
+    const x=u*u*u*a.p.x+3*u*u*t*control.c1.x+3*u*t*t*control.c2.x+t*t*t*b.p.x;
+    const y=u*u*u*a.p.y+3*u*u*t*control.c1.y+3*u*t*t*control.c2.y+t*t*t*b.p.y;
+    const q={x,y};
+    for(let i=0;i<allPaths.length;i++){
+      if(i===skipI||i===skipJ)continue;
+      const path=allPaths[i];
+      if(!path||path.length<2)continue;
+      for(const pt of path){
+        if(validPoint(pt)&&dist(q,pt)<radius)return true;
+      }
+    }
+  }
+  return false;
+}
+
+function bridgeCandidate(a,b,mask,w,h,allPaths=null,skipI=-1,skipJ=-1){
+  if(!a||!b||!validPoint(a.p)||!validPoint(b.p))return null;
+
+  const maxGap=Math.max(1,V("maxGap"))*1.35;
+  const d=dist(a.p,b.p);
+  if(!Number.isFinite(d)||d>maxGap)return null;
+
+  const ab={x:(b.p.x-a.p.x)/(d||1),y:(b.p.y-a.p.y)/(d||1)};
+  const ba={x:-ab.x,y:-ab.y};
+
+  const aa=angleBetweenVectors(a.dir,ab)*180/Math.PI;
+  const bb=angleBetweenVectors(b.dir,ba)*180/Math.PI;
+
+  /*
+    直線接続の判定は従来どおり。
+    v18で追加した「隙間が小さいほど角度を大幅に緩める」処理は
+    使わない。これにより、別ストロークを無理に直線で結ぶことを防ぐ。
+    Cmid/Skeletonの接続処理そのものは維持する。
+  */
+  const straightLimit=V("straightAngle");
+
+  let type="straight";
+  let score=Infinity;
+  let inside=0;
+  let control=null;
+
+  // まず「ほぼ直線」の接続を判定。
+  if(aa<=straightLimit && bb<=straightLimit){
+    inside=sampleMaskLine(a.p,b.p,mask,w,h,0.5);
+    if(inside>=V("bridgeInside")){
+      // 長い斜めの「ショートカット」が文字内部を横切るのを禁止。
+      // 既存ストロークを途中で横切る場合は、そこは「接続」ではなく
+      // 別ストローク/分岐である可能性が高い。
+      if(allPaths && bridgePassesNearOtherStroke(a,b,allPaths,skipI,skipJ,2.75))return null;
+      score=aa+bb+d*0.01;
+      return {a,b,d,aa,bb,inside,score,type,control};
+    }
+  }
+
+  /*
+    直線条件に入らない場合は曲線として接続。
+    二次Bezierではなく、両端の接線をそのまま使う三次Bezierにする。
+    これにより「曲線同士の切れ目」を無理な直線でつながない。
+  */
+  const curveLimit=V("curveAngle");
+  if(aa>curveLimit||bb>curveLimit)return null;
+
+  // 分岐・接続部では曲線自動接続を止める。
+  // ここを許すと、横線の端点と下向きの線などをBezierで
+  // 斜めに結んでしまい、画像のような三角形・ループが発生する。
+  if(allPaths){
+    const nearJunctionA=endpointNearJunction(a,skipI,allPaths,9);
+    const nearJunctionB=endpointNearJunction(b,skipJ,allPaths,9);
+
+    // 接点がほぼ同一点なら「同じ画の続き」として優先。
+    // 離れた分岐だけは従来どおり慎重に扱う。
+    if((nearJunctionA||nearJunctionB) && d>Math.min(18,maxGap*0.55)){
+      // v35: 同一stroke化を優先。ただし長い飛び越しだけ禁止。
+      // bridgeCurvePassesNearOtherStroke() は後段で必ずチェックする。
+      if(inside<V("bridgeInside")+0.10)return null;
+    }
+  }
+
+  // 「互いに向かっている」曲線だけを許可する。
+  // 角度の合計が大きい候補は、単に近いだけの別ストロークである
+  // 可能性が高いので接続しない。
+  if(aa+bb>165)return null;
+
+  const handle=Math.min(
+    Math.max(d*0.75,2.5),
+    Math.max(4,maxGap*0.8)
+  );
+
+  const c1={
+    x:a.p.x+a.dir.x*handle,
+    y:a.p.y+a.dir.y*handle
+  };
+  const c2={
+    x:b.p.x+b.dir.x*handle,
+    y:b.p.y+b.dir.y*handle
+  };
+
+  control={c1,c2};
+
+  const approx=dist(a.p,c1)+dist(c1,c2)+dist(c2,b.p);
+  const n=Math.max(4,Math.ceil(approx/0.65));
+  inside=0;
+  let total=0;
+
+  for(let i=0;i<=n;i++){
+    const t=i/n,u=1-t;
+    const x=
+      u*u*u*a.p.x+
+      3*u*u*t*c1.x+
+      3*u*t*t*c2.x+
+      t*t*t*b.p.x;
+    const y=
+      u*u*u*a.p.y+
+      3*u*u*t*c1.y+
+      3*u*t*t*c2.y+
+      t*t*t*b.p.y;
+
+    const xx=Math.round(x),yy=Math.round(y);
+    total++;
+    if(xx>=0&&xx<w&&yy>=0&&yy<h&&mask[yy*w+xx])inside++;
+  }
+
+  inside=total?inside/total:0;
+
+  if(inside<V("bridgeInside"))return null;
+
+  if(allPaths && bridgeCurvePassesNearOtherStroke(a,b,control,allPaths,skipI,skipJ,2.75))return null;
+
+  score=aa+bb+d*0.03+Math.max(0,aa+bb-curveLimit*.75)*1.5;
+  type="curve";
+
+  return {a,b,d,aa,bb,inside,score,type,control};
+}
+
+function validPoint(p){
+  return !!p && Number.isFinite(p.x) && Number.isFinite(p.y);
+}
+
+function sanitizePath(path){
+  if(!Array.isArray(path))return [];
+  const out=[];
+  for(const p of path){
+    if(!validPoint(p))continue;
+    if(!out.length || dist(out[out.length-1],p)>1e-9){
+      out.push({x:p.x,y:p.y});
+    }
+  }
+  return out;
+}
+
+function repairPathConnections(paths,mask,w,h){
+  /*
+    v17:
+    候補を一度に全生成しない。
+    1回接続するたびに端点候補を再計算する。
+
+    これにより「既に結合された古いpathを、古い端点情報で
+    もう一度参照する」問題を完全に避ける。
+  */
+  let work=paths.map(sanitizePath).filter(p=>p.length>=2);
+
+  const bridges=[];
+  const maxIterations=Math.max(1,work.length*2);
+
+  for(let iteration=0;iteration<maxIterations;iteration++){
+    let best=null;
+
+    // 現在のworkだけから候補を作る。
+    for(let i=0;i<work.length;i++){
+      if(!work[i]||work[i].length<2)continue;
+
+      for(let j=i+1;j<work.length;j++){
+        if(!work[j]||work[j].length<2)continue;
+
+        for(const sa of [0,1]){
+          for(const sb of [0,1]){
+            const a=endpointInfo(work[i],sa===0);
+            const b=endpointInfo(work[j],sb===0);
+
+            if(!a||!b||!validPoint(a.p)||!validPoint(b.p))continue;
+
+            const c=bridgeCandidate(a,b,mask,w,h,work,i,j);
+            if(!c)continue;
+
+            if(!best || c.score<best.score){
+              best={i,j,sa,sb,...c};
+            }
+          }
+        }
+      }
+    }
+
+    if(!best)break;
+
+    const pa=work[best.i];
+    const pb=work[best.j];
+    if(!pa||!pb||pa.length<2||pb.length<2)continue;
+
+    const aStart=best.sa===0;
+    const bStart=best.sb===0;
+
+    let left=aStart ? pa.slice() : pa.slice().reverse();
+    let right=bStart ? pb.slice().reverse() : pb.slice();
+
+    const aPoint=left[left.length-1];
+    const bPoint=right[0];
+
+    if(!validPoint(aPoint)||!validPoint(bPoint)){
+      // 壊れた候補は破棄して次の探索へ。
+      work[best.j]=[];
+      continue;
+    }
+
+    let bridge=[];
+
+    if(best.type==="straight"){
+      // aPoint -> bPoint
+      bridge=[{x:bPoint.x,y:bPoint.y}];
+    }else{
+      const ctl=best.control;
+      if(!ctl||!validPoint(ctl.c1)||!validPoint(ctl.c2)){
+        continue;
+      }
+
+      const steps=Math.max(1,Math.min(2,Math.ceil(best.d/12)));
+      for(let k=1;k<=steps;k++){
+        const t=k/steps,u=1-t;
+        bridge.push({
+          x:u*u*u*aPoint.x+
+            3*u*u*t*ctl.c1.x+
+            3*u*t*t*ctl.c2.x+
+            t*t*t*bPoint.x,
+          y:u*u*u*aPoint.y+
+            3*u*u*t*ctl.c1.y+
+            3*u*t*t*ctl.c2.y+
+            t*t*t*bPoint.y
+        });
+      }
+    }
+
+    const merged=sanitizePath(left.concat(bridge).concat(right.slice(1)));
+
+    if(merged.length<2 || !merged.every(validPoint)){
+      continue;
+    }
+
+    work[best.i]=merged;
+    work[best.j]=[];
+
+    bridges.push({
+      type:best.type,
+      distance:best.d,
+      inside:best.inside,
+      angleA:best.aa,
+      angleB:best.bb
+    });
+  }
+
+  work=work.map(sanitizePath).filter(p=>p.length>=2&&pathLength(p)>=1.25);
+
+  return {paths:work,bridges};
+}
+
+function filterSkeletonSpurs(paths,minLen){
+  // 本物の短い「丶」「、」などをspurLenで一律に消さない。
+  // 1～2px級のノイズだけを除去する。
+  return paths.filter(p=>p.length>=2&&pathLength(p)>=1.25);
+}
+
+
+function mergeNaturallyContinuousStrokes(paths,mask,w,h){
+  /*
+    v29:
+    ストロークを減らすときに、
+      1. 直線なら積極的に1本へつなぐ
+      2. 1本のストロークとして自然に曲がれるなら1本へつなぐ
+      3. 分岐点では別方向のstrokeを無理にまとめない
+      4. 新しくつなぐ部分が他のstrokeを横切らない
+
+    「近いから接続」ではなく、
+      端点 -> 進行方向 -> 接続形状
+    の順に判断する。
+  */
+
+  let work=paths
+    .map(sanitizePath)
+    .filter(p=>Array.isArray(p)&&p.length>=2);
+
+  const mergedLog=[];
+
+  for(let round=0;round<Math.max(1,work.length*6);round++){
+    let best=null;
+
+    for(let i=0;i<work.length;i++){
+      const pi=work[i];
+      if(!pi||pi.length<2)continue;
+
+      for(let j=i+1;j<work.length;j++){
+        const pj=work[j];
+        if(!pj||pj.length<2)continue;
+
+        for(const si of [0,1]){
+          for(const sj of [0,1]){
+            const a=endpointInfo(pi,si===0);
+            const b=endpointInfo(pj,sj===0);
+            if(!a||!b||!validPoint(a.p)||!validPoint(b.p))continue;
+
+            const candidate=bridgeCandidate(
+              a,b,mask,w,h,work,i,j
+            );
+            if(!candidate)continue;
+
+            /*
+              直線接続を最優先。
+              同じ直線上のstrokeなら、多少距離があっても
+              「同じstrokeの分割」と判断しやすくする。
+            */
+            const d=candidate.d;
+            const angle=candidate.aa+candidate.bb;
+
+            let score;
+            if(candidate.type==="straight"){
+              score=d*1.0+angle*0.03;
+            }else{
+              /*
+                曲線は直線より少し慎重にする。
+                ただし「1本で自然に曲がれる」ケースは積極的に統合。
+              */
+              score=d*0.90+angle*0.045+1.5;
+            }
+
+            if(!best||score<best.score){
+              best={
+                i,j,si,sj,
+                candidate,
+                score
+              };
+            }
+          }
+        }
+      }
+    }
+
+    if(!best)break;
+
+    const pa=work[best.i];
+    const pb=work[best.j];
+    if(!pa||!pb||pa.length<2||pb.length<2)continue;
+
+    const left=best.si===0?pa.slice():pa.slice().reverse();
+    const right=best.sj===0?pb.slice().reverse():pb.slice();
+
+    if(left.length<2||right.length<2)continue;
+
+    const a=left[left.length-1];
+    const b=right[0];
+
+    if(!validPoint(a)||!validPoint(b))continue;
+
+    /*
+      接続形状を作る。
+      直線は本当に直線の1本。
+      曲線は両端の接線を使ったBezier。
+    */
+    let bridge=[];
+
+    if(dist(a,b)>1e-9){
+      // v32: 曲線接続ではBezierを使う。
+      // ただしCmidの点間隔による「ガタガタ感」は維持するため、
+      // Bezier上の補間点を密にしすぎない。
+      // 直線接続は従来どおり端点を直接つなぐ。
+      if(best.candidate.type==="curve" && best.candidate.control){
+        const ctl=best.candidate.control;
+        const curveLen=dist(a,ctl.c1)+dist(ctl.c1,ctl.c2)+dist(ctl.c2,b);
+        // CmidSpacingを基準に少数点だけ追加。最大5点。
+        const step=Math.max(2.5,V("cmidSpacing"));
+        const count=Math.max(0,Math.min(1,Math.ceil(curveLen/step)-1));
+        bridge=[];
+        for(let q=1;q<=count;q++){
+          const t=q/(count+1),u=1-t;
+          bridge.push({
+            x:u*u*u*a.x+3*u*u*t*ctl.c1.x+3*u*t*t*ctl.c2.x+t*t*t*b.x,
+            y:u*u*u*a.y+3*u*u*t*ctl.c1.y+3*u*t*t*ctl.c2.y+t*t*t*b.y
+          });
+        }
+        bridge.push({x:b.x,y:b.y});
+      }else{
+        bridge=[{x:b.x,y:b.y}];
+      }
+    }
+
+    const joined=sanitizePath(
+      left.concat(bridge).concat(right.slice(1))
+    );
+
+    if(joined.length<2||!joined.every(validPoint))continue;
+
+    work[best.i]=joined;
+    work[best.j]=[];
+
+    mergedLog.push({
+      distance:best.candidate.d,
+      angle:best.candidate.aa+best.candidate.bb,
+      inside:best.candidate.inside,
+      type:best.candidate.type
+    });
+  }
+
+  return {
+    paths:work
+      .map(sanitizePath)
+      .filter(p=>Array.isArray(p)&&p.length>=2),
+    merges:mergedLog
+  };
+}
+
+function convert(ch){
+  const r=renderMask(ch);
+  const ridge=extractRidgePoints(r.mask,r.w,r.h);
+  const sk=extractSkeletonPaths(r.mask,r.w,r.h);
+
+  // v38: 旧v11系で使っていた表示用Cmid配列を復元。
+  // v37では points の生成処理だけ削除され、return時に未定義の
+  // `points` を参照していたため "points is not defined" になっていた。
+  const scanPoints=extractCmid(r.mask,r.w,r.h);
+  const merged=mergeRidgeWithScan(scanPoints,ridge.points);
+  const points=filterOffCenterPoints(merged,ridge.distance,r.w,r.h);
+
+  const basePaths=filterSkeletonSpurs(sk.paths,V("spurLen"));
+
+  // v18:
+  // Skeletonで発生する数px〜十数pxの切れ目を、端点の接線と
+  // 文字内部率を見て修復する。
+  const repaired=repairPathConnections(basePaths,r.mask,r.w,r.h);
+
+  // Skeletonの分岐点で「同じ線が分割されただけ」の部分を1画へ統合。
+  const naturallyMerged=mergeNaturallyContinuousStrokes(
+    repaired.paths,r.mask,r.w,r.h
+  );
+
+  /*
+    v27:
+    Cmid/Skeletonの経路が存在するのに、minLenによってstrokeそのものが
+    消えてしまう問題を修正。
+
+    「Cmidの集合から1本の経路ができている」なら、それをstrokeとして残す。
+    minLenはstrokeを消すためには使わず、孤立した1点だけを除外する。
+  */
+  let strokes=naturallyMerged.paths
+    .map(s=>cleanStroke(s,r.mask,r.w,r.h))
+    .filter(s=>Array.isArray(s)&&s.length>=2&&lengthOf(s)>=0.01);
+
+  // Skeletonが空の場合のみ走査Cmidを1本の連続経路として使用。
+  if(strokes.length===0&&scanPoints.length>=2){
+    strokes=[cleanStroke(scanPoints,r.mask,r.w,r.h)]
+      .filter(s=>Array.isArray(s)&&s.length>=2);
+  }
+
+  /*
+    v37: repaired.paths の無条件再追加は行わない。
+    自然統合後のstrokeと元経路をendpointだけで比較すると、
+    既に統合済みの経路を別strokeとして再出力してしまい、
+    フォント外周の「枠」のような完成strokeが出る原因になる。
+    */
+
+  return {
+    ...r,
+    points,
+    scanPointCount:scanPoints.length,
+    mergedPointCount:points.length,
+    ridgePoints:ridge.points,
+    skeletonPoints:sk.points,
+    skeletonPaths:repaired.paths,
+    baseSkeletonPaths:basePaths,
+    bridges:repaired.bridges,
+    naturalMerges:naturallyMerged.merges,
+    distance:ridge.distance,
+    candidates:[],
+    forest:[],
+    repairedEdges:[],
+    pruned:[],
+    strokes,
+    data:encode(strokes,r.w,r.h,ch)
+  };
+}
+
+
+function drawEdges(ctx,points,edges,style){
+  ctx.strokeStyle=style;ctx.lineWidth=1;
+  for(const e of edges){const a=points[e.a],b=points[e.b];ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+}
+function drawPreview(ch,r){
+  renderMask(ch);
+  const c=$("canvas");c.width=r.w;c.height=r.h;const ctx=c.getContext("2d"),mode=$("debug").value;
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,r.w,r.h);
+  if(mode==="font"||mode==="both"){ctx.globalAlpha=.16;ctx.drawImage(sourceCanvas,0,0);ctx.globalAlpha=1}
+  if(mode==="candidates")drawEdges(ctx,r.points,r.candidates,"#b0b0b0");
+  if(mode==="tree"){
+    ctx.strokeStyle="#606060";ctx.lineWidth=1;
+    for(const s of (r.skeletonPaths||[])){ctx.beginPath();if(s.length){ctx.moveTo(s[0].x,s[0].y);for(let i=1;i<s.length;i++)ctx.lineTo(s[i].x,s[i].y);ctx.stroke()}}
+    drawEdges(ctx,r.points,r.repairedEdges||r.pruned,"#909090");
+  }
+  if(mode==="points"||mode==="both"||mode==="candidates"||mode==="tree"){
+    ctx.fillStyle="#1769d2";
+    for(let pi=0;pi<r.points.length;pi++){
+      const p=r.points[pi];
+      ctx.fillStyle=(p.ridge?"#a500c8":"#1769d2");
+      ctx.beginPath();ctx.arc(p.x,p.y,p.ridge?2.3:1.8,0,Math.PI*2);ctx.fill();
+    }
+  }
+  if(mode==="lines"||mode==="both"){
+    ctx.strokeStyle="#d51d1d";ctx.lineWidth=Math.max(1,r.w/260);ctx.lineCap="round";ctx.lineJoin="round";
+    for(const raw of r.strokes){
+      const s=sanitizePath(raw);
+      if(s.length<2)continue;
+      ctx.beginPath();ctx.moveTo(s[0].x,s[0].y);
+      for(let i=1;i<s.length;i++)ctx.lineTo(s[i].x,s[i].y);
+      ctx.stroke();
+    }
+  }
+  if(mode==="font")ctx.drawImage(sourceCanvas,0,0);
+}
+
+$("run").onclick=async()=>{
+  try{
+    await loadFont();
+    const chars=uniqueChars($("chars").value);
+    if(!chars.length)throw new Error("文字がありません。");
+
+    $("run").disabled=true;
+
+    // v12: 以前の built Map を廃止。
+    // 全文字の mask / distance / points / candidates を保持すると、
+    // 大量文字でArrayBuffer使用量が増え続けるため。
+    previewResult=null;
+    previewBuiltChar=null;
+
+    const wantedPreview=[...$("previewChar").value][0]||chars[0];
+    const lines=[];
+    const includeCodepoint=$("includeCodepoint").checked;
+
+    for(let i=0;i<chars.length;i++){
+      const ch=chars[i];
+
+      // この文字の中間データはループ中だけ保持する
+      let r=convert(ch);
+
+      // 出力データだけ残す
+      lines.push(
+        includeCodepoint
+          ? `U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4,"0")}\t${r.data}`
+          : r.data
+      );
+
+      // プレビュー対象（または先頭文字）だけ中間データを保持する
+      if(ch===wantedPreview || (i===0 && !previewResult)){
+        if(previewResult===null || ch===wantedPreview){
+          previewResult=r;
+          previewBuiltChar=ch;
+        }
+      }
+
+      $("stats").textContent=
+        `処理中 ${i+1}/${chars.length}\n${JSON.stringify(ch)}\n`+
+        `走査Cmid: ${r.scanPointCount}\n`+
+        `Skeleton Cmid: ${r.skeletonPoints.length}\n`+
+        `距離場Cmid: ${r.ridgePoints.length}\n`+
+        `統合前: ${r.mergedPointCount}\n`+
+        `中心外れ除去後: ${r.points.length}\n`+
+        `候補辺: ${r.candidates.length}\n`+
+        `MST: 使用しない\n`+
+        `接続修復候補: ${r.bridges.length}\n`+
+        `修復後ストローク候補: ${r.skeletonPaths.length}\n`+
+        `自然統合: ${r.naturalMerges.length}\n`+
+        `ストローク: ${r.strokes.length}\n`+
+        `最終Cmid: ${r.strokes.reduce((n,s)=>n+s.length,0)}\n`+
+        `メモリ節約: この文字の中間データは次の文字で破棄`;
+
+      // プレビュー以外ならここで参照を切る
+      if(r!==previewResult) r=null;
+
+      // 1文字ごとに描画イベントへ制御を返す。
+      // ブラウザがメモリ整理や画面更新を行える余地を作る。
+      await frame();
+
+      // 32文字ごとにイベントループへ少し長く制御を返す
+      if((i+1)%32===0){
+        await new Promise(resolve=>setTimeout(resolve,0));
+      }
+    }
+
+    $("out").value=lines.join("\n");
+
+    if(previewResult && previewBuiltChar){
+      drawPreview(previewBuiltChar,previewResult);
+    }
+
+    $("stats").innerHTML=
+      `<span class="ok">完了: ${chars.length}文字</span>\n`+
+      `v35: Skeleton中心線 + 斜め接続 + 超疎Cmid圧縮 + 文字幅\n`+
+      `小隙間は接線より文字内部率を優先、直線は適応角度、曲線は両端接線の三次Bezier\n`+
+      `青点 = 骨格Cmid / 紫点 = 距離場Cmid\n`+
+      `プレビュー: ${JSON.stringify(previewBuiltChar)}`;
+  }catch(e){
+    console.error(e);
+    alert(e.message||String(e));
+  }finally{
+    $("run").disabled=false;
+  }
+};
+
+// v12では全文字の解析結果を保持しないため、変換後のプレビュー変更時は
+// 現在保持している1文字だけ即時表示できる。
+// 別の文字を見たい場合は、その文字をプレビュー欄に入れて再変換する。
+$("previewChar").oninput=()=>{
+  const ch=[...$("previewChar").value][0];
+  if(ch && ch===previewBuiltChar && previewResult){
+    drawPreview(ch,previewResult);
+  }
+};
+$("debug").onchange=()=>$("previewChar").dispatchEvent(new Event("input"));
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("out").value);$("stats").textContent="コピーしました。"}catch{alert("コピーできませんでした。")}};
+$("download").onclick=()=>{const b=new Blob([$("out").value],{type:"text/plain;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="plte_data_v36.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+</script>
+</body>
+</html>

@@ -1,0 +1,440 @@
+"use strict";
+// チャットの中核。保存先(store)・秘密鍵・時計を外から受け取るので、時間を進めたテストができる。
+//
+// 荒れを防ぐ仕組み(全部ここに集めてある):
+//   入口   : ルールへの同意 / 名前の検査(なりすまし語・URL・個人情報・暴言) / 名前に端末由来の目印(#a3f9) / 名前変更の待ち時間
+//            新しい端末を、同じ回線から短時間にたくさん作れない
+//   発言   : 文字数・行数 / URL・連絡先交換への誘い・個人情報・パスワードの書き込みを止める / 暴言は送れず警告 /
+//            軽い悪口は「言い方、だいじょうぶ？」と一度確認 / 連投・同文の連投を止める / 入ったばかりの間はゆっくり
+//   自動   : 警告が重なると時間つきでお休み(繰り返すほど長く) / 荒れ度が上がると一定時間ゆっくりモード
+//   周り   : 通報(別々の人が一定数でその発言を自動で隠す。管理人が戻した発言は隠さない)
+//   管理人 : 発言の非表示・復活 / 端末ごとのお休み(期限つき) / ゆっくりモード・ルーム停止 / ことばの追加 / お知らせ / 全消去
+//   保存   : 発言は直近の分だけ・24時間で消える。IP は保存しない(日替わりの鍵でハッシュ化した値を、1時間だけカウンターに使う)
+const crypto = require("crypto");
+const T = require("./text.js");
+
+const DEFAULT_LIMITS = {
+    keep: 200, ttlSec: 86400, maxChars: 200, maxLines: 3, nameMax: 12,
+    burstN: 4, burstSec: 10, baseGap: 2, probationSec: 180, probationGap: 8, autoSlowGap: 10, autoSlowSec: 300,
+    heatLimit: 6, heatTtl: 180, rejLimit: 6, coolSec: 120, strikeLimit: 3, strikeTtl: 600,
+    timeouts: [300, 1800, 10800], timeoutWindow: 86400,
+    renameCooldownSec: 300, userTtlSec: 30 * 86400,
+    reportHide: 3, reportMinAgeSec: 60, reportsPer10m: 10, hiddenForTimeout: 3, reportTtl: 86400,
+    newDevicesPerHour: 30, adminLoginPer15m: 8, adminTokenSec: 12 * 3600, cacheMs: 1000, rawMax: 2000,
+};
+
+const DEFAULT_CFG = { slow: 0, lock: false, words: [], reportHide: 3, autoUntil: 0, notice: "", clearedAt: 0, restoredAt: 0 };
+
+class ChatError extends Error {
+    constructor(status, code, message, extra) {
+        super(message);
+        this.name = "ChatError";
+        this.status = status;
+        this.code = code;
+        this.extra = extra || {};
+    }
+}
+
+const MSG = {
+    needJoin: "名前を決めてから入ってください。",
+    locked: "いま、管理人がチャットをお休みにしています。",
+    empty: "メッセージを入力してください。",
+    long: "長すぎます(200文字までです)。",
+    lines: "改行が多すぎます(3行までです)。",
+    emoji: "絵文字が多すぎます。",
+    repeat: "同じ文字ばかりのメッセージは送れません。",
+    url: "リンク(URL)は送れません。",
+    contact: "連絡先やSNSの交換は、ここではできません。",
+    secret: "パスワードなど、ひみつのことばは書き込めません。",
+    pii: "電話番号・メール・住所・IDなど、個人情報らしきものは送れません。",
+    word: "その言葉は、このチャットでは使えません。",
+    severe: "人を傷つける言葉や、ふさわしくない言葉は送れません。",
+    nudge: "ちょっと強い言い方になっていませんか？ このまま送るか、書き直してください。",
+    rate: "短い時間にたくさん送りすぎです。少し待ってね。",
+    dup: "同じ内容は、続けて送れません。",
+};
+const PII_MSG = { password: MSG.secret };
+
+const b64 = (buf) => Buffer.from(buf).toString("base64url");
+
+function createChat({ store, secret, adminPassword, secrets = [], closed = null, now = Date.now, limits = {}, rooms = { main: "ひろば" } }) {
+    const L = { ...DEFAULT_LIMITS, ...limits };
+    const hmac = (label) => crypto.createHmac("sha256", secret).update(label).digest();
+    const kToken = hmac("chat/token/v1"), kUser = hmac("chat/user/v1"), kAdmin = hmac("chat/admin/v1");
+    const sign = (key, s) => b64(crypto.createHmac("sha256", key).update(s).digest()).slice(0, 32);
+    const safeEq = (a, b) => {
+        const x = Buffer.from(String(a)), y = Buffer.from(String(b));
+        return x.length === y.length && crypto.timingSafeEqual(x, y);
+    };
+    const sha = (s) => crypto.createHash("sha256").update(String(s)).digest();
+
+    const K = {
+        seq: (r) => `wkc:seq:${r}`, msgs: (r) => `wkc:m:${r}`, hid: (r) => `wkc:hid:${r}`, ok: (r) => `wkc:ok:${r}`,
+        rep: (r, id) => `wkc:rep:${r}:${id}`, reported: (r) => `wkc:reported:${r}`, cfg: (r) => `wkc:cfg:${r}`, heat: (r) => `wkc:heat:${r}`,
+        u: (uk) => `wkc:u:${uk}`, ban: (uk) => `wkc:ban:${uk}`, bans: () => "wkc:bans", strike: (uk) => `wkc:strike:${uk}`,
+        tcount: (uk) => `wkc:tcount:${uk}`, rej: (uk) => `wkc:rej:${uk}`, rl: (uk) => `wkc:rl:${uk}`, gap: (uk) => `wkc:gap:${uk}`,
+        dup: (uk, h) => `wkc:dup:${uk}:${h}`, nd: (iph) => `wkc:nd:${iph}`, al: (iph) => `wkc:al:${iph}`, rr: (uk) => `wkc:rr:${uk}`, hc: (uk) => `wkc:hc:${uk}`,
+    };
+
+    const exec = (ops) => store.exec(ops);
+    const parse = (s) => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
+    const ex = async (op) => (await exec([op]))[0];
+
+    function assertOpen() {
+        if (closed) throw new ChatError(503, "closed", "チャットは、いま準備中です。", { reason: closed });
+    }
+
+    // ---- 端末の目印(トークン) ----
+    const userKey = (deviceId) => crypto.createHmac("sha256", kUser).update(deviceId).digest("hex").slice(0, 20);
+    const tagOf = (uk) => uk.slice(0, 4);
+    const signToken = (deviceId) => `c1.${deviceId}.${sign(kToken, "c1." + deviceId)}`;
+    function parseToken(token) {
+        if (typeof token !== "string" || token.length > 120) return null;
+        const m = /^c1\.([A-Za-z0-9_-]{16,40})\.([A-Za-z0-9_-]{32})$/.exec(token);
+        if (!m || !safeEq(sign(kToken, "c1." + m[1]), m[2])) return null;
+        const uk = userKey(m[1]);
+        return { deviceId: m[1], uk, tag: tagOf(uk) };
+    }
+    function need(token) {
+        const me = parseToken(token);
+        if (!me) throw new ChatError(401, "need-join", MSG.needJoin);
+        return me;
+    }
+    const roomOf = (id) => {
+        const r = id === undefined || id === null || id === "" ? "main" : String(id);
+        if (!Object.prototype.hasOwnProperty.call(rooms, r)) throw new ChatError(404, "no-room", "その部屋はありません。");
+        return r;
+    };
+
+    // IP は保存しない。日替わりの鍵でハッシュ化した値を、短時間のカウンターにだけ使う
+    const ipHash = (ip) => {
+        const day = Math.floor(now() / 86400000);
+        return crypto.createHmac("sha256", hmac("chat/ip/" + day)).update(String(ip || "unknown")).digest("hex").slice(0, 16);
+    };
+
+    // ---- 部屋の状態(少しの間だけ手元に置いて、保存先への問い合わせを減らす) ----
+    const cache = new Map(), pending = new Map(), epoch = new Map();
+    const invalidate = (r) => { cache.delete(r); epoch.set(r, (epoch.get(r) || 0) + 1); pending.delete(r); };
+    const readCfg = (raw) => ({ ...DEFAULT_CFG, ...(parse(raw) || {}) });
+    // 同時に何人も読みに来ても、保存先への問い合わせは1回にまとめる。書き込みの前に始めた読み取りの結果は、キャッシュに入れない
+    function snapshot(r, { fresh = false } = {}) {
+        const c = cache.get(r);
+        if (!fresh && c && now() - c.at < L.cacheMs) return Promise.resolve(c);
+        if (!fresh && pending.has(r)) return pending.get(r);
+        const startEpoch = epoch.get(r) || 0;
+        const p = (async () => {
+            const [list, hid, cfgRaw] = await exec([{ op: "range", key: K.msgs(r), n: L.keep }, { op: "smembers", key: K.hid(r) }, { op: "get", key: K.cfg(r) }]);
+            const msgs = list.map(parse).filter((m) => m && Number.isInteger(m.id)); // 新しい順
+            const snap = { at: now(), msgs, hidden: new Set(hid.map(String)), cfg: readCfg(cfgRaw) };
+            if ((epoch.get(r) || 0) === startEpoch) cache.set(r, snap);
+            return snap;
+        })();
+        if (!fresh) {
+            pending.set(r, p);
+            const done = () => { if (pending.get(r) === p) pending.delete(r); };
+            p.then(done, done);
+        }
+        return p;
+    }
+    async function writeCfg(r, cfg) {
+        await ex({ op: "set", key: K.cfg(r), value: JSON.stringify(cfg) });
+        invalidate(r);
+    }
+    const publicCfg = (cfg) => ({
+        lock: cfg.lock, slow: cfg.slow, auto: cfg.autoUntil > now(), autoUntil: cfg.autoUntil > now() ? cfg.autoUntil : 0,
+        notice: cfg.notice, clearedAt: cfg.clearedAt, restoredAt: cfg.restoredAt,
+    });
+    const pub = (m) => ({ id: m.id, t: m.t, n: m.n, g: m.g, x: m.x });
+
+    // ---- お休み(ban)・警告(strike)・荒れ度(heat) ----
+    function banInfo(raw) {
+        const b = parse(raw);
+        return b && b.until > now() ? b : null;
+    }
+    function throwBanned(b) {
+        const min = Math.max(1, Math.ceil((b.until - now()) / 60000));
+        const who = b.by === "admin" ? "管理人の判断で" : "ルール違反が続いたため";
+        throw new ChatError(403, "banned", `${who}、あと${min}分ほど、書き込みをお休みしています。`, { until: b.until, auto: b.by !== "admin" });
+    }
+    async function ban(uk, secs, reason, by) {
+        const until = now() + secs * 1000;
+        await exec([
+            { op: "set", key: K.ban(uk), value: JSON.stringify({ until, reason, by }), ttl: secs },
+            { op: "sadd", key: K.bans(), member: uk, ttl: 7 * 86400 },
+        ]);
+        return until;
+    }
+    async function timeout(uk, reason) {
+        const c = await ex({ op: "incr", key: K.tcount(uk), ttl: L.timeoutWindow });
+        const secs = L.timeouts[Math.min(c, L.timeouts.length) - 1];
+        await ban(uk, secs, reason, "auto");
+        return secs;
+    }
+    async function addStrike(uk, reason) {
+        const s = await ex({ op: "incr", key: K.strike(uk), ttl: L.strikeTtl });
+        if (s < L.strikeLimit) return 0;
+        await ex({ op: "del", key: K.strike(uk) });
+        return timeout(uk, reason);
+    }
+    async function bumpHeat(r, weight) {
+        const h = await ex({ op: "incr", key: K.heat(r), ttl: L.heatTtl, by: weight });
+        if (h < L.heatLimit) return;
+        const cfg = readCfg(await ex({ op: "get", key: K.cfg(r) }));
+        if (cfg.autoUntil > now()) return;
+        cfg.autoUntil = now() + L.autoSlowSec * 1000;
+        await writeCfg(r, cfg);
+    }
+
+    // ---- 入室・名前変更 ----
+    async function join({ token, name, agree, ip }) {
+        assertOpen();
+        if (agree !== true) throw new ChatError(400, "agree", "ルールに同意してから入ってください。");
+        const main = await snapshot("main");
+        const chk = T.checkName(name, { maxChars: L.nameMax, extraWords: main.cfg.words });
+        if (!chk.ok) throw new ChatError(400, chk.code, chk.reason);
+
+        let me = token ? parseToken(token) : null;
+        if (!me) {
+            const c = await ex({ op: "incr", key: K.nd(ipHash(ip)), ttl: 3600 });
+            if (c > L.newDevicesPerHour) throw new ChatError(429, "too-many-devices", "この回線からの新しい参加が多すぎます。しばらくしてからもう一度お試しください。");
+            const deviceId = b64(crypto.randomBytes(16));
+            const uk = userKey(deviceId);
+            me = { deviceId, uk, tag: tagOf(uk) };
+        }
+        const [banRaw, userRaw] = await exec([{ op: "get", key: K.ban(me.uk) }, { op: "get", key: K.u(me.uk) }]);
+        const b = banInfo(banRaw);
+        if (b) throwBanned(b);
+        const prev = parse(userRaw);
+        if (prev && prev.name !== chk.name && now() - prev.nameAt < L.renameCooldownSec * 1000) {
+            const min = Math.ceil((L.renameCooldownSec * 1000 - (now() - prev.nameAt)) / 60000);
+            throw new ChatError(429, "rename-cooldown", `名前を変えられるのは、あと${min}分後です。`);
+        }
+        const user = { name: chk.name, joinedAt: prev ? prev.joinedAt : now(), nameAt: prev && prev.name === chk.name ? prev.nameAt : now() };
+        await ex({ op: "set", key: K.u(me.uk), value: JSON.stringify(user), ttl: L.userTtlSec });
+        return { ok: true, token: signToken(me.deviceId), name: user.name, tag: me.tag };
+    }
+
+    // ---- 読み取り ----
+    async function poll({ token, room, after }) {
+        assertOpen();
+        const me = need(token);
+        const r = roomOf(room);
+        const a = Number.isInteger(Number(after)) && Number(after) > 0 ? Number(after) : 0;
+        const [snap, banRaw] = await Promise.all([snapshot(r), ex({ op: "get", key: K.ban(me.uk) })]);
+        const b = banInfo(banRaw);
+        const oldest = snap.msgs.length ? snap.msgs[snap.msgs.length - 1].id : 0;
+        const msgs = snap.msgs.filter((m) => m.id > a && !snap.hidden.has(String(m.id))).reverse().map(pub);
+        const hid = [...snap.hidden].map(Number).filter((id) => id >= oldest);
+        return { ok: true, msgs, hid, cfg: publicCfg(snap.cfg), ban: b ? { until: b.until, auto: b.by !== "admin" } : null, now: now() };
+    }
+
+    // ---- 発言 ----
+    async function send({ token, room, text, confirmed }) {
+        assertOpen();
+        const me = need(token);
+        const r = roomOf(room);
+        if (typeof text !== "string" || text.length > L.rawMax) throw new ChatError(400, "long", MSG.long);
+
+        const [banRaw, userRaw] = await exec([{ op: "get", key: K.ban(me.uk) }, { op: "get", key: K.u(me.uk) }]);
+        const b = banInfo(banRaw);
+        if (b) throwBanned(b);
+        const user = parse(userRaw);
+        if (!user) throw new ChatError(401, "need-join", MSG.needJoin);
+        const snap = await snapshot(r);
+        const cfg = snap.cfg;
+        if (cfg.lock) throw new ChatError(403, "locked", MSG.locked);
+
+        const body = T.clean(text, { multiline: true });
+        const shape = T.shapeProblem(body, { maxChars: L.maxChars, maxLines: L.maxLines });
+        if (shape) throw new ChatError(400, shape, MSG[shape]);
+
+        // 内容の検査。止めたものは保存されない。止めた回数が増えると、短いお休みが入る
+        const stop = async (code, message, { strike = false } = {}) => {
+            const rej = await ex({ op: "incr", key: K.rej(me.uk), ttl: 120 });
+            let secs = 0;
+            if (strike) secs = await addStrike(me.uk, code);
+            if (!secs && rej > L.rejLimit) {
+                secs = L.coolSec;
+                await ban(me.uk, secs, "cool", "auto");
+            }
+            if (strike) await bumpHeat(r, 2);
+            if (secs) throw new ChatError(403, "banned", `${message} 止められることが続いたので、${Math.ceil(secs / 60)}分ほどお休みです。`, { until: now() + secs * 1000, auto: true });
+            throw new ChatError(400, code, message);
+        };
+        // 説明が正確になるよう、より具体的なもの(合言葉・個人情報)から順に見る(メールアドレスは「リンク」ではなく「個人情報」として止める)
+        if (T.containsSecret(body, secrets)) await stop("secret", MSG.secret);
+        const pii = T.piiKind(body);
+        if (pii) await stop(pii === "password" ? "secret" : "pii", PII_MSG[pii] || MSG.pii);
+        if (T.hasUrl(body)) await stop("url", MSG.url);
+        if (T.solicitsContact(body)) await stop("contact", MSG.contact);
+        if (T.adminWordHit(body, cfg.words)) await stop("word", MSG.word);
+        if (T.severeHit(body)) await stop("severe", MSG.severe, { strike: true });
+        const mild = Boolean(T.mildHit(body));
+        if (mild && confirmed !== true) throw new ChatError(409, "nudge", MSG.nudge);
+
+        // 速さの制限(「いま入ったばかり」「ゆっくりモード」「自動ゆっくり」のうち、いちばん長い間隔を使う)
+        const probation = now() - user.joinedAt < L.probationSec * 1000;
+        const auto = cfg.autoUntil > now();
+        const gap = Math.max(L.baseGap, cfg.slow, probation ? L.probationGap : 0, auto ? L.autoSlowGap : 0);
+        const [burst, gapCount] = await exec([
+            { op: "incr", key: K.rl(me.uk), ttl: L.burstSec },
+            { op: "incr", key: K.gap(me.uk), ttl: gap },
+        ]);
+        if (gapCount > 1) {
+            const why = cfg.slow >= gap && cfg.slow > L.baseGap ? "ゆっくりモードのため" : auto && L.autoSlowGap >= gap ? "荒れ防止で、いまだけ" : probation && L.probationGap >= gap ? "入ったばかりの間は" : "続けては";
+            throw new ChatError(429, "slow", `${why}、${gap}秒に1回しか送れません。`, { retryAfter: gap });
+        }
+        if (burst > L.burstN) throw new ChatError(429, "rate", MSG.rate, { retryAfter: L.burstSec });
+        const dup = await ex({ op: "incr", key: K.dup(me.uk, T.textHash(body)), ttl: 60 });
+        if (dup > 1) throw new ChatError(429, "dup", MSG.dup);
+
+        const id = await ex({ op: "incr", key: K.seq(r), ttl: 30 * 86400 });
+        const msg = { id, t: now(), uk: me.uk, n: user.name, g: me.tag, x: body, m: mild ? 1 : 0 };
+        await ex({ op: "push", key: K.msgs(r), value: JSON.stringify(msg), max: L.keep, ttl: L.ttlSec });
+        invalidate(r);
+        if (mild) await bumpHeat(r, 1);
+        return { ok: true, id, t: msg.t };
+    }
+
+    // ---- 通報 ----
+    async function report({ token, room, id }) {
+        assertOpen();
+        const me = need(token);
+        const r = roomOf(room);
+        const mid = Number(id);
+        if (!Number.isInteger(mid) || mid <= 0) throw new ChatError(400, "bad-id", "対象の発言が見つかりません。");
+        const [userRaw, restored, already] = await exec([
+            { op: "get", key: K.u(me.uk) }, { op: "sismember", key: K.ok(r), member: mid }, { op: "sismember", key: K.hid(r), member: mid },
+        ]);
+        const user = parse(userRaw);
+        if (!user) throw new ChatError(401, "need-join", MSG.needJoin);
+        if (now() - user.joinedAt < L.reportMinAgeSec * 1000) throw new ChatError(403, "too-new", "入ってから少し経つと、通報できるようになります。");
+        const used = await ex({ op: "incr", key: K.rr(me.uk), ttl: 600 });
+        if (used > L.reportsPer10m) throw new ChatError(429, "report-rate", "通報が続いています。少し時間をおいてください。");
+        const snap = await snapshot(r);
+        const m = snap.msgs.find((x) => x.id === mid);
+        if (!m) throw new ChatError(404, "gone", "その発言は、もう見つかりません。");
+        if (m.uk === me.uk) throw new ChatError(400, "self", "自分の発言は通報できません。");
+        if (restored) return { ok: true, reviewed: true };
+        const { added, size } = await ex({ op: "sadd", key: K.rep(r, mid), member: me.uk, ttl: L.reportTtl });
+        if (!added) return { ok: true, duplicate: true };
+        await ex({ op: "sadd", key: K.reported(r), member: mid, ttl: L.reportTtl });
+        const threshold = snap.cfg.reportHide || L.reportHide;
+        let hidden = already;
+        if (size >= threshold && !already) {
+            await ex({ op: "sadd", key: K.hid(r), member: mid, ttl: L.ttlSec });
+            invalidate(r);
+            hidden = true;
+            // 同じ人の発言が何度も隠されたら、お休みにする
+            const hc = await ex({ op: "incr", key: K.hc(m.uk), ttl: 86400 });
+            if (hc >= L.hiddenForTimeout) { await ex({ op: "del", key: K.hc(m.uk) }); await timeout(m.uk, "reports"); }
+            await bumpHeat(r, 2);
+        }
+        return { ok: true, hidden };
+    }
+
+    // ---- 管理人 ----
+    const signAdmin = (exp) => `a1.${exp}.${sign(kAdmin, "a1." + exp)}`;
+    async function adminLogin({ password, ip }) {
+        assertOpen();
+        const tries = await ex({ op: "incr", key: K.al(ipHash(ip)), ttl: 900 });
+        if (tries > L.adminLoginPer15m) throw new ChatError(429, "admin-rate", "試行が多すぎます。15分ほど待ってください。");
+        if (typeof password !== "string" || password.length > 200 || !crypto.timingSafeEqual(sha(password), sha(adminPassword))) {
+            throw new ChatError(401, "admin-bad", "パスワードがちがいます。");
+        }
+        const exp = now() + L.adminTokenSec * 1000;
+        return { ok: true, token: signAdmin(exp), exp };
+    }
+    function adminAuth(token) {
+        const m = typeof token === "string" ? /^a1\.(\d{10,16})\.([A-Za-z0-9_-]{32})$/.exec(token) : null;
+        if (!closed && m && Number(m[1]) > now() && safeEq(sign(kAdmin, "a1." + m[1]), m[2])) return true;
+        throw new ChatError(401, "admin-auth", "管理人のログインが必要です。");
+    }
+    const needUk = (uk) => {
+        if (typeof uk !== "string" || !/^[0-9a-f]{20}$/.test(uk)) throw new ChatError(400, "bad-uk", "対象の端末が正しくありません。");
+        return uk;
+    };
+
+    async function adminState({ token, room }) {
+        adminAuth(token);
+        const r = roomOf(room);
+        const snap = await snapshot(r, { fresh: true });
+        const ids = snap.msgs.map((m) => m.id);
+        const [reportedIds, banUks] = await exec([{ op: "smembers", key: K.reported(r) }, { op: "smembers", key: K.bans() }]);
+        const rset = new Set(reportedIds.map(Number));
+        const counts = await exec(ids.filter((id) => rset.has(id)).slice(0, 100).map((id) => ({ op: "scard", key: K.rep(r, id) })));
+        const cmap = new Map(ids.filter((id) => rset.has(id)).slice(0, 100).map((id, i) => [id, counts[i]]));
+        const banRaws = await exec(banUks.slice(0, 50).map((uk) => ({ op: "get", key: K.ban(uk) })));
+        const bans = banUks.slice(0, 50).map((uk, i) => ({ uk, ...banInfo(banRaws[i]) })).filter((b) => b.until);
+        const messages = snap.msgs.map((m) => ({ id: m.id, t: m.t, uk: m.uk, n: m.n, g: m.g, x: m.x, m: m.m, hidden: snap.hidden.has(String(m.id)), reports: cmap.get(m.id) || 0 })); // 新しい順
+        return { ok: true, messages, cfg: snap.cfg, auto: snap.cfg.autoUntil > now(), bans, now: now(), limits: { reportHide: L.reportHide } };
+    }
+    async function adminHide({ token, room, id, hidden }) {
+        adminAuth(token);
+        const r = roomOf(room);
+        const mid = Number(id);
+        if (!Number.isInteger(mid) || mid <= 0) throw new ChatError(400, "bad-id", "対象の発言が正しくありません。");
+        if (hidden === false) {
+            // 戻した発言は「確認済み」にして、あとから通報されても自動では隠さない
+            await exec([{ op: "srem", key: K.hid(r), member: mid }, { op: "sadd", key: K.ok(r), member: mid, ttl: L.ttlSec }]);
+            // すでに先まで読み進めた画面には、戻した発言は新着として届かない。復活の時刻を変えて、画面が一覧を取り直せるようにする
+            const cfg = readCfg(await ex({ op: "get", key: K.cfg(r) }));
+            cfg.restoredAt = now();
+            await writeCfg(r, cfg);
+        } else {
+            await ex({ op: "sadd", key: K.hid(r), member: mid, ttl: L.ttlSec });
+        }
+        invalidate(r);
+        return { ok: true };
+    }
+    async function adminBan({ token, uk, minutes, reason }) {
+        adminAuth(token);
+        needUk(uk);
+        const min = Number(minutes);
+        if (!Number.isInteger(min) || min < 1 || min > 43200) throw new ChatError(400, "bad-minutes", "お休みの長さは1分〜30日で指定してください。");
+        const until = await ban(uk, min * 60, String(reason || "admin").slice(0, 60), "admin");
+        return { ok: true, until };
+    }
+    async function adminUnban({ token, uk }) {
+        adminAuth(token);
+        needUk(uk);
+        await exec([{ op: "del", key: K.ban(uk) }, { op: "srem", key: K.bans(), member: uk }, { op: "del", key: K.strike(uk) }, { op: "del", key: K.tcount(uk) }, { op: "del", key: K.rej(uk) }, { op: "del", key: K.hc(uk) }]);
+        return { ok: true };
+    }
+    async function adminConfig({ token, room, patch }) {
+        adminAuth(token);
+        const r = roomOf(room);
+        const p = patch && typeof patch === "object" ? patch : {};
+        const cfg = readCfg(await ex({ op: "get", key: K.cfg(r) }));
+        const bad = (m) => { throw new ChatError(400, "bad-config", m); };
+        if (p.slow !== undefined) { const v = Number(p.slow); if (!Number.isInteger(v) || v < 0 || v > 300) bad("ゆっくりモードは0〜300秒で指定してください。"); cfg.slow = v; }
+        if (p.lock !== undefined) cfg.lock = p.lock === true;
+        if (p.reportHide !== undefined) { const v = Number(p.reportHide); if (!Number.isInteger(v) || v < 1 || v > 10) bad("自動で隠す通報の数は1〜10で指定してください。"); cfg.reportHide = v; }
+        if (p.words !== undefined) {
+            if (!Array.isArray(p.words) || p.words.length > 100) bad("ことばは100個までです。");
+            cfg.words = [...new Set(p.words.map((w) => T.clean(String(w))).filter((w) => w && T.codePoints(w) <= 30))];
+        }
+        if (p.notice !== undefined) { const v = T.clean(String(p.notice)); if (T.codePoints(v) > 100) bad("お知らせは100文字までです。"); cfg.notice = v; }
+        if (p.autoOff === true) cfg.autoUntil = 0;
+        await writeCfg(r, cfg);
+        return { ok: true, cfg };
+    }
+    async function adminClear({ token, room }) {
+        adminAuth(token);
+        const r = roomOf(room);
+        const cfg = readCfg(await ex({ op: "get", key: K.cfg(r) }));
+        cfg.clearedAt = now();
+        await exec([{ op: "del", key: K.msgs(r) }, { op: "del", key: K.hid(r) }, { op: "del", key: K.reported(r) }, { op: "del", key: K.ok(r) }]);
+        await writeCfg(r, cfg);
+        return { ok: true };
+    }
+
+    return {
+        L, closed: () => closed, rooms,
+        join, poll, send, report,
+        adminLogin, adminAuth, adminState, adminHide, adminBan, adminUnban, adminConfig, adminClear,
+        _parseToken: parseToken,
+    };
+}
+
+module.exports = { createChat, ChatError, DEFAULT_LIMITS };

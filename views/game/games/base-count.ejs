@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>進数カウントゲーム</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 100%;
+            max-width: 450px;
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+        .form-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        select, input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .checkbox-group input {
+            margin-right: 10px;
+            width: 18px;
+            height: 18px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .game-area {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+        .number-display {
+            font-size: 48px;
+            font-weight: bold;
+            color: #2e7d32;
+            margin: 15px 0;
+            letter-spacing: 2px;
+        }
+        .message {
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 15px;
+            min-height: 24px;
+        }
+        .success { color: #2e7d32; }
+        .error { color: #c62828; }
+        .hint-area {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #fff9c4;
+            border-radius: 6px;
+            border: 1px solid #fbc02d;
+            font-size: 15px;
+            font-weight: bold;
+            color: #f57f17;
+        }
+        .hint-btn {
+            background-color: #f1c40f;
+            color: #333;
+            margin-top: 10px;
+            padding: 8px;
+            font-size: 14px;
+        }
+        .hint-btn:hover {
+            background-color: #f39c12;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>進数カウントゲーム</h1>
+    
+    <div class="form-group">
+        <label for="baseSelect">進数を選択 (2〜31):</label>
+        <select id="baseSelect"></select>
+    </div>
+
+    <div class="checkbox-group">
+        <input type="checkbox" id="showNumber" checked>
+        <label for="showNumber">現在の数を表示する</label>
+    </div>
+
+    <button id="startBtn" onclick="startGame()">ゲームをスタート</button>
+
+    <div id="gameArea" class="game-area" style="display: none;">
+        <div>現在の数 (<span id="currentBaseLabel"></span>進数):</div>
+        <div id="numberDisplay" class="number-display">0</div>
+        
+        <div class="form-group">
+            <label for="answerInput">次の数を入力してください:</label>
+            <input type="text" id="answerInput" autocomplete="off" placeholder="答えを入力してEnter">
+        </div>
+        
+        <div id="message" class="message"></div>
+        
+        <button id="hintBtn" class="hint-btn" onclick="toggleHint()" style="display: none;">ヒントを表示</button>
+        <div id="hintArea" class="hint-area" style="display: none;"></div>
+    </div>
+</div>
+
+<script>
+    // 2進数から31進数までの選択肢を生成
+    const baseSelect = document.getElementById('baseSelect');
+    for (let i = 2; i <= 31; i++) {
+        let opt = document.createElement('option');
+        opt.value = i;
+        opt.innerText = i + '進数';
+        if (i === 10) opt.selected = true; // デフォルトは10進数
+        baseSelect.appendChild(opt);
+    }
+
+    let currentDecimal = 0; // 10進数ベースの現在の数値
+    let selectedBase = 10;
+    let isPlaying = false;
+
+    function startGame() {
+        selectedBase = parseInt(baseSelect.value);
+        currentDecimal = 0; // 必ず0からスタート
+        isPlaying = true;
+        
+        document.getElementById('currentBaseLabel').innerText = selectedBase;
+        document.getElementById('gameArea').style.display = 'block';
+        document.getElementById('message').innerText = '';
+        document.getElementById('answerInput').value = '';
+        document.getElementById('answerInput').focus();
+        
+        updateDisplay();
+    }
+
+    function updateDisplay() {
+        const showNumber = document.getElementById('showNumber').checked;
+        const numberDisplay = document.getElementById('numberDisplay');
+        const hintBtn = document.getElementById('hintBtn');
+        const hintArea = document.getElementById('hintArea');
+        
+        // ヒントエリアを一度閉じる
+        hintArea.style.display = 'none';
+        
+        if (showNumber) {
+            // 表示モード
+            numberDisplay.innerText = currentDecimal.toString(selectedBase).toUpperCase();
+            hintBtn.style.display = 'none';
+        } else {
+            // 非表示モード
+            numberDisplay.innerText = '???';
+            // 前の前の答え（currentDecimal - 1）が存在する（1以上）場合のみヒントボタンを表示
+            if (currentDecimal >= 1) {
+                hintBtn.style.display = 'block';
+            } else {
+                hintBtn.style.display = 'none';
+            }
+        }
+    }
+
+    function toggleHint() {
+        const hintArea = document.getElementById('hintArea');
+        if (hintArea.style.display === 'none') {
+            // 「前の前の答え」をそのまま選択された進数で取得
+            const prevPrevDecimal = currentDecimal - 1;
+            const prevPrevInBase = prevPrevDecimal.toString(selectedBase).toUpperCase();
+            
+            hintArea.innerText = `前の前の答え: ${prevPrevInBase}`;
+            hintArea.style.display = 'block';
+        } else {
+            hintArea.style.display = 'none';
+        }
+    }
+
+    // Enterキーでの回答判定
+    document.getElementById('answerInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter' && isPlaying) {
+            checkAnswer();
+        }
+    });
+
+    function checkAnswer() {
+        const inputVal = document.getElementById('answerInput').value.trim().toUpperCase();
+        const messageDiv = document.getElementById('message');
+        
+        // 次の数の10進数値
+        const nextDecimal = currentDecimal + 1;
+        // 選択された進数での正しい文字列
+        const correctAnswer = nextDecimal.toString(selectedBase).toUpperCase();
+        
+        if (inputVal === correctAnswer) {
+            // 正解の場合、現在の数を更新
+            currentDecimal = nextDecimal;
+            messageDiv.className = 'message success';
+            messageDiv.innerText = '正解！';
+            document.getElementById('answerInput').value = '';
+            updateDisplay();
+        } else {
+            // 不正解の場合（正解は表示しない）
+            messageDiv.className = 'message error';
+            messageDiv.innerText = '不正解！もう一度考えてみてね';
+            document.getElementById('answerInput').select();
+        }
+    }
+</script>
+
+</body>
+</html>

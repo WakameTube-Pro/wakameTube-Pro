@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>文字改行・ダウンロード</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; }
+        textarea { width: 100%; height: 150px; margin-bottom: 10px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <h2>1文字ずつ改行してダウンロード</h2>
+    <textarea id="inputText" placeholder="ここにテキストを入力してください..."></textarea>
+    <br>
+    <button id="downloadBtn">utf-moji.txt をダウンロード</button>
+
+    <script>
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            const text = document.getElementById('inputText').value;
+            if (!text) {
+                alert('テキストを入力してください。');
+                return;
+            }
+
+            // 元の入力から「改行コード」を除外して1文字ずつにする
+            const chars = Array.from(text).filter(char => char !== '\n' && char !== '\r');
+
+            // 1文字ずつ改行で結合
+            const processedText = chars.join('\n');
+
+            // # などの特殊文字を安全にダウンロードできるようにBlobを作成
+            const blob = new Blob([processedText], { type: 'text/plain;charset=utf-8' });
+            
+            // ダウンロード用のリンクを作成
+            const link = document.createElement('a');
+            
+            // URL.createObjectURLを使うことで、#が含まれていても安全にファイル化できます
+            const url = URL.createObjectURL(blob);
+            link.href = url;
+            link.download = 'utf-moji.txt';
+            
+            // ダウンロードを実行
+            document.body.appendChild(link); // 一時的にドキュメントに追加（Firefox対策）
+            link.click();
+            document.body.removeChild(link);
+            
+            // メモリの解放
+            URL.revokeObjectURL(url);
+        });
+    </script>
+
+</body>
+</html>

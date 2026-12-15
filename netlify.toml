@@ -1,0 +1,34 @@
+[build]
+  command = "npm install"
+  functions = "netlify/functions"
+  publish = "public"
+
+[build.environment]
+  # LOGIN_PASSWORD の値は短い一般的な単語で、ソースコード中の通常の文字列と一致して
+  # シークレットスキャンが本番ビルドを失敗させていた。このキーだけスキャン対象から外す。
+  SECRETS_SCAN_OMIT_KEYS = "LOGIN_PASSWORD"
+
+[functions]
+  external_node_modules = [
+    "youtubei.js",
+    "@bufbuild/protobuf",
+    "meriyah"
+  ]
+  included_files = [
+    "views/**",
+    "node_modules/ejs/**",
+    "node_modules/youtubei.js/**",
+    "node_modules/@bufbuild/protobuf/**",
+    "node_modules/meriyah/**"
+  ]
+
+[[redirects]]
+  from = "/*"
+  to = "/.netlify/functions/server"
+  status = 200
+
+[images]
+  remote_images = [
+    "https://i[0-9]?\\.ytimg\\.com/.*",
+    "https://yt3.ggpht.com/.*"
+  ]

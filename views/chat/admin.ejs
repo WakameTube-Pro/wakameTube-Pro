@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>チャット管理</title>
+    <style>
+        :root { --bg:#0f172a; --panel:#1e293b; --line:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#3b82f6; --accent2:#2563eb; --bad:#f87171; --warn:#fbbf24; --ok:#4ade80; --focus:#93c5fd; }
+        @media (prefers-color-scheme: light) { :root { --bg:#f1f5f9; --panel:#ffffff; --line:#cbd5e1; --text:#0f172a; --muted:#475569; --accent:#2563eb; --accent2:#1d4ed8; --bad:#b91c1c; --warn:#b45309; --ok:#15803d; --focus:#1d4ed8; } }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 15px; line-height: 1.5; }
+        :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+        button, input, textarea, select { font: inherit; color: inherit; }
+        header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 3; }
+        header h1 { margin: 0; font-size: 1.05rem; flex: 1; }
+        main { max-width: 980px; margin: 0 auto; padding: 14px; }
+        .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+        .card h2 { margin: 0 0 10px; font-size: 1rem; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; padding: 6px 12px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; }
+        .btn:hover:not(:disabled) { background: var(--accent2); }
+        .btn:disabled { opacity: .5; cursor: not-allowed; }
+        .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+        .btn.danger { background: #b91c1c; }
+        .btn.small { padding: 2px 9px; font-size: .82rem; }
+        .field { padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+        label.l { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 3px; }
+        .err { color: var(--bad); min-height: 1.3em; margin: 6px 0 0; }
+        .ok { color: var(--ok); }
+        .hint { color: var(--muted); font-size: .85rem; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+        th { font-size: .8rem; color: var(--muted); font-weight: 600; }
+        .msg { white-space: pre-wrap; overflow-wrap: anywhere; }
+        tr.hidden-row .msg { text-decoration: line-through; opacity: .55; }
+        .tagline { font-size: .75rem; color: var(--muted); }
+        .badge { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: .72rem; border: 1px solid currentColor; margin-right: 4px; }
+        .badge.warn { color: var(--warn); } .badge.bad { color: var(--bad); } .badge.mute { color: var(--muted); }
+        .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .scroll { overflow-x: auto; }
+        [hidden] { display: none !important; }
+    </style>
+</head>
+<body data-closed="<%= closed || '' %>">
+<header>
+    <h1>🛡️ チャット管理</h1>
+    <a class="btn ghost small" href="/chat">チャットを見る</a>
+    <button id="logout" class="btn ghost small" type="button" hidden>ログアウト</button>
+</header>
+<main>
+    <!-- 準備中 -->
+    <section id="closed" class="card" hidden>
+        <h2>チャットは、まだ使える状態になっていません</h2>
+        <% if (hint) { %><p><%= hint %></p><% } %>
+    </section>
+
+    <!-- ログイン -->
+    <section id="loginBox" class="card" hidden style="max-width:420px">
+        <h2>管理人のログイン</h2>
+        <label class="l" for="pw">管理人のパスワード（環境変数 CHAT_ADMIN_PASSWORD）</label>
+        <input id="pw" class="field" type="password" autocomplete="current-password" style="width:100%">
+        <p><button id="loginBtn" class="btn" type="button">ログイン</button></p>
+        <p id="loginErr" class="err" role="alert"></p>
+    </section>
+
+    <!-- 管理 -->
+    <div id="dash" hidden>
+        <section class="card">
+            <h2>いまの状態</h2>
+            <p id="status" class="hint"></p>
+            <p><button id="autoOff" class="btn small ghost" type="button" hidden>自動ゆっくりモードを解除</button>
+               <button id="refresh" class="btn small ghost" type="button">いま更新</button>
+               <span id="updated" class="hint"></span></p>
+        </section>
+
+        <section class="card">
+            <h2>設定</h2>
+            <div class="grid">
+                <div><label class="l" for="slow">ゆっくりモード（秒。0で解除）</label><input id="slow" class="field" type="number" min="0" max="300" step="1" style="width:100%"></div>
+                <div><label class="l" for="reportHide">自動で隠す通報の人数（1〜10）</label><input id="reportHide" class="field" type="number" min="1" max="10" step="1" style="width:100%"></div>
+                <div><label class="l" for="notice">お知らせ（上に表示。100文字まで）</label><input id="notice" class="field" type="text" style="width:100%"></div>
+            </div>
+            <p><label><input id="lock" type="checkbox"> チャットをお休みにする（読むだけにする）</label></p>
+            <label class="l" for="words">使えないことば（1行に1つ。記号・空白・かなの違いは無視して照合）</label>
+            <textarea id="words" class="field" rows="4" style="width:100%"></textarea>
+            <p><button id="save" class="btn" type="button">設定を保存</button> <span id="saveMsg" class="hint" role="status"></span></p>
+        </section>
+
+        <section class="card">
+            <h2>お休み中の端末</h2>
+            <div id="bansEmpty" class="hint">いまお休み中の端末はありません。</div>
+            <div class="scroll"><table id="bansTable" hidden><thead><tr><th>目印</th><th>理由</th><th>終わる時刻</th><th></th></tr></thead><tbody></tbody></table></div>
+        </section>
+
+        <section class="card">
+            <h2>発言（新しい順）</h2>
+            <p class="hint">通報された発言には「通報 n」が付きます。「隠す」はすぐ全員から見えなくなります。「お休み」は、その端末だけを一定時間書き込めなくします（端末の目印で見分けます。相手が保存データを消すと別の端末になります）。</p>
+            <div class="scroll"><table id="msgTable"><thead><tr><th>時刻</th><th>名前</th><th>発言</th><th>操作</th></tr></thead><tbody></tbody></table></div>
+            <div id="msgEmpty" class="hint" hidden>発言はありません。</div>
+        </section>
+
+        <section class="card">
+            <h2>全消去</h2>
+            <p class="hint">この部屋の発言をすべて消します（取り消せません）。</p>
+            <button id="clear" class="btn danger small" type="button">全消去する</button>
+        </section>
+    </div>
+    <p id="toast" class="hint" role="status"></p>
+</main>
+
+<script>
+(function () {
+    'use strict';
+    var $ = function (s) { return document.querySelector(s); };
+    var KEY = 'wktChatAdmin.token', ROOM = 'main';
+    var token = ''; try { token = sessionStorage.getItem(KEY) || ''; } catch (e) {}
+    var timer = 0;
+    function show(el, on) { el.hidden = !on; }
+    function toast(msg) { $('#toast').textContent = msg; }
+    async function api(method, path, body) {
+        var headers = {}; if (token) headers.Authorization = 'Bearer ' + token;
+        if (body) headers['Content-Type'] = 'application/json';
+        var res;
+        try { res = await fetch('/chat/api' + path, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'same-origin' }); }
+        catch (e) { return { ok: false, code: 'network', status: 0, message: 'つながりません。' }; }
+        var data = null; try { data = await res.json(); } catch (e) {}
+        if (!data) data = { ok: false, code: 'error', message: 'うまく動きませんでした。' };
+        data.status = res.status; return data;
+    }
+    function fmt(t) { try { return new Date(t).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch (e) { return ''; } }
+    function cell(text, cls) { var td = document.createElement('td'); if (cls) td.className = cls; td.textContent = text; return td; }
+    function btn(label, cls, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ' + (cls || 'ghost'); b.textContent = label; b.addEventListener('click', fn); return b; }
+
+    // ---- ログイン ----
+    function showLogin(msg) {
+        clearInterval(timer); token = ''; try { sessionStorage.removeItem(KEY); } catch (e) {}
+        show($('#loginBox'), true); show($('#dash'), false); show($('#logout'), false);
+        $('#loginErr').textContent = msg || '';
+    }
+    $('#loginBtn').addEventListener('click', async function () {
+        $('#loginErr').textContent = '';
+        var r = await api('POST', '/admin/login', { password: $('#pw').value });
+        if (!r.ok) { $('#loginErr').textContent = r.message || 'ログインできませんでした。'; return; }
+        token = r.token; try { sessionStorage.setItem(KEY, token); } catch (e) {}
+        $('#pw').value = ''; start();
+    });
+    $('#pw').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) $('#loginBtn').click(); });
+    $('#logout').addEventListener('click', function () { showLogin(''); });
+
+    // ---- 表示 ----
+    var formDirty = false;
+    ['slow', 'reportHide', 'notice', 'lock', 'words'].forEach(function (id) { $('#' + id).addEventListener('input', function () { formDirty = true; }); });
+    function render(s) {
+        show($('#loginBox'), false); show($('#dash'), true); show($('#logout'), true);
+        var cfg = s.cfg;
+        var st = [];
+        st.push(cfg.lock ? '🔒 お休み中（読むだけ）' : '🟢 ふつうに使えます');
+        if (cfg.slow > 0) st.push('ゆっくりモード ' + cfg.slow + '秒');
+        if (s.auto) st.push('⚠ 自動ゆっくりモード中（' + new Date(cfg.autoUntil).toLocaleTimeString('ja-JP') + 'まで）');
+        st.push('発言 ' + s.messages.length + '件 / お休み中 ' + s.bans.length + '台');
+        $('#status').textContent = st.join('　');
+        show($('#autoOff'), s.auto);
+        if (!formDirty) {
+            $('#slow').value = cfg.slow; $('#reportHide').value = cfg.reportHide; $('#notice').value = cfg.notice;
+            $('#lock').checked = cfg.lock; $('#words').value = (cfg.words || []).join('\n');
+        }
+        // お休み中
+        var bb = $('#bansTable tbody'); bb.textContent = '';
+        s.bans.forEach(function (b) {
+            var tr = document.createElement('tr');
+            tr.appendChild(cell('#' + b.uk.slice(0, 4)));
+            tr.appendChild(cell((b.by === 'admin' ? '管理人' : '自動') + (b.reason ? '：' + b.reason : '')));
+            tr.appendChild(cell(fmt(b.until)));
+            var td = document.createElement('td');
+            td.appendChild(btn('解除', 'ghost', async function () { var r = await api('POST', '/admin/unban', { uk: b.uk }); toast(r.ok ? 'お休みを解除しました。' : r.message); load(); }));
+            tr.appendChild(td); bb.appendChild(tr);
+        });
+        show($('#bansTable'), s.bans.length > 0); show($('#bansEmpty'), s.bans.length === 0);
+        // 発言
+        var mb = $('#msgTable tbody'); mb.textContent = '';
+        s.messages.forEach(function (m) {
+            var tr = document.createElement('tr'); if (m.hidden) tr.className = 'hidden-row';
+            tr.appendChild(cell(fmt(m.t)));
+            var who = document.createElement('td'); who.textContent = m.n;
+            var tg = document.createElement('div'); tg.className = 'tagline'; tg.textContent = '#' + m.g; who.appendChild(tg); tr.appendChild(who);
+            var tx = document.createElement('td');
+            var body = document.createElement('div'); body.className = 'msg'; body.textContent = m.x; tx.appendChild(body);
+            if (m.reports) { var b1 = document.createElement('span'); b1.className = 'badge bad'; b1.textContent = '通報 ' + m.reports; tx.appendChild(b1); }
+            if (m.hidden) { var b2 = document.createElement('span'); b2.className = 'badge warn'; b2.textContent = '非表示中'; tx.appendChild(b2); }
+            if (m.m) { var b3 = document.createElement('span'); b3.className = 'badge mute'; b3.textContent = '強い言い方(確認ずみ)'; tx.appendChild(b3); }
+            tr.appendChild(tx);
+            var ac = document.createElement('td'); var wrap = document.createElement('div'); wrap.className = 'actions';
+            wrap.appendChild(btn(m.hidden ? '戻す' : '隠す', 'ghost', async function () { var r = await api('POST', '/admin/hide', { room: ROOM, id: m.id, hidden: !m.hidden }); toast(r.ok ? (m.hidden ? '戻しました。' : '隠しました。') : r.message); load(); }));
+            var sel = document.createElement('select'); sel.className = 'field'; sel.setAttribute('aria-label', 'お休みの長さ');
+            [['10', '10分'], ['60', '1時間'], ['1440', '1日'], ['10080', '7日']].forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
+            wrap.appendChild(sel);
+            wrap.appendChild(btn('お休み', 'ghost', async function () {
+                var r = await api('POST', '/admin/ban', { uk: m.uk, minutes: Number(sel.value), reason: '管理人' });
+                toast(r.ok ? '#' + m.g + ' をお休みにしました。' : r.message); load();
+            }));
+            ac.appendChild(wrap); tr.appendChild(ac); mb.appendChild(tr);
+        });
+        show($('#msgEmpty'), s.messages.length === 0);
+        $('#updated').textContent = '更新: ' + new Date().toLocaleTimeString('ja-JP');
+    }
+    async function load() {
+        var r = await api('GET', '/admin/state?room=' + ROOM);
+        if (r.status === 401) { showLogin('ログインし直してください。'); return; }
+        if (!r.ok) { toast(r.message || '読み込めませんでした。'); return; }
+        render(r);
+    }
+    $('#refresh').addEventListener('click', load);
+    $('#autoOff').addEventListener('click', async function () { var r = await api('POST', '/admin/config', { room: ROOM, patch: { autoOff: true } }); toast(r.ok ? '解除しました。' : r.message); load(); });
+    $('#save').addEventListener('click', async function () {
+        var patch = {
+            slow: Number($('#slow').value || 0), reportHide: Number($('#reportHide').value || 3), notice: $('#notice').value,
+            lock: $('#lock').checked, words: $('#words').value.split('\n').map(function (w) { return w.trim(); }).filter(Boolean),
+        };
+        var r = await api('POST', '/admin/config', { room: ROOM, patch: patch });
+        $('#saveMsg').textContent = r.ok ? '保存しました。' : (r.message || '保存できませんでした。');
+        if (r.ok) { formDirty = false; load(); }
+    });
+    var clearArmed = false, clearTimer = 0;
+    $('#clear').addEventListener('click', async function () {
+        var b = $('#clear');
+        if (!clearArmed) { clearArmed = true; b.textContent = '本当に全消去する（もう一度押す）'; clearTimer = setTimeout(function () { clearArmed = false; b.textContent = '全消去する'; }, 5000); return; }
+        clearTimeout(clearTimer); clearArmed = false; b.textContent = '全消去する';
+        var r = await api('POST', '/admin/clear', { room: ROOM }); toast(r.ok ? '全部消しました。' : r.message); load();
+    });
+
+    function start() { load(); clearInterval(timer); timer = setInterval(function () { if (!document.hidden) load(); }, 10000); }
+    if (document.body.dataset.closed) { show($('#closed'), true); return; }
+    if (token) start(); else showLogin('');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>タイピング道場</title>
+<style>
+:root{
+  --paper:#f3ead7; --paper2:#fbf6ea; --ink:#241f1a; --ink2:#7a6f62; --red:#d6402a; --indigo:#274684;
+  --gold:#c9951f; --green:#2e8b57; --line:#dccfb2;
+  --f1:#f4a6a6; --f2:#f7c58d; --f3:#f3e28a; --f4:#a9dba0; --f5:#8fd3d9; --f6:#9fb8ee; --f7:#c4a9ee; --f8:#eba6d6;
+  --k:clamp(24px,5vw,44px);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  min-height:100vh;color:var(--ink);
+  background:
+    radial-gradient(1200px 500px at 10% -10%,#fff7e3 0,transparent 60%),
+    radial-gradient(900px 500px at 110% 10%,#efe0c0 0,transparent 55%),var(--paper);
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo",system-ui,sans-serif;
+}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+small{font-size:.78em}
+
+/* ---------- title ---------- */
+.logo{display:flex;align-items:center;gap:16px;margin-bottom:6px}
+.seal{width:64px;height:64px;background:var(--red);color:#fff;font:700 40px/64px "Hiragino Mincho ProN","Yu Mincho",serif;
+  text-align:center;border-radius:10px;transform:rotate(-6deg);box-shadow:4px 4px 0 var(--ink)}
+h1{margin:0;font:800 clamp(1.9rem,5vw,2.8rem)/1.1 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.06em}
+.sub{margin:.3em 0 0;color:var(--ink2)}
+.h{font-size:.95rem;margin:22px 0 8px;color:var(--ink2);letter-spacing:.12em}
+.courses{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.course{background:var(--paper2);border:2px solid var(--ink);border-radius:14px;padding:14px;text-align:left;
+  box-shadow:4px 4px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+.course:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.course[aria-checked="true"]{background:#fff;border-color:var(--red);box-shadow:4px 4px 0 var(--red)}
+.course .ic{font-size:1.8rem}
+.course b{display:block;font-size:1.15rem;margin:.1em 0}
+.course small{color:var(--ink2)}
+.course[disabled]{opacity:.5;cursor:not-allowed;box-shadow:none}
+.opts{display:grid;gap:10px;margin-top:6px}
+.opt{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.opt .lab{min-width:9em;color:var(--ink2);font-size:.92rem}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--paper2);border:2px solid var(--ink);border-radius:999px;padding:5px 14px;font-size:.95rem}
+.chip[aria-checked="true"]{background:var(--ink);color:var(--paper2)}
+.sw{cursor:pointer;gap:8px}
+.sw input{width:20px;height:20px;accent-color:var(--red)}
+.start{display:inline-flex;align-items:baseline;gap:10px;margin-top:22px;background:var(--red);color:#fff;border:2px solid var(--ink);
+  border-radius:14px;padding:14px 34px;font-size:1.4rem;font-weight:800;letter-spacing:.1em;box-shadow:5px 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.start:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 var(--ink)}
+.start:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+.start small{font-weight:400;opacity:.85;letter-spacing:0}
+.ghost{background:var(--paper2);border:2px solid var(--ink);border-radius:14px;padding:12px 22px;box-shadow:4px 4px 0 var(--ink);font-weight:700}
+.ghost small{font-weight:400;color:var(--ink2);margin-left:6px}
+.best table{border-collapse:collapse;margin-top:26px;font-size:.92rem;width:100%;max-width:520px}
+.best th,.best td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}
+.best th:first-child,.best td:first-child{text-align:left}
+.best th{color:var(--ink2);font-weight:600}
+.best td small{color:var(--ink2)}
+.tips{margin-top:18px;color:var(--ink2);font-size:.92rem;line-height:1.8}
+.tips summary{cursor:pointer;font-weight:700}
+.note{margin-top:14px;font-size:.85rem;color:var(--ink2)}
+
+/* ---------- game ---------- */
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:560px){.hud{grid-template-columns:repeat(2,1fr)}}
+.box{background:var(--paper2);border:2px solid var(--ink);border-radius:12px;padding:8px 12px;box-shadow:3px 3px 0 var(--ink)}
+.box span{display:block;font-size:.75rem;color:var(--ink2);letter-spacing:.1em}
+.box b{font:800 1.7rem/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.box b small{font-size:.55em;margin-left:4px;color:var(--ink2);font-weight:600}
+.tbar{height:10px;background:#e5d9bd;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin:12px 0}
+.tbar i{display:block;height:100%;width:100%;background:var(--green);transition:width .1s linear}
+.tbar.warn i{background:var(--gold)}
+.tbar.danger i{background:var(--red)}
+.card{position:relative;background:var(--paper2);border:3px solid var(--ink);border-radius:18px;box-shadow:7px 7px 0 var(--ink);
+  padding:22px 18px 26px;text-align:center;min-height:240px;transition:box-shadow .2s}
+.hot1 .card{box-shadow:7px 7px 0 var(--gold),0 0 0 3px var(--gold)}
+.hot2 .card{box-shadow:7px 7px 0 var(--red),0 0 0 3px var(--red)}
+.hot3 .card{box-shadow:7px 7px 0 var(--indigo),0 0 22px 4px rgba(214,64,42,.55),0 0 0 3px var(--red)}
+.disp{font:800 clamp(2rem,6vw,3.6rem)/1.25 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.05em;min-height:1.3em;word-break:keep-all;overflow-wrap:anywhere}
+.kana{margin-top:2px;font-size:clamp(1rem,2.6vw,1.35rem);color:var(--ink2);min-height:1.5em;overflow-wrap:anywhere}
+.kana .kd{color:var(--indigo);font-weight:700}
+.romaji{margin-top:14px;font:700 clamp(1.5rem,4.6vw,2.7rem)/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+  letter-spacing:.08em;overflow-wrap:anywhere}
+.romaji.long{font-size:clamp(1.1rem,3vw,1.7rem)}
+.rd{color:var(--indigo)}
+.rc{background:var(--red);color:#fff;border-radius:6px;padding:0 .1em}
+.rr{color:#a09484}
+.card.shake{animation:shake .25s;background:#fde6e0}
+.card.clear{animation:clear .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}50%{transform:translateX(9px)}80%{transform:translateX(-5px)}}
+@keyframes clear{0%{transform:scale(1)}40%{transform:scale(1.03);background:#e7f5e8}100%{transform:scale(1)}}
+.pops{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pop{position:absolute;top:46%;font:800 1.6rem ui-monospace,Menlo,monospace;color:var(--green);animation:rise .9s ease-out forwards;text-shadow:0 2px 0 #fff}
+.pop.big{color:var(--red);font-size:2.2rem}
+@keyframes rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-70px);opacity:0}}
+.count{position:absolute;inset:0;display:grid;place-items:center;font:800 4.5rem "Hiragino Mincho ProN","Yu Mincho",serif;
+  background:rgba(251,246,234,.94);z-index:5;border-radius:15px}
+.sensei{display:flex;align-items:center;gap:12px;margin:18px 0 8px}
+.face{font-size:2.4rem;line-height:1}
+.bubble{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:8px 14px;position:relative;font-size:.98rem}
+.bubble::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-7px;border:7px solid transparent;border-right-color:var(--ink);border-left:0}
+.bubble.bounce{animation:bounce .35s}
+@keyframes bounce{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+.kb{margin:14px auto 0;width:max-content;max-width:100%;user-select:none}
+.krow{display:flex}
+.key{width:var(--k);height:var(--k);margin:3px;border-radius:8px;border:2px solid var(--ink);display:grid;place-items:center;
+  font:700 calc(var(--k)*.4) ui-monospace,Menlo,monospace;position:relative;transition:transform .08s}
+.key.f1{background:var(--f1)}.key.f2{background:var(--f2)}.key.f3{background:var(--f3)}.key.f4{background:var(--f4)}
+.key.f5{background:var(--f5)}.key.f6{background:var(--f6)}.key.f7{background:var(--f7)}.key.f8{background:var(--f8)}
+.key.bump::after{content:"";position:absolute;bottom:3px;left:30%;right:30%;height:3px;background:var(--ink);border-radius:2px;opacity:.55}
+.key.next{transform:translateY(-3px) scale(1.12);box-shadow:0 0 0 3px var(--red),0 6px 0 var(--ink);z-index:2;animation:pulse .9s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(214,64,42,.35),0 6px 0 var(--ink)}}
+.key.ok{background:var(--green)!important;color:#fff}
+.key.ng{background:var(--red)!important;color:#fff}
+.quit{margin-top:14px;background:none;border:none;color:var(--ink2);text-decoration:underline;font-size:.9rem}
+
+/* ---------- result ---------- */
+.rbox{background:var(--paper2);border:3px solid var(--ink);border-radius:18px;box-shadow:7px 7px 0 var(--ink);padding:24px 18px;text-align:center}
+.rank{font:800 clamp(2rem,6vw,3rem)/1.2 "Hiragino Mincho ProN","Yu Mincho",serif}
+.rank small{display:block;font:600 .95rem/1.6 system-ui,sans-serif;color:var(--ink2)}
+.newbest{display:inline-block;margin:8px 0;background:var(--gold);color:#fff;font-weight:800;padding:4px 16px;border-radius:999px;border:2px solid var(--ink)}
+.rstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}
+.rweak{margin:10px 0;color:var(--ink2);font-size:.95rem}
+.rweak .kk{display:inline-block;min-width:2em;margin:2px 3px;padding:2px 8px;border:2px solid var(--ink);border-radius:8px;background:var(--f1);color:var(--ink);font:700 1rem ui-monospace,Menlo,monospace}
+.rbtn{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.rbox .sensei{justify-content:center;text-align:left}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ================= タイトル ================= -->
+<section id="title">
+  <header class="logo">
+    <div class="seal">道</div>
+    <div><h1>タイピング道場</h1><p class="sub">たのしく、正確に、はやく。</p></div>
+  </header>
+
+  <h2 class="h">コースをえらぶ</h2>
+  <div class="courses" id="courses" role="radiogroup"></div>
+
+  <h2 class="h">せってい</h2>
+  <div class="opts">
+    <div class="opt"><span class="lab">制限時間</span><div class="chips" id="timeChips" role="radiogroup"></div></div>
+    <div class="opt"><span class="lab">ローマ字の表示</span><div class="chips" id="hepChips" role="radiogroup"></div></div>
+    <label class="opt sw"><input type="checkbox" id="optKb"><span>キーボードのガイドを表示する(次に押すキーが光ります)</span></label>
+    <label class="opt sw"><input type="checkbox" id="optSnd"><span>効果音</span></label>
+  </div>
+
+  <button class="start" id="btnStart">スタート<small>Space / Enter</small></button>
+  <div class="best" id="best"></div>
+
+  <details class="tips">
+    <summary>早くなるコツ</summary>
+    <ul>
+      <li>左手の人差し指を <b>F</b>、右手の人差し指を <b>J</b> の出っぱりにのせる(ガイドのキーの色が指の担当です)</li>
+      <li>手元は見ない。画面を見て、光ったキーだけ目のはしで確認</li>
+      <li>速さより<b>正確さ</b>。ミスが減ると、あとから自然に速くなります</li>
+      <li>「si / shi」「tu / tsu」など打ち方が複数あるものは、どれで打ってもOK。「ん」は <b>nn</b>(次が子音なら n 1回でもOK)、「っ」は次の子音を2回(例: かっか → ka<b>kk</b>a)</li>
+      <li>「苦手とっくん」コースは、これまでミスしたキーが多く入った言葉を出してくれます</li>
+    </ul>
+  </details>
+  <p class="note">※ パソコンのキーボードで遊んでください。記録(自己ベスト・苦手キー)はこのブラウザに保存されます。</p>
+</section>
+
+<!-- ================= ゲーム ================= -->
+<section id="game" class="hidden">
+  <div class="hud">
+    <div class="box"><span>のこり時間</span><b id="time">60</b></div>
+    <div class="box"><span>スコア</span><b id="score">0</b></div>
+    <div class="box"><span>コンボ</span><b id="combo">0<small id="mult"></small></b></div>
+    <div class="box"><span>正確率</span><b id="acc">--<small>%</small></b></div>
+  </div>
+  <div class="tbar" id="tbar"><i id="tfill"></i></div>
+
+  <div class="card" id="card">
+    <div class="disp" id="disp"></div>
+    <div class="kana" id="kana"></div>
+    <div class="romaji" id="romaji"></div>
+    <div class="pops" id="pops"></div>
+    <div class="count hidden" id="count"></div>
+  </div>
+
+  <div class="sensei"><div class="face">🐱</div><div class="bubble" id="bubble">ホームポジションから、はじめ!</div></div>
+  <div class="kb" id="kb"></div>
+  <button class="quit" id="btnQuit">やめてタイトルへ(Esc)</button>
+</section>
+
+<!-- ================= 結果 ================= -->
+<section id="result" class="hidden">
+  <div class="rbox">
+    <div class="rank" id="rRank"></div>
+    <div class="newbest hidden" id="rNew">🎉 自己ベスト更新!</div>
+    <div class="rstats" id="rStats"></div>
+    <div class="rweak" id="rWeak"></div>
+    <div class="sensei"><div class="face">🐱</div><div class="bubble" id="rMsg"></div></div>
+    <div class="rbtn">
+      <button class="start" id="btnRetry" style="margin-top:0">もう一度<small>Enter</small></button>
+      <button class="ghost" id="btnTitle">タイトルへ<small>Esc</small></button>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+// ===== ENGINE START (ローマ字判定エンジン)
+const TABLE = `
+あ=a|い=i|う=u|え=e|お=o|
+か=ka|き=ki|く=ku|け=ke|こ=ko|
+さ=sa|し=si,shi|す=su|せ=se|そ=so|
+た=ta|ち=ti,chi|つ=tu,tsu|て=te|と=to|
+な=na|に=ni|ぬ=nu|ね=ne|の=no|
+は=ha|ひ=hi|ふ=hu,fu|へ=he|ほ=ho|
+ま=ma|み=mi|む=mu|め=me|も=mo|
+や=ya|ゆ=yu|よ=yo|
+ら=ra|り=ri|る=ru|れ=re|ろ=ro|
+わ=wa|を=wo|
+が=ga|ぎ=gi|ぐ=gu|げ=ge|ご=go|
+ざ=za|じ=zi,ji|ず=zu|ぜ=ze|ぞ=zo|
+だ=da|ぢ=di|づ=du|で=de|ど=do|
+ば=ba|び=bi|ぶ=bu|べ=be|ぼ=bo|
+ぱ=pa|ぴ=pi|ぷ=pu|ぺ=pe|ぽ=po|
+ゔ=vu|
+ぁ=la,xa|ぃ=li,xi|ぅ=lu,xu|ぇ=le,xe|ぉ=lo,xo|ゃ=lya,xya|ゅ=lyu,xyu|ょ=lyo,xyo|ゎ=lwa,xwa|
+きゃ=kya|きゅ=kyu|きょ=kyo|
+しゃ=sya,sha|しゅ=syu,shu|しょ=syo,sho|
+ちゃ=tya,cha,cya|ちゅ=tyu,chu,cyu|ちょ=tyo,cho,cyo|
+にゃ=nya|にゅ=nyu|にょ=nyo|
+ひゃ=hya|ひゅ=hyu|ひょ=hyo|
+みゃ=mya|みゅ=myu|みょ=myo|
+りゃ=rya|りゅ=ryu|りょ=ryo|
+ぎゃ=gya|ぎゅ=gyu|ぎょ=gyo|
+じゃ=ja,zya,jya|じゅ=ju,zyu,jyu|じょ=jo,zyo,jyo|
+ぢゃ=dya|ぢゅ=dyu|ぢょ=dyo|
+びゃ=bya|びゅ=byu|びょ=byo|
+ぴゃ=pya|ぴゅ=pyu|ぴょ=pyo|
+ふぁ=fa|ふぃ=fi|ふぇ=fe|ふぉ=fo|
+てぃ=thi|でぃ=dhi|とぅ=twu|どぅ=dwu|
+しぇ=sye,she|じぇ=je,zye|ちぇ=tye,che|
+うぃ=wi|うぇ=we|うぉ=who|
+ゔぁ=va|ゔぃ=vi|ゔぇ=ve|ゔぉ=vo|
+ー=-
+`;
+const KMAP = {};
+TABLE.replace(/\s+/g, '').split('|').filter(Boolean).forEach(it => {
+  const [k, v] = it.split('=');
+  KMAP[k] = v.split(',');
+});
+const HEP = /^(sh|ch|ts|fu|j|f)/;
+const toHira = s => s.replace(/[\u30A1-\u30F6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+
+function tokenize(src) {
+  const s = toHira(src), out = [];
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === 'っ') { out.push({ kana: 'っ', sok: true }); i++; continue; }
+    if (ch === 'ん') { out.push({ kana: 'ん', n: true }); i++; continue; }
+    const two = s.substr(i, 2);
+    if (two.length === 2 && KMAP[two]) { out.push({ kana: two, c: KMAP[two] }); i += 2; continue; }
+    if (KMAP[ch]) { out.push({ kana: ch, c: KMAP[ch] }); i++; continue; }
+    throw new Error('未対応の文字: ' + ch + ' (' + src + ')');
+  }
+  return out;
+}
+const ord = (arr, hep) => hep ? arr.slice().sort((a, b) => (+HEP.test(b)) - (+HEP.test(a))) : arr.slice();
+
+// 読み → 入力単位(unit)の配列。unit.c = その単位で受け付ける打ち方の候補
+function buildUnits(reading, hep) {
+  const toks = tokenize(reading), units = [];
+  const small = ['ltu', 'xtu', 'ltsu', 'xtsu'];
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    if (t.n) { units.push({ kana: 'ん', c: null, isN: true }); continue; }
+    if (t.sok) {
+      const nx = toks[i + 1];
+      if (nx && nx.c) {
+        const nc = ord(nx.c, hep), c = [];
+        for (const v of nc) {
+          if (/^[bcdfghjkmpqrstvwyz]/.test(v)) {
+            c.push(v[0] + v);
+            if (v.startsWith('ch')) c.push('t' + v);
+          }
+        }
+        for (const s of small) for (const v of nc) c.push(s + v);
+        units.push({ kana: 'っ' + nx.kana, c });
+        i++;
+      } else {
+        units.push({ kana: 'っ', c: small.slice() });
+      }
+      continue;
+    }
+    units.push({ kana: t.kana, c: ord(t.c, hep) });
+  }
+  units.forEach((u, j) => {
+    if (!u.isN) return;
+    const nx = units[j + 1];
+    const lone = nx && nx.c && nx.c.every(s => !/^[aiueoyn']/.test(s));
+    u.c = lone ? ['n', 'nn', "n'", 'xn'] : ['nn', "n'", 'xn'];
+  });
+  return units;
+}
+
+class Typer {
+  constructor(reading, hep) {
+    this.units = buildUnits(reading, hep);
+    this.i = 0;            // 今の単位
+    this.p = '';           // 今の単位で打った文字
+    this.extraN = false;   // 「n」1回で「ん」が済んだ直後、余分な n を許す
+    this.typed = this.units.map(() => '');
+  }
+  get done() { return this.i >= this.units.length; }
+  expected() {
+    if (this.done) return null;
+    const c = this.units[this.i].c.find(s => s.startsWith(this.p));
+    return c ? c[this.p.length] : null;
+  }
+  // 'ok' | 'miss' | 'word'(単語完了) | 'none'
+  press(k) {
+    if (this.done) return 'none';
+    const hadExtra = this.extraN; this.extraN = false;
+    const cur = this.units[this.i], np = this.p + k;
+    const m = cur.c.filter(s => s.startsWith(np));
+    if (m.length) {
+      if (m.includes(np)) {
+        this.typed[this.i] = np;
+        const lone = cur.isN && np === 'n' && m.some(s => s.length > 1);
+        this.i++; this.p = '';
+        this.extraN = lone && !this.done;
+        return this.done ? 'word' : 'ok';
+      }
+      this.p = np;
+      return 'ok';
+    }
+    // 「n」で「ん」が済んだあとの、余分な n(nn と打つ人向け)
+    if (hadExtra && this.p === '' && (k === 'n' || k === "'")) { this.typed[this.i - 1] += k; return 'ok'; }
+    // 「konnitiha」のように、nn を「ん」+「に」の n と共有して打つ人向け
+    if (this.p === '' && this.i > 0) {
+      const pv = this.units[this.i - 1];
+      if (pv.isN && this.typed[this.i - 1] === 'nn') {
+        const np2 = 'n' + k;
+        const m2 = cur.c.filter(s => s.startsWith(np2));
+        if (m2.length) {
+          this.typed[this.i - 1] = 'n';
+          if (m2.includes(np2)) { this.typed[this.i] = np2; this.i++; this.p = ''; return this.done ? 'word' : 'ok'; }
+          this.p = np2;
+          return 'ok';
+        }
+      }
+    }
+    return 'miss';
+  }
+  display() {
+    let done = '', rest = '';
+    for (let j = 0; j < this.i; j++) done += this.typed[j];
+    if (!this.done) {
+      const cur = this.units[this.i];
+      const c = cur.c.find(s => s.startsWith(this.p)) || cur.c[0];
+      done += this.p;
+      rest = c.slice(this.p.length);
+      for (let j = this.i + 1; j < this.units.length; j++) rest += this.units[j].c[0];
+    }
+    return { done, rest };
+  }
+}
+// ===== ENGINE END
+
+// ===== DATA START (言葉リスト: 表示|読み)
+const parse = s => s.trim().split('\n').map(l => { const [d, r] = l.trim().split('|'); return { d, r }; });
+
+const EASY = parse(`
+桜|さくら
+猫|ねこ
+犬|いぬ
+寿司|すし
+そば|そば
+みかん|みかん
+りんご|りんご
+バナナ|ばなな
+卵|たまご
+ご飯|ごはん
+おにぎり|おにぎり
+山|やま
+川|かわ
+海|うみ
+空|そら
+星|ほし
+月|つき
+花|はな
+車|くるま
+電車|でんしゃ
+学校|がっこう
+先生|せんせい
+友達|ともだち
+明日|あした
+今日|きょう
+おはよう|おはよう
+スイカ|すいか
+ぶどう|ぶどう
+桃|もも
+時計|とけい
+鉛筆|えんぴつ
+机|つくえ
+椅子|いす
+窓|まど
+傘|かさ
+靴|くつ
+帽子|ぼうし
+手紙|てがみ
+雪|ゆき
+雨|あめ
+風|かぜ
+雲|くも
+虹|にじ
+狐|きつね
+兎|うさぎ
+魚|さかな
+鳥|とり
+亀|かめ
+パン|ぱん
+水|みず
+お茶|おちゃ
+うどん|うどん
+トマト|とまと
+くじら|くじら
+象|ぞう
+はさみ|はさみ
+かばん|かばん
+めがね|めがね
+本|ほん
+絵本|えほん
+りす|りす
+猿|さる
+ライオン|らいおん
+パンダ|ぱんだ
+`);
+
+const NORMAL = parse(`
+こんにちは|こんにちは
+さようなら|さようなら
+日本語|にほんご
+タイピング|たいぴんぐ
+プログラム|ぷろぐらむ
+コンピュータ|こんぴゅーた
+キーボード|きーぼーど
+インターネット|いんたーねっと
+スマートフォン|すまーとふぉん
+挑戦|ちょうせん
+努力|どりょく
+勇気|ゆうき
+幸せ|しあわせ
+楽しい|たのしい
+嬉しい|うれしい
+面白い|おもしろい
+難しい|むずかしい
+優しい|やさしい
+早起き|はやおき
+練習|れんしゅう
+正確|せいかく
+高速|こうそく
+誕生日|たんじょうび
+夏休み|なつやすみ
+冬休み|ふゆやすみ
+運動会|うんどうかい
+遠足|えんそく
+宿題|しゅくだい
+給食|きゅうしょく
+放課後|ほうかご
+新幹線|しんかんせん
+東京|とうきょう
+大阪|おおさか
+京都|きょうと
+北海道|ほっかいどう
+沖縄|おきなわ
+富士山|ふじさん
+ラーメン|らーめん
+カレーライス|かれーらいす
+お好み焼き|おこのみやき
+たこ焼き|たこやき
+天ぷら|てんぷら
+チョコレート|ちょこれーと
+アイスクリーム|あいすくりーむ
+パンケーキ|ぱんけーき
+音楽|おんがく
+映画|えいが
+散歩|さんぽ
+旅行|りょこう
+買い物|かいもの
+昼休み|ひるやすみ
+出発|しゅっぱつ
+到着|とうちゃく
+自転車|じてんしゃ
+公園|こうえん
+図書館|としょかん
+病院|びょういん
+郵便局|ゆうびんきょく
+水族館|すいぞくかん
+動物園|どうぶつえん
+ロケット|ろけっと
+宇宙|うちゅう
+海賊|かいぞく
+忍者|にんじゃ
+侍|さむらい
+武士道|ぶしどう
+絆|きずな
+光|ひかり
+ファイト|ふぁいと
+数学|すうがく
+理科|りか
+温度|おんど
+太陽|たいよう
+惑星|わくせい
+銀河|ぎんが
+道場|どうじょう
+師匠|ししょう
+修行|しゅぎょう
+免許皆伝|めんきょかいでん
+黒帯|くろおび
+達人|たつじん
+気合い|きあい
+根性|こんじょう
+集中|しゅうちゅう
+本気|ほんき
+全力|ぜんりょく
+自由|じゆう
+未来|みらい
+希望|きぼう
+笑顔|えがお
+元気|げんき
+大丈夫|だいじょうぶ
+ゆっくり|ゆっくり
+ちょっと|ちょっと
+いっぱい|いっぱい
+がんばれ|がんばれ
+おめでとう|おめでとう
+いただきます|いただきます
+ごちそうさま|ごちそうさま
+いってきます|いってきます
+ただいま|ただいま
+おかえり|おかえり
+ありがとう|ありがとう
+`);
+
+const HARD = parse(`
+七転び八起き|ななころびやおき
+石の上にも三年|いしのうえにもさんねん
+福は内鬼は外|ふくはうちおにはそと
+猿も木から落ちる|さるもきからおちる
+豚に真珠|ぶたにしんじゅ
+急がば回れ|いそがばまわれ
+百聞は一見に如かず|ひゃくぶんはいっけんにしかず
+笑う門には福来る|わらうかどにはふくきたる
+塵も積もれば山となる|ちりもつもればやまとなる
+猫に小判|ねこにこばん
+花より団子|はなよりだんご
+今日はいい天気ですね|きょうはいいてんきですね
+私はタイピングが大好きです|わたしはたいぴんぐがだいすきです
+毎日少しずつ練習しよう|まいにちすこしずつれんしゅうしよう
+明日もがんばりましょう|あしたもがんばりましょう
+一緒に遊びましょう|いっしょにあそびましょう
+お腹がすいたのでご飯を食べます|おなかがすいたのでごはんをたべます
+新しい本を読み始めました|あたらしいほんをよみはじめました
+風が気持ちいい朝です|かぜがきもちいいあさです
+ゆっくりでもいいから正確に|ゆっくりでもいいからせいかくに
+今夜の晩ご飯は何だろう|こんやのばんごはんはなんだろう
+夕焼けがとてもきれいでした|ゆうやけがとてもきれいでした
+桜が咲く春が待ち遠しい|さくらがさくはるがまちどおしい
+手を動かせば頭も動く|てをうごかせばあたまもうごく
+最後まであきらめない|さいごまであきらめない
+失敗は成功のもと|しっぱいはせいこうのもと
+慌てず騒がず落ち着いて|あわてずさわがずおちついて
+くじけずに続けよう|くじけずにつづけよう
+高速タイピングの達人|こうそくたいぴんぐのたつじん
+忍者の修行は毎日|にんじゃのしゅぎょうはまいにち
+継続は力なり|けいぞくはちからなり
+習うより慣れろ|ならうよりなれろ
+千里の道も一歩から|せんりのみちもいっぽから
+善は急げ|ぜんはいそげ
+案ずるより産むが易し|あんずるよりうむがやすし
+早起きは三文の徳|はやおきはさんもんのとく
+三人寄れば文殊の知恵|さんにんよればもんじゅのちえ
+笑顔は最高の薬|えがおはさいこうのくすり
+雨降って地固まる|あめふってじかたまる
+`);
+const ALL = [...EASY, ...NORMAL, ...HARD];
+// ===== DATA END
+
+// ===== APP
+const $ = id => document.getElementById(id);
+const COURSES = [
+  { id: 'easy',   icon: '🌱', name: 'かんたん',   desc: 'みじかい言葉。まずはここから', words: EASY },
+  { id: 'normal', icon: '🔥', name: 'ふつう',     desc: 'ちょっと長めの言葉',           words: NORMAL },
+  { id: 'hard',   icon: '⚡', name: 'むずかしい', desc: 'ことわざ・短い文章',           words: HARD },
+  { id: 'weak',   icon: '🎯', name: '苦手とっくん', desc: 'ミスしやすいキーをねらい撃ち', words: null },
+];
+const TIMES = [60, 120, 180];
+const RANKS = [
+  [450, '🏯', '達人'], [400, '🥷', '黒帯'], [350, '🟤', '茶帯'], [300, '🔵', '青帯'], [250, '🟢', '緑帯'],
+  [200, '🟡', '黄帯'], [150, '⚪', '白帯'], [100, '🐥', 'ひよこ'], [0, '🥚', 'たまご'],
+];
+
+// ---- 保存 ----
+const SKEY = 'typedojo_v1';
+const DEF = { course: 'easy', time: 60, kb: true, snd: true, hep: false };
+let save = { best: {}, keys: {}, opt: Object.assign({}, DEF) };
+try {
+  const j = JSON.parse(localStorage.getItem(SKEY) || 'null');
+  if (j) { save.best = j.best || {}; save.keys = j.keys || {}; save.opt = Object.assign({}, DEF, j.opt || {}); }
+} catch (e) {}
+function persist() { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} }
+const weakReady = () => Object.values(save.keys).reduce((a, s) => a + s.m, 0) >= 5;
+if (save.opt.course === 'weak' && !weakReady()) save.opt.course = 'easy';
+
+// ---- 音 ----
+let AC = null;
+function ensureAudio() {
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+  } catch (e) { AC = null; }
+}
+function tone(f, d, type = 'sine', v = 0.05, delay = 0) {
+  if (!save.opt.snd || !AC) return;
+  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(v, t + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t + d + 0.03);
+}
+const sfx = {
+  key: c => tone(700 + Math.min(c, 40) * 9, 0.05, 'triangle', 0.045),
+  miss: () => tone(130, 0.16, 'sawtooth', 0.06),
+  word: () => { tone(660, 0.1, 'triangle', 0.06); tone(880, 0.14, 'triangle', 0.06, 0.07); },
+  combo: () => { tone(784, 0.1, 'square', 0.04); tone(1046, 0.18, 'square', 0.04, 0.08); },
+  beep: (f = 520) => tone(f, 0.12, 'sine', 0.07),
+  tick: () => tone(1200, 0.04, 'square', 0.03),
+  end: () => [660, 523, 392, 330].forEach((f, i) => tone(f, 0.22, 'triangle', 0.06, i * 0.13)),
+};
+
+// ---- キーボードガイド ----
+const ROWS = ['1234567890-', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+const OFF = [0, 0.5, 0.75, 1.25];
+const FING = {};
+['1qaz', '2wsx', '3edc', '45rtfgvb', '67yuhjnm', '8ik', '9ol', '0p-'].forEach((s, i) => [...s].forEach(ch => FING[ch] = i + 1));
+const KEYEL = {};
+(function buildKb() {
+  const kb = $('kb');
+  ROWS.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = 'krow';
+    row.style.marginLeft = `calc((var(--k) + 6px) * ${OFF[i]})`;
+    [...r].forEach(ch => {
+      const k = document.createElement('div');
+      k.className = 'key f' + FING[ch] + (ch === 'f' || ch === 'j' ? ' bump' : '');
+      k.textContent = ch.toUpperCase();
+      KEYEL[ch] = k; row.appendChild(k);
+    });
+    kb.appendChild(row);
+  });
+})();
+function setNext(ch) {
+  document.querySelectorAll('.key.next').forEach(e => e.classList.remove('next'));
+  if (ch && KEYEL[ch]) KEYEL[ch].classList.add('next');
+}
+function flashKey(ch, cls) {
+  const e = KEYEL[ch]; if (!e) return;
+  e.classList.add(cls); setTimeout(() => e.classList.remove(cls), 140);
+}
+
+// ---- 画面切り替え ----
+let S = 'title', lockUntil = 0, G = null;
+function show(id) {
+  ['title', 'game', 'result'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+}
+
+// ---- タイトル ----
+function chipGroup(el, items, cur, onPick) {
+  el.innerHTML = '';
+  items.forEach(([val, label]) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.setAttribute('role', 'radio'); b.textContent = label;
+    b.setAttribute('aria-checked', String(val === cur));
+    b.onclick = () => { onPick(val); b.blur(); };
+    el.appendChild(b);
+  });
+}
+function renderTitle() {
+  const box = $('courses'); box.innerHTML = '';
+  COURSES.forEach(c => {
+    const locked = c.id === 'weak' && !weakReady();
+    const b = document.createElement('button');
+    b.className = 'course'; b.setAttribute('role', 'radio'); b.disabled = locked;
+    b.setAttribute('aria-checked', String(save.opt.course === c.id && !locked));
+    b.innerHTML = `<span class="ic">${c.icon}</span><b>${c.name}</b><small>${locked ? '何度か遊んでミスのデータがたまると解放されます' : c.desc}</small>`;
+    b.onclick = () => { save.opt.course = c.id; persist(); renderTitle(); };
+    box.appendChild(b);
+  });
+  chipGroup($('timeChips'), TIMES.map(t => [t, t / 60 + '分']), save.opt.time, v => { save.opt.time = v; persist(); renderTitle(); });
+  chipGroup($('hepChips'), [[false, 'みじかく打てる形 (si, ti, tu…)'], [true, 'ヘボン式 (shi, chi, tsu…)']], save.opt.hep, v => { save.opt.hep = v; persist(); renderTitle(); });
+  $('optKb').checked = save.opt.kb; $('optSnd').checked = save.opt.snd;
+  let h = '<table><tr><th>自己ベスト(スコア / 1分あたり打鍵数)</th>' + TIMES.map(t => `<th>${t / 60}分</th>`).join('') + '</tr>';
+  COURSES.forEach(c => {
+    h += `<tr><td>${c.icon} ${c.name}</td>` + TIMES.map(t => {
+      const b = save.best[c.id + '_' + t];
+      return `<td>${b ? b.score.toLocaleString() + '<small> / ' + b.kpm + '</small>' : '—'}</td>`;
+    }).join('') + '</tr>';
+  });
+  $('best').innerHTML = h + '</table>';
+}
+$('optKb').onchange = e => { save.opt.kb = e.target.checked; persist(); e.target.blur(); };
+$('optSnd').onchange = e => { save.opt.snd = e.target.checked; persist(); e.target.blur(); };
+function toTitle() {
+  if (G) { clearInterval(G.iv); clearTimeout(G.timer); G = null; }
+  S = 'title'; renderTitle(); show('title');
+}
+
+// ---- ゲーム ----
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function weakPool() {
+  const w = {};
+  for (const k in save.keys) { const s = save.keys[k]; w[k] = Math.pow(((s.m + 0.2) / (s.h + s.m + 4)) * 10, 2); }
+  const scored = ALL.map(word => {
+    const keys = buildUnits(word.r, false).map(u => u.c[0]).join('');
+    let sc = 0; for (const ch of keys) sc += (w[ch] || 0);
+    return { word, sc: sc / Math.sqrt(keys.length) };
+  });
+  scored.sort((a, b) => b.sc - a.sc);
+  return scored.slice(0, 40).map(x => x.word);
+}
+const multOf = c => c >= 50 ? 3 : c >= 25 ? 2 : c >= 10 ? 1.5 : 1;
+
+function say(msg) {
+  const b = $('bubble'); b.textContent = msg;
+  b.classList.remove('bounce'); void b.offsetWidth; b.classList.add('bounce');
+}
+function pop(txt, cls) {
+  const s = document.createElement('span');
+  s.className = 'pop ' + (cls || ''); s.textContent = txt;
+  s.style.left = (28 + Math.random() * 40) + '%';
+  $('pops').appendChild(s); setTimeout(() => s.remove(), 900);
+}
+function startGame() {
+  ensureAudio();
+  let course = COURSES.find(c => c.id === save.opt.course) || COURSES[0];
+  if (course.id === 'weak' && !weakReady()) course = COURSES[0];
+  G = {
+    course, dur: save.opt.time, hep: save.opt.hep,
+    pool: course.words ? course.words.slice() : weakPool(),
+    bag: [], last: null, typer: null, word: null,
+    score: 0, combo: 0, maxCombo: 0, hit: 0, miss: 0, words: 0, perfect: 0, missInWord: 0, wordScore: 0,
+    keyHit: {}, keyMiss: {}, t0: 0, state: 'count', lastSec: -1, iv: null, timer: null,
+  };
+  $('kb').classList.toggle('hidden', !save.opt.kb);
+  $('game').className = '';
+  $('disp').textContent = ''; $('kana').textContent = ''; $('romaji').textContent = '';
+  setNext(null); say('ホームポジションから、はじめ!');
+  S = 'count'; show('game'); updateHud(0);
+  $('time').textContent = G.dur; $('tfill').style.width = '100%'; $('tbar').className = 'tbar';
+  const el = $('count'); el.classList.remove('hidden');
+  let n = 3;
+  const step = () => {
+    if (!G || G.state !== 'count') return;
+    if (n > 0) { el.textContent = n; sfx.beep(520); n--; G.timer = setTimeout(step, 700); }
+    else {
+      el.textContent = 'はじめ!'; sfx.beep(880);
+      G.state = 'play'; S = 'play'; G.t0 = performance.now();
+      nextWord(); G.iv = setInterval(tick, 100);
+      G.timer = setTimeout(() => el.classList.add('hidden'), 450);
+    }
+  };
+  step();
+}
+function pick() {
+  if (!G.bag.length) {
+    G.bag = shuffle(G.pool.slice());
+    const n = G.bag.length;
+    if (n > 1 && G.bag[n - 1] === G.last) { const t = G.bag[n - 1]; G.bag[n - 1] = G.bag[0]; G.bag[0] = t; }
+  }
+  return (G.last = G.bag.pop());
+}
+function nextWord() {
+  G.word = pick(); G.typer = new Typer(G.word.r, G.hep);
+  G.missInWord = 0; G.wordScore = 0;
+  renderWord();
+}
+function renderWord() {
+  const w = G.word, t = G.typer, same = w.d === w.r;
+  $('disp').textContent = w.d;
+  $('kana').classList.toggle('hidden', same);
+  const dn = t.units.slice(0, t.i).map(u => u.kana).join('');
+  const rs = t.units.slice(t.i).map(u => u.kana).join('');
+  $('kana').innerHTML = `<span class="kd">${dn}</span>${rs}`;
+  const d = t.display();
+  $('romaji').innerHTML = `<span class="rd">${d.done}</span><span class="rc">${d.rest.slice(0, 1)}</span><span class="rr">${d.rest.slice(1)}</span>`;
+  $('romaji').classList.toggle('long', (d.done + d.rest).length > 26);
+  setNext(t.expected());
+}
+function updateHud(el) {
+  $('score').textContent = G.score.toLocaleString();
+  $('combo').innerHTML = G.combo + (multOf(G.combo) > 1 ? `<small>×${multOf(G.combo)}</small>` : '');
+  const tot = G.hit + G.miss;
+  $('acc').innerHTML = (tot ? (G.hit / tot * 100).toFixed(1) : '--') + '<small>%</small>';
+  const m = multOf(G.combo);
+  $('game').className = m >= 3 ? 'hot3' : m >= 2 ? 'hot2' : m > 1 ? 'hot1' : '';
+}
+function tick() {
+  if (!G || G.state !== 'play') return;
+  const el = (performance.now() - G.t0) / 1000, left = Math.max(0, G.dur - el);
+  const sec = Math.ceil(left);
+  $('time').textContent = sec;
+  $('tfill').style.width = (left / G.dur * 100) + '%';
+  $('tbar').className = 'tbar' + (left <= 10 ? ' danger' : left <= 20 ? ' warn' : '');
+  if (sec !== G.lastSec) {
+    G.lastSec = sec;
+    if (sec <= 5 && sec > 0) sfx.tick();
+    if (sec === 10) say('ラストスパート! 落ち着いて正確に!');
+  }
+  if (left <= 0) finish();
+}
+function onKey(k) {
+  const t = G.typer, exp = t.expected();
+  const r = t.press(k);
+  if (r === 'miss') {
+    G.miss++; G.combo = 0; G.missInWord++;
+    if (exp) G.keyMiss[exp] = (G.keyMiss[exp] || 0) + 1;
+    sfx.miss(); flashKey(k, 'ng');
+    const c = $('card'); c.classList.remove('shake', 'clear'); void c.offsetWidth; c.classList.add('shake');
+    if (G.missInWord === 3) say('あわてずに。光っているキーだけ見るのじゃ');
+    updateHud(); return;
+  }
+  G.hit++; G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo);
+  G.keyHit[k] = (G.keyHit[k] || 0) + 1;
+  const add = Math.round(10 * multOf(G.combo));
+  G.score += add; G.wordScore += add;
+  sfx.key(G.combo); flashKey(k, 'ok');
+  if (G.combo === 10) { say('いいぞ! コンボ10じゃ'); sfx.combo(); pop('10 COMBO!', 'big'); }
+  else if (G.combo === 25) { say('その調子! 得点が2倍じゃ!'); sfx.combo(); pop('25 COMBO!', 'big'); }
+  else if (G.combo === 50) { say('見事! 得点が3倍じゃ!!'); sfx.combo(); pop('50 COMBO!!', 'big'); }
+  else if (G.combo === 100) { say('もはや神業…!'); sfx.combo(); pop('100 COMBO!!!', 'big'); }
+  if (r === 'word') {
+    G.words++;
+    if (G.missInWord === 0) { G.perfect++; G.score += 30; G.wordScore += 30; }
+    pop('+' + G.wordScore);
+    sfx.word();
+    const c = $('card'); c.classList.remove('shake', 'clear'); void c.offsetWidth; c.classList.add('clear');
+    nextWord();
+  } else renderWord();
+  updateHud();
+}
+function finish() {
+  if (!G || G.state === 'done') return;
+  G.state = 'done'; clearInterval(G.iv); clearTimeout(G.timer);
+  const dur = G.dur, kpm = G.hit / (dur / 60), tot = G.hit + G.miss;
+  const acc = tot ? G.hit / tot * 100 : 0, eff = kpm * acc / 100;
+  for (const k in G.keyHit) { const s = save.keys[k] || (save.keys[k] = { h: 0, m: 0 }); s.h += G.keyHit[k]; }
+  for (const k in G.keyMiss) { const s = save.keys[k] || (save.keys[k] = { h: 0, m: 0 }); s.m += G.keyMiss[k]; }
+  const bk = G.course.id + '_' + dur, prev = save.best[bk];
+  const isNew = G.score > 0 && (!prev || G.score > prev.score);
+  if (isNew) save.best[bk] = { score: G.score, kpm: Math.round(kpm), acc: Math.round(acc * 10) / 10 };
+  persist(); sfx.end();
+  S = 'result'; lockUntil = performance.now() + 800;
+
+  const rk = RANKS.find(r => eff >= r[0]);
+  $('rRank').innerHTML = `${rk[1]} ${rk[2]}<small>${G.course.icon} ${G.course.name} / ${dur / 60}分</small>`;
+  $('rNew').classList.toggle('hidden', !isNew);
+  const cell = (lab, val) => `<div class="box"><span>${lab}</span><b>${val}</b></div>`;
+  $('rStats').innerHTML =
+    cell('スコア', G.score.toLocaleString()) +
+    cell('速さ', Math.round(kpm) + '<small>打/分</small>') +
+    cell('正確率', acc.toFixed(1) + '<small>%</small>') +
+    cell('打てた言葉', G.words + '<small>個</small>') +
+    cell('ノーミス', G.perfect + '<small>個</small>') +
+    cell('最大コンボ', G.maxCombo) +
+    cell('ミス', G.miss + '<small>回</small>');
+  const wk = Object.entries(G.keyMiss).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('rWeak').innerHTML = wk.length
+    ? '今回ミスしたキー: ' + wk.map(([k, n]) => `<span class="kk">${k.toUpperCase()}</span>×${n}`).join(' ')
+    : 'ノーミス! 完ぺきじゃ ✨';
+  let msg;
+  if (tot < 20) msg = 'もう少し打ってみるのじゃ。まずは1回、最後まで!';
+  else if (acc < 90) msg = '速さより正確さじゃ。ミスが減れば、自然と速くなるぞ。';
+  else if (acc >= 97 && eff < 200) msg = '正確じゃ! あとは少しずつペースを上げてみよう。';
+  else if (acc >= 97) msg = 'すばらしい! 速さも正確さも一級品じゃ。';
+  else msg = 'いい調子じゃ。もう一息、ミスを減らそう。';
+  if (wk.length && acc < 97) msg += ' 苦手キーは特訓コースで鍛えられるぞ。';
+  $('rMsg').textContent = msg;
+  show('result');
+}
+function quitGame() { toTitle(); }
+
+// ---- キー入力 ----
+function keyOf(e) {
+  let k = e.key;
+  const fromCode = () => /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : (e.code === 'Minus' ? '-' : null);
+  if (!k || k.length !== 1) return fromCode();
+  k = k.toLowerCase();
+  if (/^[a-z]$/.test(k) || k === '-' || k === "'") return k;
+  return fromCode();   // 全角入力・IMEオン時でも物理キーで判定
+}
+window.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const idle = !document.activeElement || document.activeElement === document.body;
+  if (e.key === 'Escape') {
+    if (S === 'count' || S === 'play') quitGame(); else if (S === 'result') toTitle();
+    return;
+  }
+  if (S === 'title') {
+    if ((e.code === 'Space' || e.key === 'Enter') && idle) { e.preventDefault(); startGame(); }
+    return;
+  }
+  if (S === 'result') {
+    if ((e.code === 'Space' || e.key === 'Enter') && performance.now() > lockUntil) { e.preventDefault(); startGame(); }
+    return;
+  }
+  if (S === 'play') {
+    if (e.repeat) { e.preventDefault(); return; }
+    const k = keyOf(e);
+    if (k) { e.preventDefault(); onKey(k); }
+    else if (e.code === 'Space') e.preventDefault();
+  } else if (S === 'count') e.preventDefault();
+});
+$('btnStart').onclick = startGame;
+$('btnQuit').onclick = quitGame;
+$('btnRetry').onclick = startGame;
+$('btnTitle').onclick = toTitle;
+renderTitle();
+</script>
+</body>
+</html>

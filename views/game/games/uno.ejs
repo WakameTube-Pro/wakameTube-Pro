@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNO</title>
+
+<style>
+body{
+    font-family: sans-serif;
+    background:#0b6b2d;
+    color:white;
+    text-align:center;
+    margin:0;
+}
+
+h1{
+    margin:10px;
+}
+
+#game{
+    max-width:1200px;
+    margin:auto;
+    padding:10px;
+}
+
+.area{
+    margin:20px 0;
+}
+
+.hand{
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:8px;
+}
+
+.card{
+    width:70px;
+    height:100px;
+    border-radius:10px;
+    border:3px solid white;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:24px;
+    font-weight:bold;
+    cursor:pointer;
+    user-select:none;
+}
+
+.card:hover{
+    transform:translateY(-5px);
+}
+
+.red{background:#d32f2f;}
+.blue{background:#1976d2;}
+.green{background:#388e3c;}
+.yellow{background:#fbc02d;color:black;}
+.black{background:#222;}
+
+#center{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:40px;
+    margin:30px;
+}
+
+#deck{
+    width:80px;
+    height:110px;
+    background:#111;
+    border:3px solid white;
+    border-radius:10px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    cursor:pointer;
+}
+
+#message{
+    min-height:40px;
+    font-size:20px;
+    margin-top:10px;
+}
+</style>
+</head>
+<body>
+
+<h1>UNO</h1>
+
+<div id="game">
+
+<div class="area">
+    <h2>CPU（<span id="cpuCount"></span>枚）</h2>
+    <div id="cpuHand" class="hand"></div>
+</div>
+
+<div id="center">
+    <div id="deck">山札</div>
+    <div id="discard"></div>
+</div>
+
+<div id="message"></div>
+
+<div class="area">
+    <h2>あなた（<span id="playerCount"></span>枚）</h2>
+    <div id="playerHand" class="hand"></div>
+</div>
+
+</div>
+
+<script>
+const colors = ["red","blue","green","yellow"];
+const specials = ["Skip","Reverse","+2"];
+
+let deck = [];
+let discardPile = [];
+let playerHand = [];
+let cpuHand = [];
+let currentColor = "";
+let playerTurn = true;
+let gameOver = false;
+
+function createDeck(){
+    deck = [];
+
+    for(const color of colors){
+
+        deck.push({color,value:0});
+
+        for(let n=1;n<=9;n++){
+            deck.push({color,value:n});
+            deck.push({color,value:n});
+        }
+
+        for(const s of specials){
+            deck.push({color,value:s});
+            deck.push({color,value:s});
+        }
+    }
+
+    for(let i=0;i<4;i++){
+        deck.push({color:"black",value:"Wild"});
+        deck.push({color:"black",value:"+4"});
+    }
+
+    shuffle(deck);
+}
+
+function shuffle(arr){
+    for(let i=arr.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [arr[i],arr[j]]=[arr[j],arr[i]];
+    }
+}
+
+function drawCard(hand,n=1){
+    for(let i=0;i<n;i++){
+
+        if(deck.length===0){
+            const top=discardPile.pop();
+            deck=[...discardPile];
+            discardPile=[top];
+            shuffle(deck);
+        }
+
+        hand.push(deck.pop());
+    }
+}
+
+function startGame(){
+    createDeck();
+
+    for(let i=0;i<7;i++){
+        drawCard(playerHand);
+        drawCard(cpuHand);
+    }
+
+    let first;
+    do{
+        first=deck.pop();
+    }while(first.color==="black");
+
+    discardPile.push(first);
+    currentColor=first.color;
+
+    render();
+}
+
+function canPlay(card){
+    const top=discardPile[discardPile.length-1];
+
+    return (
+        card.color==="black" ||
+        card.color===currentColor ||
+        card.value===top.value
+    );
+}
+
+function render(){
+
+    document.getElementById("playerCount").textContent=
+        playerHand.length;
+
+    document.getElementById("cpuCount").textContent=
+        cpuHand.length;
+
+    const p=document.getElementById("playerHand");
+    p.innerHTML="";
+
+    playerHand.forEach((card,index)=>{
+        const div=document.createElement("div");
+        div.className=`card ${card.color}`;
+        div.textContent=card.value;
+        div.onclick=()=>playPlayerCard(index);
+        p.appendChild(div);
+    });
+
+    const c=document.getElementById("cpuHand");
+    c.innerHTML="";
+    cpuHand.forEach(()=>{
+        const div=document.createElement("div");
+        div.className="card black";
+        div.textContent="?";
+        c.appendChild(div);
+    });
+
+    const top=discardPile[discardPile.length-1];
+    const d=document.getElementById("discard");
+    d.innerHTML=
+    `<div class="card ${top.color}">
+        ${top.value}
+    </div>
+    <div>現在の色: ${currentColor}</div>`;
+}
+
+function playPlayerCard(index){
+
+    if(!playerTurn || gameOver) return;
+
+    const card=playerHand[index];
+
+    if(!canPlay(card)){
+        msg("そのカードは出せません");
+        return;
+    }
+
+    playerHand.splice(index,1);
+    playCard(card,true);
+}
+
+function playCard(card,isPlayer){
+
+    discardPile.push(card);
+
+    if(card.color==="black"){
+        currentColor=prompt(
+            "色を選んでください(red/blue/green/yellow)",
+            "red"
+        ) || "red";
+    }else{
+        currentColor=card.color;
+    }
+
+    applyEffect(card,isPlayer);
+
+    checkWin();
+
+    render();
+
+    if(!gameOver && playerTurn===false){
+        setTimeout(cpuMove,1000);
+    }
+}
+
+function applyEffect(card,isPlayer){
+
+    let target=isPlayer?cpuHand:playerHand;
+
+    switch(card.value){
+
+        case "Skip":
+            msg("スキップ！");
+            playerTurn=isPlayer;
+            break;
+
+        case "Reverse":
+            msg("リバース！");
+            playerTurn=isPlayer;
+            break;
+
+        case "+2":
+            drawCard(target,2);
+            msg("+2!");
+            playerTurn=isPlayer;
+            break;
+
+        case "+4":
+            drawCard(target,4);
+            msg("+4!");
+            playerTurn=isPlayer;
+            break;
+
+        default:
+            playerTurn=!isPlayer;
+    }
+
+    if((isPlayer?playerHand:cpuHand).length===1){
+        msg((isPlayer?"あなた":"CPU")+" が UNO!");
+    }
+}
+
+function cpuMove(){
+
+    if(gameOver) return;
+
+    let index=cpuHand.findIndex(canPlay);
+
+    if(index===-1){
+        drawCard(cpuHand);
+
+        index=cpuHand.findIndex(canPlay);
+
+        if(index===-1){
+            msg("CPUはパス");
+            playerTurn=true;
+            render();
+            return;
+        }
+    }
+
+    const card=cpuHand.splice(index,1)[0];
+
+    if(card.color==="black"){
+        currentColor=
+            colors[Math.floor(Math.random()*4)];
+    }
+
+    msg("CPU: "+card.value);
+
+    playCard(card,false);
+}
+
+function checkWin(){
+
+    if(playerHand.length===0){
+        gameOver=true;
+        msg("あなたの勝ち！");
+    }
+
+    if(cpuHand.length===0){
+        gameOver=true;
+        msg("CPUの勝ち！");
+    }
+}
+
+function msg(text){
+    document.getElementById("message").textContent=text;
+}
+
+document.getElementById("deck").onclick=()=>{
+    if(!playerTurn || gameOver) return;
+
+    drawCard(playerHand);
+    playerTurn=false;
+    render();
+    setTimeout(cpuMove,1000);
+};
+
+startGame();
+</script>
+
+</body>
+</html>
