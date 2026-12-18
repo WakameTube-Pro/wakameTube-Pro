@@ -5,6 +5,7 @@ const serverYt = require("../../server/youtube.js");
 const wakamess = require("../../server/wakame.js");
 const axios = require("axios");
 const { isVideoId } = require("../../server/safe-id.js");
+const playbackPrefs = require("../../server/playback-prefs.js");
 
 const user_agent = process.env.USER_AGENT || "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/86.0.4240.198 Safari/537.36";
 
@@ -56,7 +57,8 @@ function cacheControlFor(ttlSec) {
 }
 
 // 通常のメモリキャッシュ検索ロジックを関数化
-function getNormalMemoryCache(videoId, selectedApi) {
+//   order: API指定がないときに確認する順番 (利用者が優先順位を決めていればそれ、なければ memoryCacheCheckOrder)
+function getNormalMemoryCache(videoId, selectedApi, order = memoryCacheCheckOrder) {
     if (selectedApi) {
         // API指定がある場合は、そのAPIのキャッシュだけを確認
         const key = `${videoId}_${selectedApi}`;
@@ -66,7 +68,7 @@ function getNormalMemoryCache(videoId, selectedApi) {
         }
     } else {
         // API指定がない場合、memoryCacheCheckOrderから順番にメモリキャッシュを確認する
-        for (const api of memoryCacheCheckOrder) {
+        for (const api of order) {
             const key = `${videoId}_${api}`;
             const data = videoCache.get(key);
             if (data && (Date.now() - data.timestamp < getTtlMs(api))) {
@@ -91,6 +93,11 @@ router.get('/:id', async (req, res) => {
     if (wakames == "edu") return res.redirect(`/wkt/yt/edu/${videoId}`);
     if (wakames == "nocookie") return res.redirect(`/wkt/yt/nocookie/${videoId}`);
 
+    // 「通常」再生の設定 (最初に試すサーバーの優先順位・画質)。Cookie に無ければ、これまでどおり invidious から
+    const prefs = playbackPrefs.fromRequest(req);
+    const defaultApi = prefs.order[0];
+    const cacheOrder = prefs.custom ? prefs.order : memoryCacheCheckOrder;
+
     // ?server= は既知のサーバー名だけを受け付ける (任意の文字列がキャッシュのキーになるのを防ぐ)
     const selectedApi = serverUrls.includes(req.query.server) ? req.query.server : undefined;
     const isTrend = req.query.trend !== undefined; // URLに ?trend パラメータが存在するか
@@ -101,7 +108,7 @@ router.get('/:id', async (req, res) => {
 
     // 1. メモリキャッシュの確認 (trend時はリモートキャッシュを優先するためここではスキップ)
     if (!isTrend) {
-        const cacheResult = getNormalMemoryCache(videoId, selectedApi);
+        const cacheResult = getNormalMemoryCache(videoId, selectedApi, cacheOrder);
         if (cacheResult) {
             cachedData = cacheResult.data;
             hitApiName = cacheResult.api;
@@ -123,12 +130,13 @@ router.get('/:id', async (req, res) => {
             finalRenderData.fallbackMessage = `キャッシュを確認したため、自動的に「${hitApiName}」を使用しました。`;
         }
         
-        return res.render('tube/watch.ejs', finalRenderData);
+        return renderWatch(res, finalRenderData, prefs);
     }
 
     // 2. 他のリクエストが現在データを取得中なら、APIを叩かずにその完了を待つ (F5連打対策)
     // 待機用のキー。指定があればそのAPI名で、なければ auto で待機グループを作る
-    const requestKey = selectedApi ? `${videoId}_${selectedApi}` : `${videoId}_auto`;
+    // (指定がないときは、最初に試すサーバーが人によって違うので、それも待機グループの区別に入れる)
+    const requestKey = selectedApi ? `${videoId}_${selectedApi}` : `${videoId}_auto_${defaultApi}`;
 
     if (activeRequests.has(requestKey)) {
         console.log(`⏳ 同時リクエスト発生: 代表リクエストの取得完了を待機中... (${requestKey})`);
@@ -146,19 +154,19 @@ router.get('/:id', async (req, res) => {
                 finalRenderData.fallbackMessage = `キャッシュを確認したため、自動的に「${usedApi}」を使用しました。`;
             }
             
-            return res.render('tube/watch.ejs', finalRenderData);
+            return renderWatch(res, finalRenderData, prefs);
         } catch (error) {
             // 先行リクエストが失敗した場合はこちらもエラー画面を返す
-            return renderError(res, videoId, selectedApi || 'invidious', error);
+            return renderError(res, videoId, selectedApi || defaultApi, error, prefs);
         }
     }
 
     // 3. 自分自身が最初のリクエストなら、取得処理（Promise）を作成して代表になる
     const fetchPromise = (async () => {
-        let baseUrl = selectedApi || 'invidious'; 
-        let apiToUse = selectedApi || 'invidious'; 
+        let baseUrl = selectedApi || defaultApi; 
+        let apiToUse = selectedApi || defaultApi; 
         let fallbackMessage = null; 
-        let cacheSource = selectedApi ? `${selectedApi} (明示指定)` : "Invidious (デフォルト)";
+        let cacheSource = selectedApi ? `${selectedApi} (明示指定)` : `${defaultApi} (デフォルト)`;
 
         // ▼▼▼ 特定条件下での自動キャッシュ検索ロジック ▼▼▼
         if (isTrend) {
@@ -209,7 +217,7 @@ router.get('/:id', async (req, res) => {
                 console.log(`ℹ️ リモートキャッシュなし (${videoId})`);
                 
                 // リモートキャッシュがどれもヒットしなければ、通常通りメモリキャッシュを確認
-                const normalCache = getNormalMemoryCache(videoId, selectedApi);
+                const normalCache = getNormalMemoryCache(videoId, selectedApi, cacheOrder);
                 
                 if (normalCache) {
                     console.log(`🎯 リモートキャッシュなし後、通常のメモリキャッシュを発見 (${normalCache.api}) - ${videoId}`);
@@ -225,16 +233,16 @@ router.get('/:id', async (req, res) => {
                 }
 
                 // 通常のメモリキャッシュもなければ、デフォルト設定で新規取得へ
-                apiToUse = selectedApi || 'invidious';
-                baseUrl = selectedApi || 'invidious';
-                cacheSource = selectedApi ? `${selectedApi} (明示指定・リモートキャッシュなし)` : "Invidious (リモートキャッシュなし)";
+                apiToUse = selectedApi || defaultApi;
+                baseUrl = selectedApi || defaultApi;
+                cacheSource = selectedApi ? `${selectedApi} (明示指定・リモートキャッシュなし)` : `${defaultApi} (リモートキャッシュなし)`;
             }
 
         } else {
             // trendパラメータなしのためリモートキャッシュをスキップ (通常のメモリキャッシュは1.で確認済)
-            apiToUse = selectedApi || 'invidious';
-            baseUrl = selectedApi || 'invidious';
-            cacheSource = selectedApi ? `${selectedApi} (明示指定・リモートキャッシュスキップ)` : "Invidious (通常時・リモートキャッシュスキップ)";
+            apiToUse = selectedApi || defaultApi;
+            baseUrl = selectedApi || defaultApi;
+            cacheSource = selectedApi ? `${selectedApi} (明示指定・リモートキャッシュスキップ)` : `${defaultApi} (通常時・リモートキャッシュスキップ)`;
             console.log(`ℹ️ リモートキャッシュスキップ: ${apiToUse} を使用 (${videoId})`);
         }
         // ▲▲▲ ここまで ▲▲▲
@@ -296,20 +304,30 @@ router.get('/:id', async (req, res) => {
         const ttlSec = getTtlSec(usedApi);
         // ログイン必須のページなので CDN には載せない (private)。ブラウザだけが短時間キャッシュする
         res.setHeader('Cache-Control', cacheControlFor(ttlSec));
-        res.render('tube/watch.ejs', renderData);
+        renderWatch(res, renderData, prefs);
     } catch (error) {
-        return renderError(res, videoId, selectedApi || 'invidious', error);
+        return renderError(res, videoId, selectedApi || defaultApi, error, prefs);
     } finally {
         // 成功しても失敗しても、「取得中」リストからは必ず削除する
         activeRequests.delete(requestKey);
     }
 });
 
+// 動画ページを作る。利用者が決めた画質に近いストリームを、最初に選ぶものとして渡す。
+// (キャッシュに入れる renderData は利用者に依らない形のままにして、ここで毎回付け足す)
+function renderWatch(res, renderData, prefs) {
+    const vd = renderData.videoData || {};
+    const hasAudio = Array.isArray(vd.audioUrls) && vd.audioUrls.some((a) => a && a.url);
+    const preferredStreamIndex = playbackPrefs.pickStreamIndex(vd.streamUrls, prefs.quality, { hasAudio });
+    return res.render('tube/watch.ejs', { ...renderData, preferredStreamIndex });
+}
+
 // エラー画面描画用の共通関数
-function renderError(res, videoId, baseUrl, error) {
+function renderError(res, videoId, baseUrl, error, prefs) {
     res.status(500).render('tube/mattev.ejs', { 
         videoId, baseUrl, 
-        serverUrls: serverUrls, // エラー画面でのリスト表示は元の順番を使用
+        serverOrderCustom: Boolean(prefs && prefs.custom), // 優先順位を決めているときは、画面の案内文を変える
+        serverUrls: prefs && prefs.custom ? prefs.order : serverUrls, // エラー画面でのリスト表示は、優先順位を決めていればその順、なければ元の順番
         error: '動画を取得できませんでした。サーバーを変更して再試行してください。', 
         details: error.message 
     });

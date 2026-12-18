@@ -26,7 +26,7 @@ const CLOSED_HINT = {
 const page = (view) => (req, res) => {
     const { chat, closed } = chatEnv.get();
     res.set("Cache-Control", "no-store");
-    res.render(view, { closed, hint: closed ? CLOSED_HINT[closed] || "" : "", rules: RULES, roomName: chat.rooms.main, limits: { maxChars: chat.L.maxChars, nameMax: chat.L.nameMax } });
+    res.render(view, { closed, hint: closed ? CLOSED_HINT[closed] || "" : "", rules: RULES, roomName: chat.rooms.main, limits: { maxChars: chat.L.maxChars, nameMax: chat.L.nameMax, groupNameMax: chat.L.groupNameMax } });
 };
 router.get("/", page("chat/index"));
 router.get("/admin", page("chat/admin"));
@@ -60,6 +60,14 @@ api.get("/poll", handle((chat, req) => chat.poll({ token: bearer(req), room: str
 api.post("/send", handle((chat, req) => chat.send({ token: bearer(req), room: str(req.body.room), text: req.body.text, confirmed: req.body.confirmed === true })));
 api.post("/report", handle((chat, req) => chat.report({ token: bearer(req), room: str(req.body.room), id: req.body.id })));
 
+// ---- 部屋(DM・グループ) ----
+api.get("/rooms", handle((chat, req) => chat.myRooms({ token: bearer(req) })));
+api.post("/rooms/create", handle((chat, req) => chat.createRoom({ token: bearer(req), type: str(req.body.type), name: req.body.name })));
+api.post("/rooms/join", handle((chat, req) => chat.joinRoom({ token: bearer(req), code: str(req.body.code) })));
+api.post("/rooms/leave", handle((chat, req) => chat.leaveRoom({ token: bearer(req), room: str(req.body.room) })));
+api.post("/rooms/rename", handle((chat, req) => chat.renameRoom({ token: bearer(req), room: str(req.body.room), name: req.body.name })));
+api.post("/rooms/invite", handle((chat, req) => chat.roomInvite({ token: bearer(req), room: str(req.body.room) })));
+
 api.post("/admin/login", handle((chat, req) => chat.adminLogin({ password: req.body.password, ip: chatEnv.clientIp(req) })));
 api.get("/admin/state", handle((chat, req) => chat.adminState({ token: bearer(req), room: str(req.query.room) })));
 api.post("/admin/hide", handle((chat, req) => chat.adminHide({ token: bearer(req), room: str(req.body.room), id: req.body.id, hidden: req.body.hidden })));
@@ -67,6 +75,7 @@ api.post("/admin/ban", handle((chat, req) => chat.adminBan({ token: bearer(req),
 api.post("/admin/unban", handle((chat, req) => chat.adminUnban({ token: bearer(req), uk: req.body.uk })));
 api.post("/admin/config", handle((chat, req) => chat.adminConfig({ token: bearer(req), room: str(req.body.room), patch: req.body.patch })));
 api.post("/admin/clear", handle((chat, req) => chat.adminClear({ token: bearer(req), room: str(req.body.room) })));
+api.get("/admin/rooms", handle((chat, req) => chat.adminRooms({ token: bearer(req) })));
 
 // JSON が壊れている・大きすぎるときも、HTML ではなく JSON で返す
 api.use((err, req, res, next) => {

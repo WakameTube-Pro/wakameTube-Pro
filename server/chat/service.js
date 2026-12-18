@@ -9,7 +9,11 @@
 //   自動   : 警告が重なると時間つきでお休み(繰り返すほど長く) / 荒れ度が上がると一定時間ゆっくりモード
 //   周り   : 通報(別々の人が一定数でその発言を自動で隠す。管理人が戻した発言は隠さない)
 //   管理人 : 発言の非表示・復活 / 端末ごとのお休み(期限つき) / ゆっくりモード・ルーム停止 / ことばの追加 / お知らせ / 全消去
-//   保存   : 発言は直近の分だけ・24時間で消える。IP は保存しない(日替わりの鍵でハッシュ化した値を、1時間だけカウンターに使う)
+//   部屋   : 最初からある「全体チャット」(main)のほかに、利用者どうしが DM(2人だけ) と グループ(名前つき・複数人) を作れる。
+//            どちらも招待コード(1回使うと消える)で増やす。管理人は「全体チャット」と「グループ」は見られるが、DMは見られない
+//            (部屋の一覧にも出てこない)。管理人の見分け方(管理人ページのパスワード)は、環境変数 CHAT_ADMIN_PASSWORD のまま
+//   保存   : 発言は直近の分だけ・24時間で消える。IP は保存しない(日替わりの鍵でハッシュ化した値を、1時間だけカウンターに使う)。
+//            DM・グループの部屋そのもの(名前・メンバー)は、使われない状態が続くと自動で消える(既定60日)
 const crypto = require("crypto");
 const T = require("./text.js");
 
@@ -21,6 +25,7 @@ const DEFAULT_LIMITS = {
     renameCooldownSec: 300, userTtlSec: 30 * 86400,
     reportHide: 3, reportMinAgeSec: 60, reportsPer10m: 10, hiddenForTimeout: 3, reportTtl: 86400,
     newDevicesPerHour: 30, adminLoginPer15m: 8, adminTokenSec: 12 * 3600, cacheMs: 1000, rawMax: 2000,
+    groupNameMax: 24, dmCap: 2, groupCap: 50, maxRoomsPerUser: 30, roomTtlSec: 60 * 86400, inviteTtlSec: 30 * 86400,
 };
 
 const DEFAULT_CFG = { slow: 0, lock: false, words: [], reportHide: 3, autoUntil: 0, notice: "", clearedAt: 0, restoredAt: 0 };
@@ -74,6 +79,7 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
         u: (uk) => `wkc:u:${uk}`, ban: (uk) => `wkc:ban:${uk}`, bans: () => "wkc:bans", strike: (uk) => `wkc:strike:${uk}`,
         tcount: (uk) => `wkc:tcount:${uk}`, rej: (uk) => `wkc:rej:${uk}`, rl: (uk) => `wkc:rl:${uk}`, gap: (uk) => `wkc:gap:${uk}`,
         dup: (uk, h) => `wkc:dup:${uk}:${h}`, nd: (iph) => `wkc:nd:${iph}`, al: (iph) => `wkc:al:${iph}`, rr: (uk) => `wkc:rr:${uk}`, hc: (uk) => `wkc:hc:${uk}`,
+        room: (id) => `wkc:room:${id}`, invite: (code) => `wkc:invite:${code}`, urooms: (uk) => `wkc:urooms:${uk}`, groups: () => "wkc:groups",
     };
 
     const exec = (ops) => store.exec(ops);
@@ -100,11 +106,25 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
         if (!me) throw new ChatError(401, "need-join", MSG.needJoin);
         return me;
     }
-    const roomOf = (id) => {
+    // 部屋は「全体チャット」(main、固定)と、利用者が作る DM・グループ(保存先に実体がある)の2種類
+    const randomId = (bytes) => b64(crypto.randomBytes(bytes));
+    const roomCap = (type) => (type === "dm" ? L.dmCap : L.groupCap);
+    async function loadRoom(id) {
         const r = id === undefined || id === null || id === "" ? "main" : String(id);
-        if (!Object.prototype.hasOwnProperty.call(rooms, r)) throw new ChatError(404, "no-room", "その部屋はありません。");
-        return r;
-    };
+        if (r === "main") return { id: "main", type: "main", name: rooms.main, members: null };
+        if (!/^[A-Za-z0-9_-]{10,24}$/.test(r)) throw new ChatError(404, "no-room", "その部屋はありません。");
+        const room = parse(await ex({ op: "get", key: K.room(r) }));
+        if (!room) throw new ChatError(404, "no-room", "その部屋はありません。");
+        return room;
+    }
+    function requireMember(room, uk) {
+        if (room.type !== "main" && !room.members.includes(uk)) throw new ChatError(403, "not-member", "このチャットのメンバーではありません。");
+    }
+    function forbidDm(room) {
+        if (room.type === "dm") throw new ChatError(403, "dm-forbidden", "DMは管理人も見られません。");
+    }
+    async function saveRoom(room) { await ex({ op: "set", key: K.room(room.id), value: JSON.stringify(room), ttl: L.roomTtlSec }); }
+    const roomView = (room, uk) => ({ id: room.id, type: room.type, name: room.name, memberCount: room.members.length, mine: room.createdBy === uk });
 
     // IP は保存しない。日替わりの鍵でハッシュ化した値を、短時間のカウンターにだけ使う
     const ipHash = (ip) => {
@@ -218,7 +238,9 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
     async function poll({ token, room, after }) {
         assertOpen();
         const me = need(token);
-        const r = roomOf(room);
+        const rr = await loadRoom(room);
+        requireMember(rr, me.uk);
+        const r = rr.id;
         const a = Number.isInteger(Number(after)) && Number(after) > 0 ? Number(after) : 0;
         const [snap, banRaw] = await Promise.all([snapshot(r), ex({ op: "get", key: K.ban(me.uk) })]);
         const b = banInfo(banRaw);
@@ -232,7 +254,9 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
     async function send({ token, room, text, confirmed }) {
         assertOpen();
         const me = need(token);
-        const r = roomOf(room);
+        const rr = await loadRoom(room);
+        requireMember(rr, me.uk);
+        const r = rr.id;
         if (typeof text !== "string" || text.length > L.rawMax) throw new ChatError(400, "long", MSG.long);
 
         const [banRaw, userRaw] = await exec([{ op: "get", key: K.ban(me.uk) }, { op: "get", key: K.u(me.uk) }]);
@@ -300,7 +324,9 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
     async function report({ token, room, id }) {
         assertOpen();
         const me = need(token);
-        const r = roomOf(room);
+        const rr = await loadRoom(room);
+        requireMember(rr, me.uk);
+        const r = rr.id;
         const mid = Number(id);
         if (!Number.isInteger(mid) || mid <= 0) throw new ChatError(400, "bad-id", "対象の発言が見つかりません。");
         const [userRaw, restored, already] = await exec([
@@ -357,7 +383,9 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
 
     async function adminState({ token, room }) {
         adminAuth(token);
-        const r = roomOf(room);
+        const rr = await loadRoom(room);
+        forbidDm(rr);
+        const r = rr.id;
         const snap = await snapshot(r, { fresh: true });
         const ids = snap.msgs.map((m) => m.id);
         const [reportedIds, banUks] = await exec([{ op: "smembers", key: K.reported(r) }, { op: "smembers", key: K.bans() }]);
@@ -371,7 +399,9 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
     }
     async function adminHide({ token, room, id, hidden }) {
         adminAuth(token);
-        const r = roomOf(room);
+        const rr = await loadRoom(room);
+        forbidDm(rr);
+        const r = rr.id;
         const mid = Number(id);
         if (!Number.isInteger(mid) || mid <= 0) throw new ChatError(400, "bad-id", "対象の発言が正しくありません。");
         if (hidden === false) {
@@ -403,7 +433,9 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
     }
     async function adminConfig({ token, room, patch }) {
         adminAuth(token);
-        const r = roomOf(room);
+        const rr = await loadRoom(room);
+        forbidDm(rr);
+        const r = rr.id;
         const p = patch && typeof patch === "object" ? patch : {};
         const cfg = readCfg(await ex({ op: "get", key: K.cfg(r) }));
         const bad = (m) => { throw new ChatError(400, "bad-config", m); };
@@ -421,7 +453,9 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
     }
     async function adminClear({ token, room }) {
         adminAuth(token);
-        const r = roomOf(room);
+        const rr = await loadRoom(room);
+        forbidDm(rr);
+        const r = rr.id;
         const cfg = readCfg(await ex({ op: "get", key: K.cfg(r) }));
         cfg.clearedAt = now();
         await exec([{ op: "del", key: K.msgs(r) }, { op: "del", key: K.hid(r) }, { op: "del", key: K.reported(r) }, { op: "del", key: K.ok(r) }]);
@@ -429,10 +463,140 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
         return { ok: true };
     }
 
+    // ---- 部屋(DM・グループ)の作成・参加・一覧・退出 ----
+    // 入っている(名前を決めた)人かどうかを確かめる。部屋を作る・入る・招待コードを作るのに必要
+    async function requireJoined(uk) {
+        if (!parse(await ex({ op: "get", key: K.u(uk) }))) throw new ChatError(401, "need-join", MSG.needJoin);
+    }
+    async function newInvite(roomId) {
+        const code = randomId(8); // 12文字(base64url)。他の部屋のIDとは別の名前空間(wkc:invite:)なので十分
+        await ex({ op: "set", key: K.invite(code), value: roomId, ttl: L.inviteTtlSec });
+        return code;
+    }
+    async function createRoom({ token, type, name }) {
+        assertOpen();
+        const me = need(token);
+        if (type !== "dm" && type !== "group") throw new ChatError(400, "bad-type", "部屋の種類が正しくありません。");
+        await requireJoined(me.uk);
+        const count = await ex({ op: "scard", key: K.urooms(me.uk) });
+        if (count >= L.maxRoomsPerUser) throw new ChatError(429, "too-many-rooms", "作れる・入れる部屋の数が上限です。要らない部屋から抜けてください。");
+        let roomName = "";
+        if (type === "group") {
+            const main = await snapshot("main");
+            const chk = T.checkName(name, { maxChars: L.groupNameMax, extraWords: main.cfg.words });
+            if (!chk.ok) throw new ChatError(400, chk.code, chk.reason);
+            roomName = chk.name;
+        }
+        let id = null;
+        for (let i = 0; i < 5 && !id; i++) {
+            const cand = randomId(9); // 12文字(base64url)
+            if (!(await ex({ op: "get", key: K.room(cand) }))) id = cand;
+        }
+        if (!id) throw new ChatError(500, "error", "部屋を作れませんでした。もう一度お試しください。");
+        const room = { id, type, name: roomName, members: [me.uk], createdBy: me.uk, createdAt: now() };
+        await saveRoom(room);
+        await ex({ op: "sadd", key: K.urooms(me.uk), member: id, ttl: L.roomTtlSec });
+        if (type === "group") await ex({ op: "sadd", key: K.groups(), member: id });
+        const invite = await newInvite(id);
+        return { ok: true, room: roomView(room, me.uk), invite };
+    }
+    async function joinRoom({ token, code }) {
+        assertOpen();
+        const me = need(token);
+        await requireJoined(me.uk);
+        const c = typeof code === "string" ? code.trim() : "";
+        if (!c) throw new ChatError(400, "bad-code", "招待コードを入力してください。");
+        const roomId = await ex({ op: "get", key: K.invite(c) });
+        if (!roomId) throw new ChatError(404, "bad-code", "その招待コードは使えません(すでに使われたか、間違っています)。");
+        const room = await loadRoom(roomId);
+        if (room.members.includes(me.uk)) return { ok: true, room: roomView(room, me.uk), already: true };
+        const count = await ex({ op: "scard", key: K.urooms(me.uk) });
+        if (count >= L.maxRoomsPerUser) throw new ChatError(429, "too-many-rooms", "作れる・入れる部屋の数が上限です。要らない部屋から抜けてください。");
+        const cap = roomCap(room.type);
+        if (room.members.length >= cap) throw new ChatError(409, "room-full", room.type === "dm" ? "この招待は、もう使われています。" : "このグループは満員です。");
+        room.members.push(me.uk);
+        await saveRoom(room);
+        await ex({ op: "sadd", key: K.urooms(me.uk), member: room.id, ttl: L.roomTtlSec });
+        if (room.members.length >= cap) await ex({ op: "del", key: K.invite(c) }); // 満員になった招待コードは、使い回せないようにする
+        return { ok: true, room: roomView(room, me.uk) };
+    }
+    async function myRooms({ token }) {
+        assertOpen();
+        const me = need(token);
+        const ids = await ex({ op: "smembers", key: K.urooms(me.uk) });
+        const raws = await exec(ids.map((id) => ({ op: "get", key: K.room(id) })));
+        const list = raws.map(parse).filter(Boolean);
+        // DM は「自分」ではなく「相手」の、いまの名前で表示する(部屋そのものに名前は無い)
+        const others = list.filter((r) => r.type === "dm").map((r) => r.members.find((u) => u !== me.uk)).filter(Boolean);
+        const otherRaws = await exec(others.map((uk) => ({ op: "get", key: K.u(uk) })));
+        const otherName = new Map(others.map((uk, i) => [uk, parse(otherRaws[i])]));
+        const views = list.map((r) => {
+            const v = roomView(r, me.uk);
+            if (r.type === "dm") {
+                const otherUk = r.members.find((u) => u !== me.uk);
+                const other = otherUk ? otherName.get(otherUk) : null;
+                v.name = other ? other.name : "(抜けました)";
+            }
+            return v;
+        });
+        views.sort((a, b) => (a.type === b.type ? 0 : a.type === "dm" ? -1 : 1) || a.name.localeCompare(b.name, "ja"));
+        return { ok: true, rooms: [{ id: "main", type: "main", name: rooms.main, memberCount: null, mine: false }, ...views] };
+    }
+    async function leaveRoom({ token, room }) {
+        assertOpen();
+        const me = need(token);
+        if (!room || room === "main") throw new ChatError(400, "cant-leave", "この部屋からは抜けられません。");
+        const r = await loadRoom(room);
+        requireMember(r, me.uk);
+        r.members = r.members.filter((uk) => uk !== me.uk);
+        await ex({ op: "srem", key: K.urooms(me.uk), member: r.id });
+        if (!r.members.length) {
+            await exec([
+                { op: "del", key: K.room(r.id) }, { op: "del", key: K.msgs(r.id) }, { op: "del", key: K.hid(r.id) },
+                { op: "del", key: K.cfg(r.id) }, { op: "del", key: K.reported(r.id) }, { op: "del", key: K.ok(r.id) },
+            ]);
+            if (r.type === "group") await ex({ op: "srem", key: K.groups(), member: r.id });
+        } else {
+            await saveRoom(r);
+        }
+        return { ok: true };
+    }
+    async function renameRoom({ token, room, name }) {
+        assertOpen();
+        const me = need(token);
+        const r = await loadRoom(room);
+        if (r.type !== "group") throw new ChatError(400, "cant-rename", "この部屋の名前は変えられません。");
+        requireMember(r, me.uk);
+        const main = await snapshot("main");
+        const chk = T.checkName(name, { maxChars: L.groupNameMax, extraWords: main.cfg.words });
+        if (!chk.ok) throw new ChatError(400, chk.code, chk.reason);
+        r.name = chk.name;
+        await saveRoom(r);
+        return { ok: true, room: roomView(r, me.uk) };
+    }
+    async function roomInvite({ token, room }) {
+        assertOpen();
+        const me = need(token);
+        const r = await loadRoom(room);
+        if (r.type === "main") throw new ChatError(400, "cant-invite", "この部屋の招待コードは作れません。");
+        requireMember(r, me.uk);
+        if (r.members.length >= roomCap(r.type)) throw new ChatError(409, "room-full", "これ以上は入れません。");
+        return { ok: true, code: await newInvite(r.id) };
+    }
+    async function adminRooms({ token }) {
+        adminAuth(token);
+        const ids = await ex({ op: "smembers", key: K.groups() });
+        const raws = await exec(ids.map((id) => ({ op: "get", key: K.room(id) })));
+        const list = raws.map(parse).filter(Boolean).map((r) => ({ id: r.id, name: r.name, memberCount: r.members.length }));
+        list.sort((a, b) => a.name.localeCompare(b.name, "ja"));
+        return { ok: true, rooms: [{ id: "main", name: rooms.main, memberCount: null }, ...list] };
+    }
+
     return {
         L, closed: () => closed, rooms,
         join, poll, send, report,
-        adminLogin, adminAuth, adminState, adminHide, adminBan, adminUnban, adminConfig, adminClear,
+        createRoom, joinRoom, myRooms, leaveRoom, renameRoom, roomInvite,
+        adminLogin, adminAuth, adminState, adminHide, adminBan, adminUnban, adminConfig, adminClear, adminRooms,
         _parseToken: parseToken,
     };
 }

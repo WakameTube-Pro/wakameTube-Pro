@@ -9,6 +9,7 @@
     <script src="https://code.jquery.com/jquery-3.5.1.js"></script>
     <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
     <script src="/js/tube.js"></script>
+<script src="/js/wkt-prefs.js" defer></script>
     <title>エラー</title>
 <style>
         .controlPanel {
@@ -112,7 +113,11 @@
                 </select>
                 <button onclick="changeServer()" class="mt-4 px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300">変更</button>
                 <br>
+                <% if (typeof serverOrderCustom !== 'undefined' && serverOrderCustom) { %>
+                <p class="text-center text-lg mb-6 mt-6">サーバーは、再生方法の設定で決めた優先順位の順に並べています。上から順番に試して下さい。</p>
+                <% } else { %>
                 <p class="text-center text-lg mb-6 mt-6">サーバーは上から順番に試して下さい。デフォルトでInvidiousを使っているので、無理だった場合はAceThinkerから試してみてね</p>
+                <% } %>
             <% } else { %>
                 <p class="text-center text-lg mb-6">埋め込み再生を選択中です</p>
                 <p class="text-center text-lg mb-6">YouTubeから動画情報をうまく取得できませんでした。<br>時間をおいて試してみて下さい。</p>
@@ -149,6 +154,7 @@
                 </label>
             </div>
         </div>
+        <div id="wktPrefsMount"></div>
         <button id="saveSettings" type="button" class="w-full bg-gray-700 py-2 hover:text-white p-2 rounded mb-2">💾 設定を保存</button>
     </div>
 

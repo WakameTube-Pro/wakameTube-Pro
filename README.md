@@ -9,10 +9,11 @@ pinned: false
 
 # わかめtube Proへようこそ！
 
-もう開発が終了したわかめtubeに [@toka-kun](https://github.com/toka-kun) が改良を加えているものです。大幅に強化しています。
+もう開発が終了したわかめtubeに [@toka-kun](https://github.com/toka-kun) が改良を加えたものを、さらに Claude を使って拡張しているものです。YouTube まわりの機能そのものは大きくは変わっていませんが、主にゲーム・ツールが増えています。
 
 - わかめtubeのレポジトリは[こちら](https://github.com/wakame02/wkt)
 - わかめtube Plusのレポジトリは[こちら](https://github.com/toka-kun/wkt-Plus)
+- わかめtube Proのレポジトリは[こちら](https://github.com/WakameTube-Pro/wakameTube-Pro)
 
 ## Unforkのお知らせ
 
@@ -249,6 +250,13 @@ pinned: false
 - 2026/12/13 - **ver.1.6.1** サイトの名称を「わかめtube-pro」に変更(ホームの見出し・ブラウザのタブ名・共有時の表示・ヘルプ・ゲーム一覧の見出し・README の見出し・render.yaml・package.json など)。利用者の履歴・お気に入りの保存データ、過去のバックアップ、アクセスカウンター、上流(わかめtube Plus)のクレジット・ライセンスの表記は、変更していない。チャットの予約名に「わかめtube-pro運営」を追加
 - 2026/12/14 - **ver.1.6.2** サイトの名称を「わかめtube Pro」にそろえ、名称の後ろの「by ZZzzzzNN」を外した(ver.1.6.1 で「わかめtube-pro」にした箇所と同じ場所)。保存データのキー・過去のバックアップ・アクセスカウンター・上流(わかめtube Plus)のクレジットとライセンスの表記は、これまでどおり変更していない。ヘルプにある Scratch アカウントの案内も、そのまま
 - 2026/12/15 - **ver.1.6.3** ログイン画面の「認証コード」を、環境変数 `LOGIN_PASSWORD` ではなくコード(`server/auth.js`)に固定で書く方式に変更し、認証コードを `wakame` にした。`LOGIN_PASSWORD` を設定していても使われない(あっても無視する)。`SESSION_SECRET`(32文字以上)は、今までどおり必要
+- 2026/12/16 - **ver.1.7.0** 再生方法の設定(「通常」を選んだときだけ出る欄)で、**最初に試すサーバーの優先順位**と**最初に選ぶ画質**を決められるようにした。設定は Cookie(`wktServers` / `wktQuality`)に保存し、保存ボタンを押したときに書く。決めていなければ今までどおり(invidious から、画質は統合があれば統合)。再生できないときのサーバーの自動切替も、決めた順に進む。ホーム・動画ページ・エラー画面・Edu・Nocookie の再生方法の設定画面に共通で出る(`public/js/wkt-prefs.js`)。サーバー側の読み取りと画質の選び方は `server/playback-prefs.js`。ヘルプに項目と版の履歴を追加
+- 2026/12/16 - **ver.1.7.1** ホーム左上のアクセスカウンターをリセットした。カウンターは外部サービス(count.getloli.com)の画像で、数字は向こう側に「名前」ごとに保存されている。そのため、`views/tube/home.ejs` の名前を `wkt-plus` から `wakametube-pro-20261216` に変えて、0から数え直すようにした(画像を開くたびに1増える)。もう一度リセットしたいときは、この名前(URLの `@…` と `name=…` の2か所)を別の名前に変える。他の画面のカウンター(`views/other/sia` はSiaTube側のもの)は触っていない
+- 2026/12/16 - **ver.1.7.2** 通信を暗号化するようにした。手前のプロキシ(Render/Railway/Koyeb/Vercel/Netlifyなど)が`X-Forwarded-Proto: http`(＝実際の接続が暗号化されていない)と伝えてきたときは、同じ内容を`https://`へ送り直す(308転送。ログイン・ログアウトのようなPOSTも、方式とデータを保ったまま)。すでにHTTPSのときは、`Strict-Transport-Security`を付けて、次回以降もブラウザがHTTPSだけを使うようにする。ヘッダーが無い環境(ローカルでの動作確認・自動テスト)には何もしない。`server.js`の18〜75行(認証・CORSまわり)は変えておらず、追加分はその直後に置いた
+- 2026/12/16 - **ver.1.7.3** `/tools`（プロキシ＆ツール）の「プロキシ」欄に「Utopia Proxy」を追加した。HTTP/TCP/SMTPなどを中継できるプロキシのライブラリ(GitHub: https://github.com/utopia-php/proxy。PHP/Swoole製)への案内で、このサイト内で動く機能として組み込んだわけではない(ソースコードを見るだけのリンク。他のカードのような `/tools/emb` 経由の埋め込みではなく、Braveの項目と同じ外部リンク)
+- 2026/12/16 - **ver.1.7.4** `/tools`(プロキシ＆ツール)の「その他のツール」欄に「NEBULA Virtual Economy」を追加した。学校アカウント(tanabe.ed.jp)のGoogle Apps Scriptで動くWebアプリで、既存の「AI Chat by Puter.js」「リアルタイム地震監視 RTEM」などと同じ、`/tools/emb?id=neb`経由の**埋め込み**(iframe。戻る・全画面ボタンつきの枠の中に表示)にした。前回(ver.1.7.3)の「Utopia Proxy」は搭載できないPHPライブラリの紹介リンクだったが、今回は依頼どおり「搭載ではなく埋め込み」にしている。埋め込み先のURLは`views/tools/emb.ejs`の`siteMap`に追加
+- 2026/12/16 - **ver.1.7.5** README冒頭の紹介文に「わかめtube Proのレポジトリ」(https://github.com/WakameTube-Pro/wakameTube-Pro)を追加し、紹介文も現状(YouTube機能は大きく変わっていないが主にゲーム・ツールが増えている)に合わせて更新した。クレジットにもClaude(Anthropic)を追加(ver.1.5.0以降のゲーム・ツールの多くを作成)。Scratch側の説明文を元にした
+- 2026/12/16 - **ver.1.8.0** チャットに、最初からある「全体チャット」のほかに、利用者どうしが作れる **DM(2人だけの部屋)** と **グループ(名前つき・複数人)** を追加した。どちらも「部屋」ボタンから、招待コード(1回使うと消える)で増やす。管理人は「全体チャット」と「グループ」は今までどおり見られるが、**DMは一覧にも出てこず、一切見られない**。部屋ごとに、ゆっくりモードなどの設定も独立。あわせて、ログインの「認証コード」(`server/auth.js`)とチャットの管理人パスワード(`CHAT_ADMIN_PASSWORD`)のどちらも、**環境変数で設定できる**ようにした(`LOGIN_PASSWORD` を設定しなければ、今までどおり `wakame` のまま動く。`CHAT_ADMIN_PASSWORD` はver.1.6.0から環境変数のまま変更なし)。くわしい設計・制限(作れる部屋数の上限など)は引き継ぎ資料を参照
 
 ---
 
@@ -301,6 +309,8 @@ pinned: false
   - リアルタイム地震監視 RTEM
 - [@Hikari_5544-1](https://gitlab.com/Hikari_5544-1) (GitLab)
   - ゲーム
+- Claude (Anthropic)
+  - ver.1.5.0 以降に追加された、ゲーム・ツールの多くを作成
 
 ---
 

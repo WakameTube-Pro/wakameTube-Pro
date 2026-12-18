@@ -1,11 +1,11 @@
 "use strict";
 // 認証(ログイン・セッション)をまとめたモジュール。
-// パスワード(ログイン画面の「認証コード」)は、環境変数ではなくこのファイルの LOGIN_PASSWORD に固定で書いてある。
+// パスワード(ログイン画面の「認証コード」)は、環境変数 LOGIN_PASSWORD を優先して使う。設定していなければ "wakame" になる。
 // セッションは SESSION_SECRET で署名したCookieで表す(サーバー側に保存しない)。
 const crypto = require("crypto");
 
-// 認証コード。変えたいときはここを書き換える(環境変数 LOGIN_PASSWORD は使わない)
-const LOGIN_PASSWORD = "wakame";
+// 認証コード。環境変数 LOGIN_PASSWORD を設定すればそちらになり、設定していなければ既定の "wakame" のまま動く
+const LOGIN_PASSWORD = process.env.LOGIN_PASSWORD || "wakame";
 
 const COOKIE_NAME = "wkt_session";
 // 別サイトのiframe内で保持されるように、Partitioned 版も併せて発行する
@@ -21,7 +21,7 @@ function getSecret() {
   return secret.length >= MIN_SECRET_LENGTH ? secret : null;
 }
 
-// ログインを受け付けられる状態か(署名用シークレット SESSION_SECRET が必要。パスワードはコードに固定)
+// ログインを受け付けられる状態か(署名用シークレット SESSION_SECRET が必要。パスワードは環境変数か既定値)
 function isConfigured() {
   return Boolean(getSecret());
 }

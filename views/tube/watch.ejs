@@ -10,6 +10,7 @@
     <script src="https://code.jquery.com/jquery-3.5.1.js"></script>
     <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
     <script src="/js/tube.js"></script>
+<script src="/js/wkt-prefs.js" defer></script>
     <script src="/js/watch.js"></script>
     <link rel="apple-touch-icon" href="/wkt/back/vi/<%= videoId %>/maxresdefault.jpg">
     <script>
@@ -242,6 +243,10 @@
                         });
                     }
                     if (defaultStreamIndex < 0 && streamList.length > 0) defaultStreamIndex = 0;
+                    // 設定画面で決めた画質があれば、それに一番近いものを最初に選ぶ (番号はサーバーが決めて渡す。無ければ上の選び方のまま)
+                    if (typeof preferredStreamIndex === 'number' && preferredStreamIndex >= 0 && streamList[preferredStreamIndex] && streamList[preferredStreamIndex].url) {
+                        defaultStreamIndex = preferredStreamIndex;
+                    }
                     const initialStream = streamList[defaultStreamIndex] || { url: '', container: 'mp4', name: 'Unknown' };
                     const initialMime = isHlsStream(initialStream)
                         ? 'application/x-mpegURL'
@@ -647,6 +652,7 @@
                     </div>
                 </div>
 
+                <div id="wktPrefsMount"></div>
                 <button id="saveSettings" class="control-button w-full bg-gray-700 py-2 hover:text-white p-2 rounded mb-2">💾 設定を保存</button>
             </div>
             </div><!-- /tab-stack -->

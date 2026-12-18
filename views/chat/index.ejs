@@ -60,11 +60,12 @@
         [hidden] { display: none !important; }
     </style>
 </head>
-<body data-closed="<%= closed || '' %>" data-max="<%= limits.maxChars %>" data-name-max="<%= limits.nameMax %>">
+<body data-closed="<%= closed || '' %>" data-max="<%= limits.maxChars %>" data-name-max="<%= limits.nameMax %>" data-group-name-max="<%= limits.groupNameMax %>">
 
 <header class="bar">
     <a class="btn ghost small" href="/">← 戻る</a>
-    <h1>💬 チャット <span class="hint">（<%= roomName %>）</span></h1>
+    <h1>💬 チャット <span class="hint" id="roomTitle">（<%= roomName %>）</span></h1>
+    <button id="roomsBtn" class="btn ghost small" type="button">部屋</button>
     <button id="rulesBtn" class="btn ghost small" type="button">ルール</button>
 </header>
 <div id="notice" class="notice" hidden></div>
@@ -137,14 +138,50 @@
     </div>
 </section>
 
+<!-- 部屋(全体チャット・DM・グループ)の一覧 -->
+<section id="roomsScreen" class="screen" hidden style="position:fixed;inset:0;background:var(--bg);z-index:30">
+    <div class="card" style="max-width:480px">
+        <h2>部屋</h2>
+        <p class="hint">全体チャットのほかに、知り合いと2人だけの「DM」や、名前を決めた「グループ」を作れます。管理人は、全体チャットとグループは見られますが、DMは見られません。</p>
+        <ul id="roomList" style="list-style:none;margin:0 0 12px;padding:0"></ul>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <button id="makeGroupBtn" class="btn small ghost" type="button">＋ グループを作る</button>
+            <button id="makeDmBtn" class="btn small ghost" type="button">＋ DMを作る</button>
+        </div>
+        <div id="makeGroupForm" hidden style="margin-bottom:10px">
+            <label for="groupNameInput" class="hint">グループ名</label>
+            <input id="groupNameInput" class="field" type="text" autocomplete="off" placeholder="例: ゲーム部">
+            <p style="margin:8px 0 0"><button id="groupCreateBtn" class="btn small" type="button">作る</button> <button id="groupCreateCancel" class="btn small ghost" type="button">やめる</button></p>
+        </div>
+        <p id="roomsErr" class="err" role="alert"></p>
+
+        <div id="inviteBox" hidden style="margin:10px 0;padding:10px;border:1px dashed var(--line);border-radius:8px">
+            <div class="hint">招待コード（知り合いに送って、下の欄に入れてもらってください。1回使うと消えます）</div>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+                <code id="inviteCode" style="flex:1;overflow-wrap:anywhere;font-size:1.05rem"></code>
+                <button id="inviteCopy" class="btn small ghost" type="button">コピー</button>
+            </div>
+        </div>
+
+        <label for="joinCodeInput" class="hint">招待コードで参加する</label>
+        <div style="display:flex;gap:8px">
+            <input id="joinCodeInput" class="field" type="text" autocomplete="off" placeholder="招待コード">
+            <button id="joinCodeBtn" class="btn small" type="button">参加</button>
+        </div>
+
+        <p style="margin-top:14px"><button id="roomsClose" class="btn ghost" type="button">閉じる</button></p>
+    </div>
+</section>
+
 <script>
 (function () {
     'use strict';
     var $ = function (s) { return document.querySelector(s); };
     var B = document.body;
-    var MAX = Number(B.dataset.max) || 200, NAME_MAX = Number(B.dataset.nameMax) || 12;
+    var MAX = Number(B.dataset.max) || 200, NAME_MAX = Number(B.dataset.nameMax) || 12, GROUP_NAME_MAX = Number(B.dataset.groupNameMax) || 24;
     var TOKEN_KEY = 'wktChat.token', NAME_KEY = 'wktChat.name', TAG_KEY = 'wktChat.tag', MUTE_KEY = 'wktChat.mute';
-    var ROOM = 'main';
+    var ROOM = 'main', ROOM_NAME = '<%- JSON.stringify(roomName) %>', ROOM_TYPE = 'main';
 
     // ---- 小さな道具 ----
     var LS = {
@@ -174,6 +211,7 @@
 
     // ---- 画面の切り替え ----
     var screens = { closed: $('#closedScreen'), join: $('#joinScreen'), chat: $('#chat') };
+    function setRoomTitle(name) { $('#roomTitle').textContent = '（' + name + '）'; }
     function showScreen(name) {
         Object.keys(screens).forEach(function (k) { show(screens[k], k === name); });
         if (name !== 'chat') stopPolling(); 
@@ -215,6 +253,110 @@
         renderMuted();
         startPolling();
     }
+    function switchRoom(id, name, type) {
+        if (id === ROOM) { show($('#roomsScreen'), false); return; }
+        stopPolling();
+        ROOM = id; ROOM_NAME = name; ROOM_TYPE = type || 'group';
+        setRoomTitle(name);
+        list.textContent = ''; seen = new Set(); after = 0; clearedAt = null; restoredAt = null; failures = 0;
+        show($('#roomsScreen'), false);
+        show($('#newer'), false);
+        startPolling();
+    }
+
+    // ---- 部屋(全体チャット・DM・グループ)の一覧・作成・参加 ----
+    var roomsErr = $('#roomsErr'), inviteBox = $('#inviteBox');
+    function roomsMsg(m) { roomsErr.textContent = m || ''; }
+    function showInvite(code) {
+        $('#inviteCode').textContent = code;
+        show(inviteBox, true);
+    }
+    function roomRow(r) {
+        var li = document.createElement('li');
+        li.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)';
+        var label = document.createElement('button'); label.type = 'button'; label.className = 'btn ghost small';
+        label.style.cssText = 'flex:1;justify-content:flex-start;text-align:left';
+        var icon = r.type === 'main' ? '📣 ' : r.type === 'dm' ? '👤 ' : '👥 ';
+        label.textContent = icon + r.name + (r.id === ROOM ? '（いまの部屋）' : '');
+        label.addEventListener('click', function () { switchRoom(r.id, r.name, r.type); });
+        li.appendChild(label);
+        if (r.type !== 'main') {
+            if (r.type === 'group') {
+                var rename = document.createElement('button'); rename.type = 'button'; rename.className = 'btn ghost small'; rename.textContent = '名前';
+                rename.addEventListener('click', async function () {
+                    var name = window.prompt('新しいグループ名', r.name);
+                    if (name === null) return;
+                    var res = await api('POST', '/rooms/rename', { room: r.id, name: name });
+                    if (!res.ok) { roomsMsg(res.message || '名前を変えられませんでした。'); return; }
+                    if (r.id === ROOM) { ROOM_NAME = res.room.name; setRoomTitle(res.room.name); }
+                    loadRooms();
+                });
+                li.appendChild(rename);
+                var inv = document.createElement('button'); inv.type = 'button'; inv.className = 'btn ghost small'; inv.textContent = '招待';
+                inv.addEventListener('click', async function () {
+                    var res = await api('POST', '/rooms/invite', { room: r.id });
+                    if (res.ok) showInvite(res.code); else roomsMsg(res.message || '招待コードを作れませんでした。');
+                });
+                li.appendChild(inv);
+            }
+            var leave = document.createElement('button'); leave.type = 'button'; leave.className = 'btn ghost small'; leave.textContent = '抜ける';
+            leave.addEventListener('click', async function () {
+                var res = await api('POST', '/rooms/leave', { room: r.id });
+                if (!res.ok) { roomsMsg(res.message || '抜けられませんでした。'); return; }
+                if (r.id === ROOM) switchRoom('main', ROOM_NAME_MAIN, 'main');
+                loadRooms();
+            });
+            li.appendChild(leave);
+        }
+        return li;
+    }
+    var ROOM_NAME_MAIN = ROOM_NAME; // 「ひろば」= 最初の部屋名。抜けたあとに戻る先
+    async function loadRooms() {
+        roomsMsg(''); show(inviteBox, false);
+        var res = await api('GET', '/rooms');
+        var ul = $('#roomList'); ul.textContent = '';
+        if (!res.ok) { roomsMsg(res.message || '部屋の一覧を読み込めませんでした。'); return []; }
+        res.rooms.forEach(function (r) { ul.appendChild(roomRow(r)); });
+        return res.rooms; // DMの表示名(相手の名前)は、ここで解決したものを使う(参加直後の切り替えのため)
+    }
+    $('#roomsBtn').addEventListener('click', function () { show($('#roomsScreen'), true); loadRooms(); });
+    $('#roomsClose').addEventListener('click', function () { show($('#roomsScreen'), false); });
+    $('#makeDmBtn').addEventListener('click', async function () {
+        roomsMsg('');
+        var res = await api('POST', '/rooms/create', { type: 'dm' });
+        if (!res.ok) { roomsMsg(res.message || '作れませんでした。'); return; }
+        await loadRooms(); showInvite(res.invite);
+    });
+    $('#makeGroupBtn').addEventListener('click', function () { show($('#makeGroupForm'), true); $('#groupNameInput').focus(); });
+    $('#groupCreateCancel').addEventListener('click', function () { show($('#makeGroupForm'), false); $('#groupNameInput').value = ''; });
+    $('#groupNameInput').setAttribute('maxlength', String(GROUP_NAME_MAX * 2));
+    $('#groupCreateBtn').addEventListener('click', async function () {
+        roomsMsg('');
+        var name = $('#groupNameInput').value;
+        var res = await api('POST', '/rooms/create', { type: 'group', name: name });
+        if (!res.ok) { roomsMsg(res.message || '作れませんでした。'); return; }
+        $('#groupNameInput').value = ''; show($('#makeGroupForm'), false);
+        await loadRooms(); showInvite(res.invite);
+    });
+    $('#groupNameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) $('#groupCreateBtn').click(); });
+    $('#joinCodeBtn').addEventListener('click', async function () {
+        roomsMsg('');
+        var code = $('#joinCodeInput').value;
+        var res = await api('POST', '/rooms/join', { code: code });
+        if (!res.ok) { roomsMsg(res.message || '参加できませんでした。'); return; }
+        $('#joinCodeInput').value = '';
+        var list = await loadRooms();
+        if (!res.already) {
+            var matched = list.filter(function (x) { return x.id === res.room.id; })[0];
+            switchRoom(res.room.id, matched ? matched.name : res.room.name, res.room.type);
+        }
+    });
+    $('#joinCodeInput').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) $('#joinCodeBtn').click(); });
+    $('#inviteCopy').addEventListener('click', async function () {
+        var code = $('#inviteCode').textContent;
+        try { await navigator.clipboard.writeText(code); toast('コピーしました。'); }
+        catch (e) { toast('コピーできませんでした。手で選んでコピーしてください。'); }
+    });
 
     // ---- 発言の表示 ----
     function hue(tag) { return parseInt(tag, 16) % 360; }

@@ -67,6 +67,13 @@
     <!-- 管理 -->
     <div id="dash" hidden>
         <section class="card">
+            <h2>部屋</h2>
+            <p class="hint">全体チャットと、利用者が作った「グループ」を見られます。DM(2人だけの部屋)は、管理人も見られません。</p>
+            <label class="l" for="roomSel">見る部屋</label>
+            <select id="roomSel" class="field" style="width:100%;max-width:320px"></select>
+        </section>
+
+        <section class="card">
             <h2>いまの状態</h2>
             <p id="status" class="hint"></p>
             <p><button id="autoOff" class="btn small ghost" type="button" hidden>自動ゆっくりモードを解除</button>
@@ -114,6 +121,21 @@
     'use strict';
     var $ = function (s) { return document.querySelector(s); };
     var KEY = 'wktChatAdmin.token', ROOM = 'main';
+    var roomSel = $('#roomSel');
+    async function loadRoomList() {
+        var r = await api('GET', '/admin/rooms');
+        if (!r.ok) return;
+        var cur = roomSel.value || 'main';
+        roomSel.textContent = '';
+        r.rooms.forEach(function (rm) {
+            var op = document.createElement('option'); op.value = rm.id;
+            op.textContent = rm.name + (rm.memberCount != null ? '（' + rm.memberCount + '人）' : '');
+            roomSel.appendChild(op);
+        });
+        roomSel.value = r.rooms.some(function (rm) { return rm.id === cur; }) ? cur : 'main';
+        ROOM = roomSel.value;
+    }
+    roomSel.addEventListener('change', function () { ROOM = roomSel.value; load(); });
     var token = ''; try { token = sessionStorage.getItem(KEY) || ''; } catch (e) {}
     var timer = 0;
     function show(el, on) { el.hidden = !on; }
@@ -229,7 +251,7 @@
         var r = await api('POST', '/admin/clear', { room: ROOM }); toast(r.ok ? '全部消しました。' : r.message); load();
     });
 
-    function start() { load(); clearInterval(timer); timer = setInterval(function () { if (!document.hidden) load(); }, 10000); }
+    function start() { loadRoomList().then(load); clearInterval(timer); timer = setInterval(function () { if (!document.hidden) load(); }, 10000); }
     if (document.body.dataset.closed) { show($('#closed'), true); return; }
     if (token) start(); else showLogin('');
 })();

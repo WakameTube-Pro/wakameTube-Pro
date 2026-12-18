@@ -74,6 +74,21 @@ app.use((req, res, next) => {
     res.redirect(302, "/login");
 });
 
+// 通信の暗号化(常にHTTPSを使う)。
+// trust proxy が有効なので、手前のプロキシ(Render/Railway/Koyeb/Vercel/Netlifyなど)が
+// X-Forwarded-Proto: http と伝えてきたとき(＝実際の接続が暗号化されていないとき)だけ、
+// https:// へ 308(メソッドとボディを保ったまま転送)で送り直す。
+// ヘッダーが無いとき(ローカルでの動作確認や自動テストのように、素のhttpを直接話す環境)は何もしない。
+app.use((req, res, next) => {
+    if (req.secure || req.headers["x-forwarded-proto"] === undefined) return next();
+    return res.redirect(308, `https://${req.headers.host}${req.originalUrl}`);
+});
+// すでにHTTPSのときは、このサイトは今後もHTTPSだけを使うとブラウザに覚えさせる(HSTS)
+app.use((req, res, next) => {
+    if (req.secure) res.set("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
+    next();
+});
+
 app.get('/', (req, res) => {
   if (req.query.r === 'y') {
     res.render("home/index");

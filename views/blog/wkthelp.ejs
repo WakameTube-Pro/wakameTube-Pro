@@ -172,6 +172,20 @@
       </div>
       <div class="faq-item bg-gray-800 rounded-lg shadow-md">
         <button class="faq-btn w-full text-left px-6 py-4 flex justify-between items-center text-lg font-medium text-gray-200 hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" aria-expanded="false">
+          <span class="faq-title">通常再生: 最初に使うサーバーと画質を決めたい</span>
+          <svg class="h-6 w-6 transform transition-transform duration-200 faq-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+          </svg>
+        </button>
+        <div class="faq-content px-6 py-4 hidden bg-gray-700 text-gray-300">
+          <p>ホームや動画ページの「<strong>再生方法</strong>」の設定で「通常」を選ぶと、<strong>通常のときの設定（サーバーから取得）</strong>が出ます。<br><br>
+          <strong>サーバーの優先順位</strong>: 「↑」「↓」で並べ替えます。いちばん上のサーバーを最初に使い、再生できないときは上から順に切り替えます。<br>
+          <strong>最初に選ぶ画質</strong>: 「おまかせ」「いちばん高画質」「1080p」〜「144p」から選べます。その画質が無い動画では、いちばん近い画質になります。「おまかせ」は、これまでどおり音声つきの画質があればそれを選びます。<br><br>
+          変更は「保存」を押すと反映され、このブラウザに覚えます。「初期設定に戻す」で元に戻せます。動画ページの「サーバーを変える」「画質を選択」で、その動画だけ別のものにすることもできます。</p>
+        </div>
+      </div>
+      <div class="faq-item bg-gray-800 rounded-lg shadow-md">
+        <button class="faq-btn w-full text-left px-6 py-4 flex justify-between items-center text-lg font-medium text-gray-200 hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" aria-expanded="false">
           <span class="faq-title">通常再生: 各サーバーの違いがわからない！</span>
           <svg class="h-6 w-6 transform transition-transform duration-200 faq-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
@@ -257,7 +271,7 @@
         <div class="faq-content px-6 py-4 hidden bg-gray-700 text-gray-300">
           <p>通常再生で動画を読み込めないと、次の順に自動で切り替えます。<br>
           ① 同じサーバーの別の画質（最大3回）<br>
-          ② 別のサーバー（順番に）<br>
+          ② 別のサーバー（再生方法の設定で決めた優先順位の順に。決めていなければ、初期の順に）<br>
           ③ Education再生<br>
           どれでも再生できなかったときは「すべての方法で再生できませんでした」と表示されます。時間をおいてから、もう一度開いてみてください。</p>
         </div>
@@ -547,6 +561,8 @@
         </button>
         <div class="faq-content px-6 py-4 hidden bg-gray-700 text-gray-300">
           <p>UIが大幅に変わったように見えますが、それ以上にバックエンドが強化されています。あなたには非常に多くの選択肢があります:)<br><br>
+          <strong>ver.1.8.0</strong>: チャットに、全体チャットのほかに、利用者どうしが作れる <strong>DM(2人だけ)</strong> と <strong>グループ(複数人)</strong> を追加しました。チャット画面の「部屋」ボタンから、招待コードで作ったり参加したりできます。管理人は、全体チャットとグループは見られますが、DMは一切見られません(一覧にも出ません)<br><br>
+          <strong>ver.1.7.0</strong>: 再生方法の設定（「通常」）で、最初に試すサーバーの優先順位と、最初に選ぶ画質を決められるようにしました。再生できないときのサーバーの自動切替も、決めた順に進みます<br><br>
           <strong>ver.1.6.2</strong>: サイトの名称を「わかめtube Pro」にそろえました（名前の後ろの「by ZZzzzzNN」は外しました）。保存してある履歴・お気に入りや、これまでのバックアップは、そのまま使えます<br><br>
           <strong>ver.1.6.1</strong>: サイトの名称を「わかめtube-pro」に変更しました。保存してある履歴・お気に入りや、これまでのバックアップは、そのまま使えます<br><br>
           <strong>ver.1.6.0</strong>: チャットを追加（管理人が設定すると、ホームに出ます）。ルールに同意して入り、通報・非表示・自動のお休みなどで、荒れにくくしています。発言は24時間で消え、IPアドレスは保存しません<br><br>

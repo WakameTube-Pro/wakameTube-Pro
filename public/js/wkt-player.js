@@ -56,9 +56,20 @@
         return auto ? auto.i : pool.length ? pool[0].i : -1;
     }
 
-    // まだ試していない次のサーバー名 (無ければ null)
-    function nextServer(tried, current) {
-        return SERVERS.find((s) => s !== current && !tried.includes(s)) || null;
+    // 設定画面で決めたサーバーの優先順位 (Cookie wktServers。「.」区切り)。
+    // 知らない名前・重複は無視し、書いていないサーバーは既定の順で後ろに足す。無ければ既定の順
+    function serverOrderFrom(cookieValue) {
+        const seen = new Set();
+        const first = [];
+        String(cookieValue || "").split(".").forEach((s) => {
+            if (SERVERS.includes(s) && !seen.has(s)) { seen.add(s); first.push(s); }
+        });
+        return first.concat(SERVERS.filter((s) => !seen.has(s)));
+    }
+
+    // まだ試していない次のサーバー名 (無ければ null)。order を渡すと、その順に探す
+    function nextServer(tried, current, order) {
+        return (order || SERVERS).find((s) => s !== current && !tried.includes(s)) || null;
     }
 
     function parseWatchHref(href) {
@@ -82,7 +93,7 @@
         return { id: ids[j], pos: j + 1, total: ids.length };
     }
 
-    const Logic = { SERVERS, RATES, fmtTime, updateProgress, resumePoint, pickNextStream, nextServer, parseWatchHref, pickRelated, queueNeighbor };
+    const Logic = { SERVERS, RATES, fmtTime, updateProgress, resumePoint, pickNextStream, nextServer, serverOrderFrom, parseWatchHref, pickRelated, queueNeighbor };
     if (typeof module !== "undefined" && module.exports) module.exports = Logic;
     if (typeof window !== "undefined") window.WktPlayerLogic = Logic;
     if (typeof document === "undefined") return;
@@ -503,9 +514,20 @@
         return s && Date.now() - s.at < FB_TTL ? s : { at: Date.now(), servers: [], edu: false };
     }
     function fbSave(s) { s.at = Date.now(); ssSet(FB_KEY, JSON.stringify(s)); }
+    // 利用者が決めた優先順位 (Cookie wktServers)
+    function serverOrder() {
+        const m = document.cookie.match(/(?:^|; )wktServers=([^;]*)/);
+        let v = "";
+        try { v = m ? decodeURIComponent(m[1]) : ""; } catch (e) { v = ""; }
+        return serverOrderFrom(v);
+    }
+    // いま使っているサーバー: ?server= の指定 → 画面の「サーバーを変える」で選ばれているもの(サーバーが使ったもの) → 優先順位の先頭
     function currentServer() {
         const s = qs.get("server");
-        return SERVERS.includes(s) ? s : "invidious";
+        if (SERVERS.includes(s)) return s;
+        const sel = document.getElementById("serverSelect");
+        if (sel && SERVERS.includes(sel.value)) return sel.value;
+        return serverOrder()[0];
     }
 
     function switchStream() {
@@ -540,7 +562,7 @@
         const tried = new Set(st.servers);
         tried.add(currentServer());
         st.servers = Array.from(tried);
-        const next = nextServer(st.servers, currentServer());
+        const next = nextServer(st.servers, currentServer(), serverOrder());
         if (next) {
             fbSave(st);
             saveProgress(true);
