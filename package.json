@@ -1,6 +1,6 @@
 {
   "name": "wakame-tube-pro",
-  "version": "1.8.0",
+  "version": "1.8.7",
   "main": "server.js",
   "license": "MIT",
   "dependencies": {
@@ -8,18 +8,28 @@
     "compression": "^1.8.0",
     "ejs": "^3.1.10",
     "axios": "^1.8.1",
-    "ytsr": "latest",
+    "ytsr": "3.8.4",
     "cookie-parser": "^1.4.7",
     "soundcloud-downloader": "^1.0.0",
     "youtubei.js": "18.3.0",
-    "undici": "latest",
+    "undici": "8.14.1",
     "miniget": "^4.2.3",
     "cors": "^2.8.5",
     "body-parser": "^1.20.2",
     "serverless-http": "^3.2.0",
     "twitch-gql-queries": "1.0.6"
   },
-  "description": "wakame",
+  "description": "わかめtube Pro: わかめtube Plus になかった機能（ゲーム・ツールなど）を追加していく YouTube 視聴サイト",
+  "homepage": "https://github.com/WakameTube-Pro/wakameTube-Pro",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WakameTube-Pro/wakameTube-Pro.git"
+  },
+  "overrides": {
+    "soundcloud-downloader": {
+      "axios": "$axios"
+    }
+  },
   "engines": {
     "node": "24.x"
   },

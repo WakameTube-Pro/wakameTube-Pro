@@ -10,3 +10,7 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 24
+      # ログインに必須。Blueprint(render.yaml)でデプロイすると、ランダムな値が自動で作られる
+      # (ダッシュボードの「Web Service」から手で作る場合は、Environment に自分で追加すること)
+      - key: SESSION_SECRET
+        generateValue: true

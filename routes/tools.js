@@ -4,6 +4,7 @@ const path = require("path");
 const { renderApp, toolBackHref } = require("../server/app-back.js");
 const { isSafeId } = require("../server/safe-id.js");
 const { CHANNELS, pickChannel } = require("../server/solidcraft.js");
+const { getAbemaUrl } = require("../server/abema.js");
 
 // --- ホーム画面 ---
 router.get("/", (req, res) => {
@@ -19,6 +20,14 @@ router.get("/emb", (req, res) => {
 // ?ch=stable|rc|edge で版を選ぶ(許可リスト以外は安定版)。
 router.get("/solidcraft", (req, res) => {
   res.render("tools/solidcraft", { channels: CHANNELS, current: pickChannel(req.query.ch) });
+});
+
+// Choco-Abema (ABEMAを見るためのプロキシ)。サイトには同梱せず、利用者が自分でデプロイした
+// Choco-Abema の公開URL(環境変数 ABEMA_URL)へ、新しいタブで開くリンクを出す。未設定なら設定の手順を案内する。
+router.get("/abema", (req, res) => {
+  // ログインが必要なページなので、CDN(共有キャッシュ)には載せない。設定を変えたらすぐ反映されるよう、ブラウザにも残さない
+  res.set("Cache-Control", "no-store");
+  res.render("tools/abema", { abemaUrl: getAbemaUrl() });
 });
 
 // tool

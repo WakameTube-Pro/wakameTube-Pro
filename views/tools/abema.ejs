@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Choco-Abema（ABEMA）</title>
+    <script src="/js/tailwindcss.js"></script>
+    <link rel="stylesheet" href="/css/page.css">
+    <style>
+        .ab-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 0.9375rem; font-weight: 600; color: #fff; background: #2563eb; border: 0; text-decoration: none; cursor: pointer; }
+        .ab-btn:hover { background: #1d4ed8; }
+        .ab-box { border: 1px solid #374151; border-radius: 12px; background: #1f2937; padding: 16px 18px; }
+        .ab-warn { border-color: #854d0e; background: #422006; color: #fef3c7; }
+        .ab-box ul, .ab-box ol { margin: 8px 0 0 1.25rem; }
+        .ab-box ul { list-style: disc; }
+        .ab-box ol { list-style: decimal; }
+        .ab-box li { margin: 6px 0; line-height: 1.6; }
+        .ab-box code { padding: 1px 6px; border-radius: 6px; background: #111827; color: #fde68a; font-size: 0.875em; word-break: break-all; }
+        .ab-box a { color: #93c5fd; text-decoration: underline; }
+        .ab-warn a { color: #fde68a; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans m-0 p-0">
+<main class="max-w-2xl mx-auto px-4 py-6">
+
+    <p class="mb-4"><a href="/tools" class="ab-btn back-button">← 戻る</a></p>
+
+    <h1 class="text-2xl font-bold mb-2">Choco-Abema <span class="text-sm font-normal text-gray-400">ABEMAを見るためのプロキシ</span></h1>
+    <p class="text-gray-300 mb-6" style="line-height:1.7">
+        Choco-Abema は、ABEMA を中継するサーバーです。このサイトの中には入っておらず、<strong>自分でデプロイした Choco-Abema</strong> を、新しいタブで開きます。
+    </p>
+
+    <% if (abemaUrl) { %>
+    <section class="ab-box mb-6" id="abemaReady">
+        <p class="mb-3">設定されている Choco-Abema:</p>
+        <p class="mb-4"><code id="abemaHost"><%= abemaUrl %></code></p>
+        <a id="abemaOpen" class="ab-btn" href="<%= abemaUrl %>/" target="_blank" rel="noopener noreferrer">Choco-Abema を開く ↗</a>
+        <ul class="text-sm text-gray-300">
+            <li>画面が動かない・「Sorry」と出るときは、そのサーバーに一時的な制限がかかっています。むやみに再読み込みせず、時間をおいてください。</li>
+            <li>「Error 1027」は、翌日の朝9時ごろに回復します。「すべてのサーバーが429制限中」のときも、制限が切れるまで待ちます。</li>
+        </ul>
+    </section>
+    <% } else { %>
+    <section class="ab-box mb-6" id="abemaSetup">
+        <p class="mb-2"><strong>まだ設定されていません。</strong>このサイトに Choco-Abema をつなぐには、次の手順です。</p>
+        <ol class="text-sm text-gray-200">
+            <li>Choco-Abema のリポジトリを、自分の GitHub に fork します。</li>
+            <li>Render や Railway などに、その fork をデプロイします（Build は <code>npm install</code>、Start は <code>node server.js</code>）。できあがった公開URL（<code>https://〜.onrender.com</code> など）を控えます。</li>
+            <li>このサイト（わかめtube Pro）のデプロイ先の「環境変数」に、<code>ABEMA_URL</code> を追加し、手順2の公開URLを入れます。</li>
+            <li>わかめtube Pro を再デプロイ（または再起動）します。このページに「開く」ボタンが出ます。</li>
+        </ol>
+        <p class="text-xs text-gray-400 mt-3"><code>ABEMA_URL</code> には、<code>https://</code> で始まる公開URLだけが使えます（パスは付けても無視され、サイトの一番上を開きます）。</p>
+    </section>
+    <% } %>
+
+    <section class="ab-box ab-warn text-sm" id="abemaNotes">
+        <p class="mb-1"><strong>使う前に知っておいてください</strong></p>
+        <ul>
+            <li>ABEMA は Choco-Abema の中継サーバーを通して表示されます。Choco-Abema は、ほかの人が用意した Cloudflare Workers（中継の窓口）の一覧を GitHub から取り込み、そのどれかを経由します。<strong>ABEMA にログインして使う場合、ログイン情報（Cookie）もその経由先を通る</strong>ので、そのことをわかったうえで使ってください。</li>
+            <li>Choco-Abema は、ABEMA の公式サービスではありません。広告を消す作りで、ABEMA の利用規約（プロキシ経由のアクセスなど）に触れるおそれがあります。学校・職場のパソコンで使う場合は、その場のルールにも従ってください。使うかどうかは、自分の責任で決めてください。</li>
+            <li>デプロイした Choco-Abema は、初期設定のままだと、自分の公開URLを作者側の登録サーバーに自動で送ります。送りたくないときは、Choco-Abema 側の環境変数 <code>LINK_REGISTRATION_ENDPOINTS</code> に <code>off</code> を入れてください。</li>
+        </ul>
+    </section>
+
+</main>
+</body>
+</html>

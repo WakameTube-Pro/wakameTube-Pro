@@ -561,6 +561,13 @@
         </button>
         <div class="faq-content px-6 py-4 hidden bg-gray-700 text-gray-300">
           <p>UIが大幅に変わったように見えますが、それ以上にバックエンドが強化されています。あなたには非常に多くの選択肢があります:)<br><br>
+          <strong>ver.1.8.7</strong>: 通信の暗号化を強めました。画像やプログラムのファイルも含めて、HTTP で来たアクセスは HTTPS に切り替えます。画像ツールの接続先も HTTPS にしました。埋め込みは今までどおり使えます<br><br>
+          <strong>ver.1.8.6</strong>: ログインに回数制限をつけました（同じ回線から10分に30回まちがえると、しばらくログインできません）。依存パッケージの版を固定し、SoundCloud まわりの古い部品の脆弱性に対処しました。マイクラの読み込みを軽くしました（圧縮の使い回し）。サイトを設置する人向けに、必須の環境変数（SESSION_SECRET）の説明を README に追加しました<br><br>
+          <strong>ver.1.8.5</strong>: ホーム下部の「更新確認用」の比較先を、Plus のリポジトリから、わかめtube Pro 自身のリポジトリに変えました（Plus が更新されても「更新あり」と出なくなります）。ライセンス表記に ZZzzzzNN を追加しました<br><br>
+          <strong>ver.1.8.4</strong>: ゲームの「Minecraft HTML Edition」の中身を、GitHub のリポジトリ（WakameTube-Pro/MINECRAFT-HTML_Edition）から取得するようにしました。取得できない間は、これまでどおりサイトの中のファイルで動きます。あわせて説明文を訂正しました（@K_WolFy_ は toka-kun さん本人の Scratch アカウントです。ver.1.8.3 の「2人」は誤りでした）<br><br>
+          <strong>ver.1.8.3</strong>: 説明文を更新しました（Plus の開発者の表記。内容は ver.1.8.4 で訂正しました）<br><br>
+          <strong>ver.1.8.2</strong>: 説明文を更新しました。わかめtube Pro は、「わかめtube Plus」にはなかった機能を追加していくサイトで、Plus の開発は終わっていません。ヘルプの「わかめtube Plusとの違いは？」と、「わかめtube Proを作ってみたい」のリポジトリの案内（わかめtube Pro 自身のリポジトリに変更）を直しました<br><br>
+          <strong>ver.1.8.1</strong>: ツール一覧の「プロキシ」に <strong>Choco-Abema</strong>（ABEMAを見るためのプロキシ）を追加しました。自分でデプロイした Choco-Abema を、新しいタブで開きます（サイトの管理者が <code>ABEMA_URL</code> を設定すると、「開く」ボタンが出ます）。通信は、Choco-Abema が使う中継サーバー（Cloudflare Workers）を通ります。ABEMA の利用規約や、学校・職場のルールは、自分で確認して使ってください<br><br>
           <strong>ver.1.8.0</strong>: チャットに、全体チャットのほかに、利用者どうしが作れる <strong>DM(2人だけ)</strong> と <strong>グループ(複数人)</strong> を追加しました。チャット画面の「部屋」ボタンから、招待コードで作ったり参加したりできます。管理人は、全体チャットとグループは見られますが、DMは一切見られません(一覧にも出ません)<br><br>
           <strong>ver.1.7.0</strong>: 再生方法の設定（「通常」）で、最初に試すサーバーの優先順位と、最初に選ぶ画質を決められるようにしました。再生できないときのサーバーの自動切替も、決めた順に進みます<br><br>
           <strong>ver.1.6.2</strong>: サイトの名称を「わかめtube Pro」にそろえました（名前の後ろの「by ZZzzzzNN」は外しました）。保存してある履歴・お気に入りや、これまでのバックアップは、そのまま使えます<br><br>
@@ -593,13 +600,26 @@
       </div>
       <div class="faq-item bg-gray-800 rounded-lg shadow-md">
         <button class="faq-btn w-full text-left px-6 py-4 flex justify-between items-center text-lg font-medium text-gray-200 hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" aria-expanded="false">
+          <span class="faq-title">わかめtube Plusとの違いは？</span>
+          <svg class="h-6 w-6 transform transition-transform duration-200 faq-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+          </svg>
+        </button>
+        <div class="faq-content px-6 py-4 hidden bg-gray-700 text-gray-300">
+          <p>わかめtube Pro は、「わかめtube Plus」にはなかった機能を追加していくサイトです。ゲームやツールなどが増えています。<br>
+          わかめtube Plus の開発は終わっていません（開発者は toka-kun さんです。Scratch のアカウントは @K_WolFy_ です）。Plus のリポジトリは <a href="https://github.com/toka-kun/wkt-Plus" target="_blank" rel="noopener noreferrer">https://github.com/toka-kun/wkt-Plus</a> です。</p>
+        </div>
+      </div>
+      <div class="faq-item bg-gray-800 rounded-lg shadow-md">
+        <button class="faq-btn w-full text-left px-6 py-4 flex justify-between items-center text-lg font-medium text-gray-200 hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" aria-expanded="false">
           <span class="faq-title">わかめtube Proを作ってみたい</span>
           <svg class="h-6 w-6 transform transition-transform duration-200 faq-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
           </svg>
         </button>
         <div class="faq-content px-6 py-4 hidden bg-gray-700 text-gray-300">
-          <p><strong>ありがとうございます！</strong>GitHubのリポジトリは <a href="https://github.com/toka-kun/wkt-Plus" target="_blank" rel="noopener noreferrer">https://github.com/toka-kun/wkt-Plus</a> にあるので、ForkしてRenderなどにデプロイしてみて下さい！</p>
+          <p><strong>ありがとうございます！</strong>GitHubのリポジトリは <a href="https://github.com/WakameTube-Pro/wakameTube-Pro" target="_blank" rel="noopener noreferrer">https://github.com/WakameTube-Pro/wakameTube-Pro</a> にあるので、ForkしてRenderなどにデプロイしてみて下さい！<br>
+          アカウントのページは <a href="https://github.com/WakameTube-Pro" target="_blank" rel="noopener noreferrer">https://github.com/WakameTube-Pro</a> です。</p>
         </div>
       </div>
       </div>
@@ -617,7 +637,7 @@
         </button>
         <div class="faq-content px-6 py-4 hidden bg-gray-700 text-gray-300">
           <p>わかめtube Proに関する問い合わせは<a href="/blog/b/form">こちら</a>のフォームからお願いします。<br>
-          作者のScratchアカウントは <a href="https://scratch.mit.edu/users/ZZzzzzNN/" target="_blank" rel="noopener noreferrer">ZZzzzzNN</a> です。</p>
+          作者のScratchアカウントは <a href="https://scratch.mit.edu/users/ZZzzzzNN/" target="_blank" rel="noopener noreferrer">ZZzzzzNN</a> です。GitHubは <a href="https://github.com/WakameTube-Pro" target="_blank" rel="noopener noreferrer">WakameTube-Pro</a> です。</p>
         </div>
       </div>
       <div class="faq-item bg-gray-800 rounded-lg shadow-md">

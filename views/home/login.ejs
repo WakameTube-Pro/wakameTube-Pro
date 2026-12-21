@@ -82,24 +82,29 @@
         title: "統合学習支援ポータル",
         label: "認証コード",
         button: "サインイン",
-        error: "コードが違います。再確認してください。"
+        error: "コードが違います。再確認してください。",
+        tooMany: "まちがいが多すぎます。しばらく時間をおいてから、もう一度お試しください。",
+        notReady: "このサイトは、まだ設定が終わっていません。設置した人は、環境変数 SESSION_SECRET を設定してください。"
       },
       en: {
         title: "Integrated Learning Portal",
         label: "Access Code",
         button: "Sign In",
-        error: "Invalid code. Please try again."
+        error: "Invalid code. Please try again.",
+        tooMany: "Too many failed attempts. Please wait a while and try again.",
+        notReady: "This site is not set up yet. If you run this site, set the SESSION_SECRET environment variable."
       }
     };
 
     let currentLang = 'ja';
+    let errorKey = 'error'; // いま表示しているエラーの種類(error / tooMany / notReady)。言語を切り替えても、同じ種類のまま
 
     function switchLang() {
       currentLang = currentLang === 'ja' ? 'en' : 'ja';
       document.getElementById('titleText').textContent = lang[currentLang].title;
       document.getElementById('labelText').textContent = lang[currentLang].label;
       document.getElementById('submitButton').textContent = lang[currentLang].button;
-      document.getElementById('errorMsg').textContent = lang[currentLang].error;
+      document.getElementById('errorMsg').textContent = lang[currentLang][errorKey];
     }
 
     document.getElementById("loginForm").addEventListener("submit", async function (e) {
@@ -114,6 +119,7 @@
       touchId.classList.add("hidden");
 
       let ok = false;
+      let status = 0;
       try {
         const res = await fetch("/login", {
           method: "POST",
@@ -123,6 +129,7 @@
           body: new URLSearchParams({ password: enteredPassword }),
         });
         ok = res.ok;
+        status = res.status;
       } catch (_) {
         ok = false;
       }
@@ -138,6 +145,9 @@
         }, 1500);
       } else {
         spinner.classList.add("hidden");
+        // 429 = まちがえすぎ(回数制限) / 503 = サイトの設定が終わっていない(SESSION_SECRET が無い) / それ以外 = 認証コードが違う・通信できない
+        errorKey = status === 429 ? "tooMany" : status === 503 ? "notReady" : "error";
+        error.textContent = lang[currentLang][errorKey];
         error.classList.remove("hidden");
       }
     });

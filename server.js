@@ -6,8 +6,31 @@ const bodyParser = require("body-parser");
 const serverYt = require("./server/youtube.js");
 const cookieParser = require("cookie-parser");
 const auth = require("./server/auth.js");
+// ログインの「まちがえた回数」の制限(同じ回線から、10分に30回まで。LOGIN_MAX_FAILS / LOGIN_FAIL_WINDOW_SEC で変えられる)
+const loginLimiter = require("./server/login-limit.js").fromEnv();
 
 const app = express();
+
+app.set("trust proxy", 1);
+
+// 通信の暗号化(サーバーと端末の間は、常にHTTPS)。
+// 静的ファイル(public 配下)・ログイン確認・エラーの応答も含めるため、どの処理よりも前に置く。
+// trust proxy が有効なので、手前のプロキシ(Render/Railway/Koyeb/Vercel/Netlifyなど)が
+// X-Forwarded-Proto: http と伝えてきたとき(＝実際の接続が暗号化されていないとき)だけ、
+// https:// へ 308(メソッドとボディを保ったまま転送)で送り直す。
+// ヘッダーが無いとき(ローカルでの動作確認や自動テストのように、素のhttpを直接話す環境)は何もしない。
+// 埋め込み(iframe)はそのまま使えるように、X-Frame-Options や frame-ancestors は付けないこと。
+app.use((req, res, next) => {
+    if (req.secure) {
+        // このサイトは今後もHTTPSだけを使うと、ブラウザに覚えさせる(HSTS)
+        res.set("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
+        // ページの中に http:// の読み込み・送信先があっても、ブラウザが https:// に直してから通信する
+        res.set("Content-Security-Policy", "upgrade-insecure-requests");
+        return next();
+    }
+    if (req.headers["x-forwarded-proto"] === undefined) return next();
+    return res.redirect(308, `https://${req.headers.host}${req.originalUrl}`);
+});
 
 app.use(compression());
 app.use(express.static(path.join(__dirname, "public")));
@@ -43,7 +66,6 @@ app.use((req, res, next) => {
     if (isCrossSite(req) && !isPage) return res.status(403).json({ error: "forbidden" });
     next();
 });
-app.set("trust proxy", 1);
 app.use(cookieParser());
 
 // 「アドレスバーで開いた」「リンクをクリックした」など、画面を表示するためのリクエストかどうか
@@ -72,21 +94,6 @@ app.use((req, res, next) => {
 
     // ページを見ようとしている場合は /login へ (ログイン画面側は一切変更しない)
     res.redirect(302, "/login");
-});
-
-// 通信の暗号化(常にHTTPSを使う)。
-// trust proxy が有効なので、手前のプロキシ(Render/Railway/Koyeb/Vercel/Netlifyなど)が
-// X-Forwarded-Proto: http と伝えてきたとき(＝実際の接続が暗号化されていないとき)だけ、
-// https:// へ 308(メソッドとボディを保ったまま転送)で送り直す。
-// ヘッダーが無いとき(ローカルでの動作確認や自動テストのように、素のhttpを直接話す環境)は何もしない。
-app.use((req, res, next) => {
-    if (req.secure || req.headers["x-forwarded-proto"] === undefined) return next();
-    return res.redirect(308, `https://${req.headers.host}${req.originalUrl}`);
-});
-// すでにHTTPSのときは、このサイトは今後もHTTPSだけを使うとブラウザに覚えさせる(HSTS)
-app.use((req, res, next) => {
-    if (req.secure) res.set("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
-    next();
 });
 
 app.get('/', (req, res) => {
@@ -121,9 +128,18 @@ app.post('/login', (req, res) => {
     // 別サイトからの送信は受け付けない (/login は公開パスのため、ここで確認する)
     if (isCrossSite(req)) return res.status(403).json({ error: "forbidden" });
     if (!auth.isConfigured()) return res.status(503).json({ error: "login not configured" });
+    // まちがえすぎている回線は、正しい認証コードでも、時間がたつまで受け付けない(総当たり対策)
+    const loginKey = req.ip || "unknown";
+    const limit = loginLimiter.check(loginKey);
+    if (limit.blocked) {
+        res.set("Retry-After", String(limit.retryAfterSec));
+        return res.status(429).json({ error: "too many attempts", retryAfterSec: limit.retryAfterSec });
+    }
     if (!auth.checkPassword(req.body && req.body.password)) {
+        loginLimiter.fail(loginKey);
         return res.status(401).json({ error: "invalid password" });
     }
+    loginLimiter.success(loginKey);
     auth.issueSession(req, res);
     res.json({ ok: true });
 });
@@ -212,6 +228,10 @@ module.exports = app;
 
 if (require.main === module) {
   const PORT = process.env.PORT || 5000;
+  // 必須の環境変数が足りないと、ログインできずサイトに入れない。気づけるよう、起動のときにはっきり知らせる
+  if (!auth.isConfigured()) {
+    console.warn("[auth] 環境変数 SESSION_SECRET(32文字以上のランダムな文字列)が設定されていないので、ログインできません。デプロイ先の「環境変数」に SESSION_SECRET を追加して、再デプロイしてください。");
+  }
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on ${PORT}`);

@@ -15,8 +15,12 @@ router.use("/w", require("../controllers/tube/getvideo"));
 router.use("/live", require("../controllers/tube/live"));
 router.use("/yt", require("../controllers/tube/youtube"));
 
+// 更新確認(ホーム下部の「更新確認用: 日付 (最新版 / 更新あり)」)の比較先: わかめtube Pro 自身のリポジトリ(main)の version.json。
+// (ver.1.8.4 までは、Plus のリポジトリの version.json と比べていた。Plus は開発が続いていて、Plus が更新されると
+//  Pro が何も変わっていなくても「更新あり」と出てしまうため、ver.1.8.5 で Pro 自身のものに変えた)
+// Pro を更新するたびに、このリポジトリの version.json の日付を、その日(YYYY.MM.DD)に上げること。
 const REMOTE_VERSION_URL =
-  "https://raw.githubusercontent.com/toka-kun/wkt-Plus/refs/heads/master/version.json";
+  "https://raw.githubusercontent.com/WakameTube-Pro/wakameTube-Pro/refs/heads/main/version.json";
 
 function getLocalVersion() {
   try {
@@ -31,7 +35,7 @@ function getLocalVersion() {
 
 // わかめtube Pro のバージョン (ver.a.b.c = セマンティックバージョニング)。package.json の version を表示に使う。
 //   a(メジャー): 互換性がなくなる大きな変更 / b(マイナー): 互換性を保った新機能 / c(パッチ): 不具合修正・軽微な改善
-// ※ version.json (日付)は、GitHub 上の最新版との比較(更新確認)専用なので、こちらとは別に管理する
+// ※ version.json (日付)は、Pro のリポジトリ(main)上の最新版との比較(更新確認)専用なので、こちらとは別に管理する
 function getAppVersion() {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, "../package.json"), "utf8"));

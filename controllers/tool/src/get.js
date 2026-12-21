@@ -115,7 +115,7 @@ router.get('/get/:Url', async (req, res) => {
     });
     // 取得したページは他人のHTMLなので、このサイトとは別の「無関係なオリジン」として動かす。
     // (sandbox に allow-same-origin を付けない = ページ内のスクリプトからこのサイトのAPIやCookieに触れない)
-    res.set("Content-Security-Policy", "sandbox allow-scripts allow-forms allow-popups allow-modals");
+    res.append("Content-Security-Policy", "sandbox allow-scripts allow-forms allow-popups allow-modals");
     res.set("X-Content-Type-Options", "nosniff");
     res.send(html);
     } catch (error) {

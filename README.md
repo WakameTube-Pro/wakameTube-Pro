@@ -9,11 +9,14 @@ pinned: false
 
 # わかめtube Proへようこそ！
 
-もう開発が終了したわかめtubeに [@toka-kun](https://github.com/toka-kun) が改良を加えたものを、さらに Claude を使って拡張しているものです。YouTube まわりの機能そのものは大きくは変わっていませんが、主にゲーム・ツールが増えています。
+わかめtube Pro は、**ZZzzzzNN**（Scratch: @ZZzzzzNN／GitHub: [WakameTube-Pro](https://github.com/WakameTube-Pro)）が開発している YouTube 視聴サイトです。もう開発が終了したわかめtubeに [@toka-kun](https://github.com/toka-kun)（Scratch: @K_WolFy_）が改良を加えた「わかめtube Plus」をもとに、**わかめtube Plus にはなかった機能を追加していっています**。Claude を使って拡張しています。YouTube まわりの機能そのものは大きくは変わっていませんが、主にゲーム・ツールが増えています。
+
+わかめtube Plus の開発は終わっていません。
 
 - わかめtubeのレポジトリは[こちら](https://github.com/wakame02/wkt)
-- わかめtube Plusのレポジトリは[こちら](https://github.com/toka-kun/wkt-Plus)
+- わかめtube Plusのレポジトリは[こちら](https://github.com/toka-kun/wkt-Plus)（開発は続いています）
 - わかめtube Proのレポジトリは[こちら](https://github.com/WakameTube-Pro/wakameTube-Pro)
+- わかめtube Proのアカウントページは[こちら](https://github.com/WakameTube-Pro)
 
 ## Unforkのお知らせ
 
@@ -42,7 +45,7 @@ pinned: false
 1. このリポジトリを GitHub で開く
 2. 右上の **[Fork]** ボタンをクリック
 3. 自分の GitHub アカウントに新しいリポジトリとして作成
-4. 作成したプロジェクトをRenderなどにデプロイ！
+4. 作成したプロジェクトをRenderなどにデプロイ！（**ログイン用の環境変数 `SESSION_SECRET` を必ず設定**してください → [ログインの設定](#-ログインの設定環境変数必須)）
 5. 僕がこのレポジトリを編集してもRemixしたプロジェクトには自動では反映されないので、最新版にするには **[Sync fork]** → **[Update branch]** ( **[Discard 〇〇 Commits]** が出ていたらそっちを) 押し手動で更新して下さい。
 
 ---
@@ -68,8 +71,11 @@ pinned: false
 1. [Render](https://dashboard.render.com/) にログインまたは新規登録
 2. 「New」 → 「Web Service」 を選択
 3. Remixしたわかめtubeのリポジトリを選択
-4. Instance Typeを「Free」にして一番下の完了ボタン的なとこを押す
-5. 数分待つと完了です☑️
+4. 「Environment Variables」で **`SESSION_SECRET`** を追加（32文字以上のランダムな文字列。→ [ログインの設定](#-ログインの設定環境変数必須)）
+5. Instance Typeを「Free」にして一番下の完了ボタン的なとこを押す
+6. 数分待つと完了です☑️
+
+- 「New」→「Blueprint」でこのリポジトリを選ぶと、`render.yaml` の設定が使われ、`SESSION_SECRET` はランダムな値が自動で作られます（「Web Service」から手で作る場合は、`render.yaml` は読まれないので、手順4で自分で追加してください）。
 
 ---
 
@@ -115,6 +121,74 @@ pinned: false
  
 9. ファイルを保存すると、画面上部の表示が自動的に 「Building」 に変わるので、そのまま数分待ちます。
 10. ステータスが緑色の 「Running」 に変われば完了です☑️
+
+---
+
+# 🔑 ログインの設定（環境変数・必須）
+
+このサイトは、最初に認証コードを入れてログインします。ログインには、デプロイ先の「環境変数」に **`SESSION_SECRET`** が必要です。**無いと、ログインできず、サイトに入れません**（ログイン画面に「設定が終わっていません」と出て、サーバーの起動ログにも警告が出ます）。
+
+| 名前 | 必要なとき | 内容 |
+| --- | --- | --- |
+| `SESSION_SECRET` | **必須** | ログインの印（Cookie）に署名する、秘密の文字列。**32文字以上**のランダムな文字列にします。人に教えない・GitHub に載せない。変えると、ログイン中の全員がログアウトされます |
+| `LOGIN_PASSWORD` | 任意 | 認証コード。未設定なら `wakame`（このリポジトリで公開されているので、人に見られたくないなら、必ず変えてください。長めがおすすめ） |
+| `LOGIN_MAX_FAILS` | 任意 | 同じ回線から、まちがえてよい回数（既定 `30`） |
+| `LOGIN_FAIL_WINDOW_SEC` | 任意 | まちがいを数える時間（秒。既定 `600` ＝ 10分） |
+
+- 設定する場所は、Render は「Environment」、Railway は「Variables」、Koyeb・Netlify・Vercel は「Environment variables」、Hugging Face Spaces は「Settings」の「Variables and secrets」などです（サービスの画面の名前は変わることがあります）。設定したあとは、再デプロイ（または再起動）が必要です。
+- Render の「Blueprint」（`render.yaml`）でデプロイすると、`SESSION_SECRET` はランダムな値が自動で作られます。
+- ランダムな文字列の作り方の例: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`（64文字）。
+- **回数制限**: 同じ回線（IPアドレス）から、10分のあいだに30回まちがえると、その10分が終わるまで、ログインを受け付けません（正しい認証コードでも断ります）。ログインに成功すると、その回線のまちがいの回数は0に戻ります。回数はサーバーのメモリで数えるので、再起動で消えます。Netlify や Vercel のようなサーバーレスでは、インスタンスごとに別々に数えるため、完全には止められません（あくまで歯止めです）。
+- 依存パッケージは、`package.json` で版を固定し、`package-lock.json` も入れてあります（デプロイのたびに、勝手に新しい版が入って壊れることを防ぐため）。`package.json` を変えたら、`npm install` で `package-lock.json` も更新して、一緒に GitHub に載せてください。
+
+---
+
+# 🔒 通信の暗号化（HTTPS）
+
+サーバーと端末の間の通信は、**HTTPS** で暗号化します（設定は不要です）。
+
+- ページ・画像・CSS/JavaScript・画面内の通信・ログインのすべてが対象です。`http://` で来たアクセスは、`https://` へ転送します（308）。
+- HTTPS の応答には、`Strict-Transport-Security`（次からは最初から HTTPS を使う）と `Content-Security-Policy: upgrade-insecure-requests`（ページの中の `http://` も HTTPS にして通信する）を付けます。
+- **埋め込み（iframe）は今までどおり使えます。** 埋め込む URL は `https://` で書いてください（`http://` でも転送されて表示されますが、最初の1回は暗号化されずに届きます）。
+- 転送は、手前のプロキシが `X-Forwarded-Proto` を付けるサービスで働きます。`node server.js` を直接公開した場合は、HTTPS になりません。
+
+暗号化しても守れないこと:
+
+- どのサイト（ドメイン）に接続したかは、通信の途中でも分かります。
+- 学校や会社が管理する端末・ネットワークで HTTPS を検査している場合は、管理者に中身が見えます。
+- サーバーを置いているサービスの中では、暗号を解いた状態で処理します。
+
+# 📺 Choco-Abema（任意）
+
+ツール一覧の「プロキシ」に、ABEMA を見るためのプロキシ **Choco-Abema** への入口（`/tools/abema`）があります。**Choco-Abema 本体はこのリポジトリに入っていません。** 作者のコードは「使用許諾なし（UNLICENSED）」で、読めない形に変換されており、また「ドメインのいちばん上（`/`）」でしか動かない作りのため、**自分でデプロイした Choco-Abema** を新しいタブで開く形にしています（SolidCraft と同じく「同梱しない」考え方です）。
+
+## 設定（環境変数）
+
+| 名前 | 必要なとき | 内容 |
+| --- | --- | --- |
+| `ABEMA_URL` | 使うとき（任意） | 自分でデプロイした Choco-Abema の公開URL（`https://〜.onrender.com` など）。`https://` だけが使えます（自分のパソコンでの確認用に、`http://localhost` だけも可）。パスや `?` を付けても無視され、サイトの一番上を開きます。**未設定・正しくない値のときは、「開く」ボタンの代わりに設定の手順を案内**します |
+
+- Choco-Abema 側の準備（fork して Render などにデプロイ）は、Choco-Abema のリポジトリの README のとおりです。このページ（`/tools/abema`）にも手順を載せています。
+- ⚠️ 初期設定のままの Choco-Abema は、**自分の公開URLを、作者側の登録サーバー（`link-up-〜.onrender.com`）に自動で送ります**。送りたくないときは、Choco-Abema 側の環境変数 `LINK_REGISTRATION_ENDPOINTS` に `off` を入れてください。
+- ⚠️ Choco-Abema は、ほかの人が用意した Cloudflare Workers の一覧を GitHub から取り込み、そのどれかを経由して ABEMA に接続します。ABEMA にログインして使う場合、**Cookie もその経由先を通ります**。広告を消す作りで、ABEMA の利用規約（プロキシ経由のアクセスなど）に触れるおそれもあります。使うかどうかは、自分の責任で決めてください。
+
+---
+
+# 🎮 Minecraft HTML Edition の取得元（任意）
+
+ゲームの「Minecraft HTML Edition」（約30MBの単体HTML。`/game/games/minecraft`）は、[WakameTube-Pro/MINECRAFT-HTML_Edition](https://github.com/WakameTube-Pro/MINECRAFT-HTML_Edition) の **main ブランチ直下の `index.html`** を取得して返します（既定。`https://raw.githubusercontent.com/WakameTube-Pro/MINECRAFT-HTML_Edition/main/index.html`）。
+
+- 取得した中身は、サーバーのメモリに **10分** 覚えます。10分たつと、ETag で「変わっていなければ 304」の確認だけをします。リポジトリを更新すると、**最大15分ほど**で反映されます（このサイトの記憶の10分 ＋ 取得元の `raw.githubusercontent.com` が最大5分キャッシュするため。サーバーの再起動は不要）。gzip 圧縮は、中身ごとに1回だけ作って使い回します（30MBを毎回圧縮しないため。同梱の `minecraft.html` も、1回だけ読んで覚えて、同じように使い回します）。
+- 取得できないとき（リポジトリにまだ `index.html` が無い／GitHub に届かない／60秒かかる／HTML ではない／100MB を超える／1KB より小さい）は、**前に取得できた版**、なければこのリポジトリに入っている **`views/game/games/minecraft.html`** を返すので、ゲームは止まりません。失敗したあと60秒は取りに行きません。初回の取得が15秒かかっても終わらないときは、そのリクエストだけ同梱ファイルを返し、取得は裏で続けます。
+- どちらを返したかは、レスポンスヘッダー `X-Minecraft-Source`（`github` または `bundled`）で分かります。
+
+| 名前 | 内容 |
+| --- | --- |
+| `MINECRAFT_SOURCE_URL` | 取得元を変える（任意）。`https://raw.githubusercontent.com/〜` か `https://cdn.jsdelivr.net/gh/〜` だけが使えます（自分のパソコンでの確認用に `http://localhost…` も可）。それ以外の値は無視して既定を使います |
+| `MINECRAFT_SOURCE` | `bundled` にすると、GitHub には取りに行かず、いつも同梱ファイルを返します |
+
+- ⚠️ 取得したHTMLは、このサイトと同じ場所（保存データ・ログイン後のページと同じオリジン）で動きます。**取得元のリポジトリに書き込める人は、このサイトで動くコードを書けます。** そのリポジトリの GitHub アカウントは、2段階認証などで守ってください。
+- 同梱の `minecraft.html` は、リポジトリの `index.html` で動くことを確かめてから消せば、このリポジトリが約30MB軽くなります（消すと、取得できないときの切り替え先が無くなる点に注意）。
 
 ---
 
@@ -257,6 +331,13 @@ pinned: false
 - 2026/12/16 - **ver.1.7.4** `/tools`(プロキシ＆ツール)の「その他のツール」欄に「NEBULA Virtual Economy」を追加した。学校アカウント(tanabe.ed.jp)のGoogle Apps Scriptで動くWebアプリで、既存の「AI Chat by Puter.js」「リアルタイム地震監視 RTEM」などと同じ、`/tools/emb?id=neb`経由の**埋め込み**(iframe。戻る・全画面ボタンつきの枠の中に表示)にした。前回(ver.1.7.3)の「Utopia Proxy」は搭載できないPHPライブラリの紹介リンクだったが、今回は依頼どおり「搭載ではなく埋め込み」にしている。埋め込み先のURLは`views/tools/emb.ejs`の`siteMap`に追加
 - 2026/12/16 - **ver.1.7.5** README冒頭の紹介文に「わかめtube Proのレポジトリ」(https://github.com/WakameTube-Pro/wakameTube-Pro)を追加し、紹介文も現状(YouTube機能は大きく変わっていないが主にゲーム・ツールが増えている)に合わせて更新した。クレジットにもClaude(Anthropic)を追加(ver.1.5.0以降のゲーム・ツールの多くを作成)。Scratch側の説明文を元にした
 - 2026/12/16 - **ver.1.8.0** チャットに、最初からある「全体チャット」のほかに、利用者どうしが作れる **DM(2人だけの部屋)** と **グループ(名前つき・複数人)** を追加した。どちらも「部屋」ボタンから、招待コード(1回使うと消える)で増やす。管理人は「全体チャット」と「グループ」は今までどおり見られるが、**DMは一覧にも出てこず、一切見られない**。部屋ごとに、ゆっくりモードなどの設定も独立。あわせて、ログインの「認証コード」(`server/auth.js`)とチャットの管理人パスワード(`CHAT_ADMIN_PASSWORD`)のどちらも、**環境変数で設定できる**ようにした(`LOGIN_PASSWORD` を設定しなければ、今までどおり `wakame` のまま動く。`CHAT_ADMIN_PASSWORD` はver.1.6.0から環境変数のまま変更なし)。くわしい設計・制限(作れる部屋数の上限など)は引き継ぎ資料を参照
+- 2026/12/18 - **ver.1.8.1** ツール一覧の「プロキシ」に **Choco-Abema**(ABEMAを見るためのプロキシ)への入口(`/tools/abema`)を追加。Choco-Abema 本体は同梱せず、自分でデプロイした Choco-Abema の公開URLを環境変数 `ABEMA_URL` に入れると、新しいタブで開くボタンが出る(未設定なら設定の手順を案内)。中継サーバー(Cloudflare Workers)経由・URLの自動登録・規約への注意を画面とREADMEに明記
+- 2026/12/18 - **ver.1.8.2** 説明文を更新。わかめtube Pro は「わかめtube Plus になかった機能を追加していくサイト」で、Plus の開発は終わっていないことを README の紹介文に明記し、開発者(ZZzzzzNN)とアカウントページ(https://github.com/WakameTube-Pro)を紹介文・クレジットに追加。ヘルプには「わかめtube Plusとの違いは？」を追加し、「わかめtube Proを作ってみたい」の案内先を Plus のリポジトリから Pro 自身のリポジトリに直した(問い合わせの項目にも GitHub を追記)
+- 2026/12/18 - **ver.1.8.3** 説明文を更新。Plus の開発者の表記を追加（内容は ver.1.8.4 で訂正）
+- 2026/12/19 - **ver.1.8.4** ゲーム「Minecraft HTML Edition」の中身を、GitHub のリポジトリ（[WakameTube-Pro/MINECRAFT-HTML_Edition](https://github.com/WakameTube-Pro/MINECRAFT-HTML_Edition) の main の `index.html`）から取得するようにした（`server/minecraft-source.js`）。10分は記憶し、あとは ETag で更新の有無だけ確認する。取得できないとき（リポジトリにまだ `index.html` が無い・GitHub に届かない・時間切れ・HTML ではない・大きすぎる）は、前に取得できた版、なければ同梱の `views/game/games/minecraft.html` を返す。環境変数 `MINECRAFT_SOURCE_URL`（取得元を変える）・`MINECRAFT_SOURCE=bundled`（取得しない）。どちらを返したかはレスポンスヘッダー `X-Minecraft-Source`。あわせて説明文を訂正: @K_WolFy_ は toka-kun さん本人の Scratch アカウント（ver.1.8.3 の「2人」は誤り）。ZZzzzzNN の Scratch（@ZZzzzzNN）を紹介文・クレジットに追記
+- 2026/12/19 - **ver.1.8.5** ホーム下部の「更新確認用」の比較先を、Plus のリポジトリの `version.json` から、**Pro 自身のリポジトリ（main）の `version.json`** に変更（Plus が更新されても「更新あり」と出なくなる。**Pro を更新するたびに `version.json` の日付を上げること**）。`version.json` を `2026.12.19` に。`LICENSE` の MIT の著作権者と、README のライセンスの節に、Pro 部分の著作権者として **ZZzzzzNN** を追加
+- 2026/12/20 - **ver.1.8.6** 点検で見つかった点の修正。①README に「ログインの設定（環境変数・必須）」を追加（`SESSION_SECRET` が必須であること、`LOGIN_PASSWORD`・`LOGIN_MAX_FAILS`・`LOGIN_FAIL_WINDOW_SEC`）。`render.yaml` で `SESSION_SECRET` を自動生成。環境変数が足りないときは、ログイン画面と起動ログではっきり知らせる ②依存パッケージを固定（`ytsr` を 3.8.4、`undici` を 8.14.1 に。`package-lock.json` を追加）。SoundCloud ライブラリが内蔵していた古い `axios 0.21.4`（既知の脆弱性）を、本体と同じ `axios 1.x` に差し替え（`overrides`）。`npm audit` の指摘は0件に ③ログインの回数制限（同じ回線から10分に30回まちがえると、残りの時間は受け付けない。成功すると0に戻る）。ログイン画面は、回数制限・設定未完了のときに専用のメッセージを出す ④マイクラの反映時間の説明を訂正（最大10分 → 最大15分）。gzip 圧縮を中身ごとに1回だけ作って使い回す（取得した版も同梱ファイルも）
+- 2026/12/21 - **ver.1.8.7** 通信の暗号化（ver.1.7.2）の抜けを修正。①CSS・JavaScript などの静的ファイルと、未ログインのときの応答も、`http://` なら `https://` へ転送する（以前は平文のまま返していた） ②HTTPS の応答に `upgrade-insecure-requests` を付け、ページの中の `http://` も HTTPS にする ③画像ツールが、外部の画像サーバーに `http://` でつないでいたのを `https://` にした。埋め込み（iframe）は今までどおり使える
 
 ---
 
@@ -272,6 +353,10 @@ pinned: false
   - Re: LABO5 開発
   - YouTube 埋め込み再生ツール 開発
   - Educationパラメーター
+  - Scratch: @K_WolFy_
+- ZZzzzzNN（[WakameTube-Pro](https://github.com/WakameTube-Pro)）
+  - わかめtube Pro 開発（わかめtube Plus になかった機能の追加）
+  - Scratch: @ZZzzzzNN
 - [@siawaseok3](https://github.com/siawaseok3)
   - しあtube 開発
   - SiaTube API
@@ -324,5 +409,8 @@ pinned: false
 - **追加・改変されたプログラム部分（わかめtube Plus）**
   - [MIT License](https://opensource.org/licenses/MIT)
   - Copyright (c) 2026 toka-kun
+- **追加・改変されたプログラム部分（わかめtube Pro）**
+  - [MIT License](https://opensource.org/licenses/MIT)
+  - Copyright (c) 2026 ZZzzzzNN
 
 詳細はリポジトリ内の `LICENSE` ファイルをご確認ください。
