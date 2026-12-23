@@ -2,6 +2,9 @@ const axios = require("axios");
 const express = require("express");
 const router = express.Router();
 const serverYt = require("../../server/youtube.js");
+const videoInfoSource = require("../../server/video-info.js");
+const { fullDescription, descriptionToHtml } = require("../../server/description.js");
+const { startSeconds } = require("../../server/start-time.js");
 const { isVideoId } = require("../../server/safe-id.js");
 
 // 取得先の設定
@@ -132,13 +135,15 @@ router.get('/edu/:id', async (req, res) => {
     const paramConfig = pickParamConfig(req);
     const [{ values: eduParamData, defaultConfig }, Info] = await Promise.all([
       getAllParams(),
-      serverYt.infoGet(videoId),
+      videoInfoSource.fetchInfo(videoId),
     ]);
     const ytinfo = eduParamData[paramConfig.id];
     // enablejsapi=1: 再生が終わったことをページ側で受け取って、連続再生するために必要 (public/js/wkt-embed.js)
-    const videosrc = `https://www.youtubeeducation.com/embed/${videoId}${ytinfo}&playlist=${videoId}&enablejsapi=1`;
+    const start = startSeconds(req.query.t); // ?t= があれば、その位置から始める(共有リンク用)
+    const videosrc = `https://www.youtubeeducation.com/embed/${videoId}${ytinfo}&playlist=${videoId}&enablejsapi=1${start ? `&start=${start}` : ""}`;
 
     const channels = serverYt.extractChannels(Info);
+    const description = fullDescription(Info);
     const videoInfo = {
       title: Info.primary_info?.title?.text || "",
       channels: channels,
@@ -149,9 +154,12 @@ router.get('/edu/:id', async (req, res) => {
       published: Info.primary_info?.published,
       viewCount: Info.primary_info?.view_count?.view_count?.text || "",
       likeCount: Info.primary_info?.menu?.top_level_buttons?.short_like_count || Info.primary_info?.menu?.top_level_buttons?.like_count || Info.basic_info?.like_count || "",
-      description: Info.secondary_info?.description?.text || "",
+      description,
+      descriptionHtml: descriptionToHtml(description, { timestamps: true }),
       watch_next_feed: serverYt.normalizeWatchNextFeed(Info.watch_next_feed),
     };
+
+    await videoInfoSource.fillMissing(videoId, videoInfo);
 
     // フロントの選択欄用。値はページに埋め込むので、切り替え時にサーバーへ問い合わせる必要はない
     const eduParams = fetchConfigs.map(({ id, name }) => ({ id, name }));
@@ -178,9 +186,11 @@ router.get('/nocookie/:id', async (req, res) => {
   if (!isVideoId(videoId)) return res.status(400).send('videoIDが正しくありません');
   try {
     // &amp; ではなく & を使う (テンプレートが出力時に自動でエスケープするため、&amp; だとパラメーターが壊れていた)
-    const videosrc = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=0&rel=0&playlist=${videoId}&enablejsapi=1`;
-    const Info = await serverYt.infoGet(videoId);
+    const start = startSeconds(req.query.t); // ?t= があれば、その位置から始める(共有リンク用)
+    const videosrc = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=0&rel=0&playlist=${videoId}&enablejsapi=1${start ? `&start=${start}` : ""}`;
+    const Info = await videoInfoSource.fetchInfo(videoId);
     const channels = serverYt.extractChannels(Info);
+    const description = fullDescription(Info);
     const videoInfo = {
       title: Info.primary_info?.title?.text || "",
       channels: channels,
@@ -191,10 +201,12 @@ router.get('/nocookie/:id', async (req, res) => {
       published: Info.primary_info?.published,
       viewCount: Info.primary_info?.view_count?.view_count?.text || "",
       likeCount: Info.primary_info?.menu?.top_level_buttons?.short_like_count || Info.primary_info?.menu?.top_level_buttons?.like_count || Info.basic_info?.like_count || "",
-      description: Info.secondary_info?.description?.text || "",
+      description,
+      descriptionHtml: descriptionToHtml(description, { timestamps: true }),
       watch_next_feed: serverYt.normalizeWatchNextFeed(Info.watch_next_feed),
     };
           
+    await videoInfoSource.fillMissing(videoId, videoInfo);
     res.render('tube/umekomi/nocookie.ejs', {videosrc, videoInfo, videoId});
   } catch (error) {
     res.status(500).render('tube/mattev', { 

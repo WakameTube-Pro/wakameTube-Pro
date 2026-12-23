@@ -35,6 +35,8 @@ app.use((req, res, next) => {
 app.use(compression());
 app.use(express.static(path.join(__dirname, "public")));
 app.set("view engine", "ejs");
+// ライト/ダーク切り替えを、Tailwind で作った画面に自動で入れる(res.render を包む)
+app.use(require("./server/theme.js").middleware);
 app.set("views", path.join(__dirname, "views"));
 app.use(bodyParser.urlencoded({ extended: true }));
 

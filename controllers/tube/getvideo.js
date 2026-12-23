@@ -6,6 +6,7 @@ const wakamess = require("../../server/wakame.js");
 const axios = require("axios");
 const { isVideoId } = require("../../server/safe-id.js");
 const playbackPrefs = require("../../server/playback-prefs.js");
+const videoInfoSource = require("../../server/video-info.js");
 
 const user_agent = process.env.USER_AGENT || "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/86.0.4240.198 Safari/537.36";
 
@@ -248,7 +249,8 @@ router.get('/:id', async (req, res) => {
         // ▲▲▲ ここまで ▲▲▲
 
         const videoData = await wakamess.getYouTube(videoId, apiToUse);
-        const Info = await serverYt.infoGet(videoId);
+        // 情報が取れなくても再生はできるように、ここでは失敗させない (server/video-info.js)
+        const Info = await videoInfoSource.fetchInfo(videoId);
         
         const watch_next_feed = serverYt.normalizeWatchNextFeed(Info.watch_next_feed);
         const channels = serverYt.extractChannels(Info);
@@ -265,11 +267,17 @@ router.get('/:id', async (req, res) => {
             viewCount: Info.primary_info?.view_count?.view_count?.text || "",
             likeCount: Info.primary_info?.menu?.top_level_buttons?.short_like_count || Info.primary_info?.menu?.top_level_buttons?.like_count || Info.basic_info?.like_count || "",
             description: description,
-            descriptionHtml: descriptionToHtml(description),
+            descriptionHtml: descriptionToHtml(description, { timestamps: true }),
             watch_next_feed: watch_next_feed,
         };
         
+        const degraded = await videoInfoSource.fillMissing(videoId, videoInfo);
+        if (degraded) fallbackMessage = videoInfoSource.DEGRADED_MESSAGE;
+
         const renderData = { videoData, videoInfo, videoId, baseUrl, fallbackMessage };
+
+        // 情報が欠けたページは覚えない (次に開いたときに、もう一度取りに行く)
+        if (degraded) return { renderData, usedApi: apiToUse };
 
         // ★ 指定なしでアクセスしてきても、最終的に使ったAPI名をキーにして保存する
         const saveCacheKey = `${videoId}_${apiToUse}`;
@@ -324,6 +332,7 @@ function renderWatch(res, renderData, prefs) {
 
 // エラー画面描画用の共通関数
 function renderError(res, videoId, baseUrl, error, prefs) {
+    console.error(`❌ 動画ページを表示できません (${videoId} / ${baseUrl}): ${error.message}`);
     res.status(500).render('tube/mattev.ejs', { 
         videoId, baseUrl, 
         serverOrderCustom: Boolean(prefs && prefs.custom), // 優先順位を決めているときは、画面の案内文を変える

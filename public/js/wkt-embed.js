@@ -65,9 +65,12 @@
     label.append(box, "連続再生");
     const nextBtn = document.createElement("button");
     nextBtn.type = "button"; nextBtn.textContent = "⏭ 次へ";
+    const linkBtn = document.createElement("button");
+    linkBtn.type = "button"; linkBtn.textContent = "🔗 位置をコピー";
+    linkBtn.title = "いまの位置から再生できるリンクをコピーします";
     const bar = document.createElement("div");
     bar.className = "wkt-px";
-    bar.append(label, nextBtn);
+    bar.append(label, nextBtn, linkBtn);
     const banner = document.createElement("div");
     banner.className = "wkt-px-banner"; banner.hidden = true; banner.setAttribute("role", "status");
     const text = document.createElement("span");
@@ -102,6 +105,7 @@
     let origin = "";
     try { origin = new URL(frame.src).origin; } catch (e) { return; }
     let ended = false, gotMessage = false, pings = 0;
+    let lastTime = 0; // 埋め込みプレーヤーが知らせてきた、いまの再生位置(秒)
 
     function onEnded() {
         if (ended) return;
@@ -120,6 +124,7 @@
             else if (d.info === 1 && !timer) ended = false; // くり返し再生の設定だと、終了の直後にまた再生が始まる。カウントダウン中はそのまま続ける
         } else if (d.event === "infoDelivery" && d.info && typeof d.info === "object") {
             const i = d.info;
+            if (typeof i.currentTime === "number") lastTime = i.currentTime;
             if (i.playerState === 0) onEnded();
             else if (i.playerState === 1) {
                 // 終わりの手前で止まらずくり返す設定(loop)のとき、「終了」の通知が来ないことがあるので、位置でも見る
@@ -127,6 +132,47 @@
                 else if (i.currentTime < i.duration - 3 && !timer) ended = false;
             }
         }
+    });
+    // ---- いまの位置のリンクをコピー / 概要欄の時刻から移動 ----
+    const toast = (html) => { if (typeof showMessage === "function") showMessage(html); };
+    const toastError = (html) => { if (typeof showerrorMessage === "function") showerrorMessage(html); };
+    const clock = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
+    async function copyText(text) {
+        try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* 次の方法へ */ }
+        try {
+            const ta = document.createElement("textarea");
+            ta.value = text; ta.setAttribute("readonly", "");
+            ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+            document.body.append(ta); ta.select();
+            const ok = document.execCommand("copy");
+            ta.remove();
+            return ok;
+        } catch (e) { return false; }
+    }
+    linkBtn.addEventListener("click", async () => {
+        const sec = Math.floor(lastTime) || 0;
+        const url = `${location.origin}/wkt/yt/${mode}/${videoId}` + (sec >= 1 ? `?t=${sec}` : "");
+        if (await copyText(url)) toast(sec >= 1 ? `${clock(sec)} の位置のリンクをコピーしました` : "動画のリンクをコピーしました");
+        else toastError("コピーできませんでした");
+    });
+    document.addEventListener("click", (e) => {
+        const a = e.target.closest && e.target.closest("a[data-wkt-seek]");
+        if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return; // 新しいタブで開く操作は、そのまま
+        const sec = Math.floor(Number(a.getAttribute("data-wkt-seek")));
+        if (!isFinite(sec) || sec < 0) return;
+        e.preventDefault();
+        lastTime = sec;
+        if (gotMessage) {
+            // 埋め込みAPIが使えるとき: 読み込み直さず、その位置へ移動して再生
+            try {
+                frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "seekTo", args: [sec, true] }), origin);
+                frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), origin);
+            } catch (err) { /* 送れなければ、下の読み込み直しにはしない(位置だけ変わらない) */ }
+        } else {
+            // まだ使えないとき: その位置から始まるように、プレーヤーを読み込み直す
+            try { const u = new URL(frame.src); u.searchParams.set("start", String(sec)); u.searchParams.set("autoplay", "1"); frame.src = u.href; } catch (err) { /* 何もしない */ }
+        }
+        (frame.closest(".iframe-container") || frame).scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
     // 「このページの通知を受け取る」という合図を、読み込み後に数回送る (プレーヤーの準備が済むまで届かないため)
     function ping() {

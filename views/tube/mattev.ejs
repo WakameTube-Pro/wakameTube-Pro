@@ -83,6 +83,10 @@
     <div class="max-w-4xl mx-4 md:mx-auto p-6 bg-gray-800 rounded-lg shadow-lg my-8">
         <h1 class="text-3xl font-bold text-center mb-6">動画を取得できません</h1>
         <p class="text-center text-lg mb-6">エラー: <%= details %></p>
+        <% if (typeof serverUrls !== 'undefined' && typeof baseUrl !== 'undefined') { %>
+        <div id="wktAutoRetry" class="text-center text-lg mb-6" role="status" hidden></div>
+        <script id="wktErrorConfig" type="application/json"><%- JSON.stringify({ videoId, server: baseUrl }).replace(/</g, '\\u003c') %></script>
+        <% } %>
         <div class="flex w-full justify-center mb-6">
             <img src="/wkt/back/vi/<%= videoId %>/mqdefault.jpg" class="rounded-lg shadow-md max-w-full">
         </div>
@@ -163,6 +167,8 @@ function changeServer() {
     const serverSelect = document.getElementById('serverSelect');
     if (!serverSelect) return;
     const server = serverSelect.value;
+    // 自分で選び直したときは、自動切替の記録を消して、最初からにする
+    try { sessionStorage.removeItem('wktFallback:<%= videoId %>'); } catch (e) { /* 保存が使えなくても動く */ }
     showMessage(`サーバーを${server}に変更します☑️`)
     window.location.href = `/wkt/watch/<%= videoId %>?server=${server}`;
 }
@@ -352,5 +358,6 @@ async function showPlaybackSettings(iframeurl, mode) {
 }
     </script>
 
+<script src="/js/wkt-player.js"></script>
 </body>
 </html>

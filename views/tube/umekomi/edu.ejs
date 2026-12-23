@@ -192,7 +192,7 @@
             </div>
             <div class="flex items-start mt-4 p-4 bg-gray-800 rounded gap-3">
                 <div class="flex-1 min-w-0">
-                    <% if (videoInfo.channels.length === 1) { %>
+                    <% if (videoInfo.channels.length === 1 && videoInfo.channels[0].id) { %>
                         <div class="flex items-center gap-3">
                             <a href="/wkt/c/<%= videoInfo.channels[0].id %>" class="flex-shrink-0">
                                 <img src="<%= videoInfo.channels[0].icon %>" alt="アイコン" class="w-12 h-12 rounded-full">
@@ -278,16 +278,9 @@
                 </div>
                 <% } %>
                 <%
-                    // 概要欄: まず HTML として解釈されないようにエスケープし、そのあとで URL と改行だけをタグにする
-                    const descEsc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+                    // 概要欄の本文(descriptionHtml)は server/description.js が作る (エスケープ済み・URLと時刻はリンク)
                     const descText = String(videoInfo.description || '').trim();
-                    const descHtml = descEsc(descText)
-                        .replace(/https?:\/\/(?:[A-Za-z0-9\-._~:\/?#\[\]@!$'()*+,;=%]|&amp;)+/g, (u) => {
-                            const tail = (u.match(/[.,;:!?)\]]+$/) || [''])[0]; // 文末の句読点はリンクに含めない
-                            const url = tail ? u.slice(0, -tail.length) : u;
-                            return '<a href="' + url + '" target="_blank" rel="noopener noreferrer" class="!text-blue-400 hover:!text-blue-300 underline underline-offset-2 break-all">' + url + '</a>' + tail;
-                        })
-                        .replace(/\n/g, '<br>');
+                    const descHtml = videoInfo.descriptionHtml || '';
                     // ponytail: 「長い」かは文字数と改行数の目安だけで判定(本当の行数は画面幅次第)。長い時だけ4行に省略してボタンを出す
                     const descLong = descText.length > 240 || (descText.match(/\n/g) || []).length >= 4;
                 -%>

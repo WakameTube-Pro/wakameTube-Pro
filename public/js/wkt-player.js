@@ -4,6 +4,8 @@
 //   2. 連続再生 (再生リストの次の動画 / 関連動画の先頭へ、5秒のカウントダウン付きで移動)
 //   3. 再生できないとき、画質 → サーバー → Edu再生 の順に自動で切り替える
 //   4. キーボードショートカット / 再生速度の記憶 / PiP / A-Bループ / 字幕 / 音量の記憶
+//   5. 概要欄の時刻(1:23 など)をクリックして、その位置へ移動 / いまの位置のリンクをコピー
+//   6. メディアキー・ロック画面からの操作と、曲名のように出るタイトル (Media Session)
 //
 // 純粋な関数は WktPlayerLogic に出してある (ブラウザの外からでもテストできる)。
 // 画面の部品に触る処理は、そのあとの「ブラウザ側」から始まる。
@@ -93,19 +95,25 @@
         return { id: ids[j], pos: j + 1, total: ids.length };
     }
 
-    const Logic = { SERVERS, RATES, fmtTime, updateProgress, resumePoint, pickNextStream, nextServer, serverOrderFrom, parseWatchHref, pickRelated, queueNeighbor };
+    // 概要欄の時刻から移動する先(秒)。長さが分かっているときは、終わりの手前までにする。読めない値は null
+function clampSeek(sec, duration) {
+    const t = Number(sec);
+    if (!isFinite(t) || t < 0) return null;
+    return isFinite(duration) && duration > 0 ? Math.min(t, Math.max(0, duration - 0.5)) : t;
+}
+
+// いまの位置から再生できる共有リンク。1秒に満たないときは、位置を付けない
+function shareUrl(origin, videoId, sec) {
+    const t = Math.floor(Number(sec) || 0);
+    return `${origin}/wkt/watch/${videoId}` + (t >= 1 ? `?t=${t}` : "");
+}
+
+const Logic = { SERVERS, RATES, fmtTime, clampSeek, shareUrl, updateProgress, resumePoint, pickNextStream, nextServer, serverOrderFrom, parseWatchHref, pickRelated, queueNeighbor };
     if (typeof module !== "undefined" && module.exports) module.exports = Logic;
     if (typeof window !== "undefined") window.WktPlayerLogic = Logic;
     if (typeof document === "undefined") return;
 
     // ================= ブラウザ側 =================
-    const video = document.getElementById("video");
-    const audio = document.getElementById("audio");
-    let cfg = {};
-    try { cfg = JSON.parse(document.getElementById("wktWatchConfig").textContent); } catch (e) { /* 設定が無ければ何もしない */ }
-    const videoId = cfg.videoId;
-    if (!video || !videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return;
-
     const qs = new URLSearchParams(location.search);
     const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
     const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 保存できなくても動く */ } };
@@ -113,8 +121,87 @@
     const ssSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) { /* 同上 */ } };
     const ssDel = (k) => { try { sessionStorage.removeItem(k); } catch (e) { /* 同上 */ } };
     const jsonOr = (s, d) => { try { const v = JSON.parse(s); return v === null || v === undefined ? d : v; } catch (e) { return d; } };
+
+    // ---- 自動切替の記録 (動画ページと、取得に失敗した画面の両方で使う) ----
+    // 途中でページが切り替わっても続きが分かるよう、試したサーバーは sessionStorage に覚える (2分で失効)
+    const FB_TTL = 2 * 60 * 1000;
+    const fbKey = (id) => "wktFallback:" + id;
+    function fbRead(id) {
+        const s = jsonOr(ssGet(fbKey(id), "null"), null);
+        return s && Date.now() - s.at < FB_TTL ? s : { at: Date.now(), servers: [], edu: false };
+    }
+    function fbWrite(id, s) { s.at = Date.now(); ssSet(fbKey(id), JSON.stringify(s)); }
+    // 利用者が決めた優先順位 (Cookie wktServers)
+    function serverOrder() {
+        const m = document.cookie.match(/(?:^|; )wktServers=([^;]*)/);
+        let v = "";
+        try { v = m ? decodeURIComponent(m[1]) : ""; } catch (e) { v = ""; }
+        return serverOrderFrom(v);
+    }
+
+    // ---- 取得に失敗した画面 (mattev.ejs): 次のサーバー → Edu再生 へ、自動で進む ----
+    function autoRetry() {
+        let c = null;
+        try { c = JSON.parse(document.getElementById("wktErrorConfig").textContent); } catch (e) { return; }
+        const box = document.getElementById("wktAutoRetry");
+        if (!box || !c || !/^[A-Za-z0-9_-]{11}$/.test(c.videoId) || !SERVERS.includes(c.server)) return;
+        const st = fbRead(c.videoId);
+        const tried = new Set(st.servers).add(c.server);
+        st.servers = Array.from(tried);
+        const next = nextServer(st.servers, c.server, serverOrder());
+        let url, label;
+        if (next) { url = `/wkt/watch/${c.videoId}?server=${encodeURIComponent(next)}`; label = `サーバー「${next}」`; }
+        else if (!st.edu) { st.edu = true; url = `/wkt/yt/edu/${c.videoId}`; label = "Edu再生"; }
+        else { box.textContent = "すべての方法を試しました。時間をおいて、もう一度お試しください。"; box.hidden = false; return; }
+        const text = document.createElement("span");
+        const stop = document.createElement("button");
+        stop.type = "button";
+        stop.textContent = "止める";
+        stop.className = "ml-3 px-3 py-1 bg-gray-600 rounded";
+        box.append(text, stop);
+        box.hidden = false;
+        let left = 3;
+        let timer = null;
+        const show = () => { text.textContent = `${left}秒後に、自動で${label}を試します`; };
+        const cancel = () => { clearInterval(timer); box.hidden = true; };
+        show();
+        timer = setInterval(() => {
+            if (--left > 0) return show();
+            clearInterval(timer);
+            fbWrite(c.videoId, st);
+            location.href = url;
+        }, 1000);
+        stop.addEventListener("click", cancel);
+        // 自分でサーバーを選び始めたら、勝手には進まない
+        const sel = document.getElementById("serverSelect");
+        if (sel) { sel.addEventListener("focus", cancel); sel.addEventListener("change", cancel); }
+        const settings = document.getElementById("openPlaybackSettings");
+        if (settings) settings.addEventListener("click", cancel);
+    }
+    if (document.getElementById("wktErrorConfig")) { autoRetry(); return; }
+
+    const video = document.getElementById("video");
+    const audio = document.getElementById("audio");
+    let cfg = {};
+    try { cfg = JSON.parse(document.getElementById("wktWatchConfig").textContent); } catch (e) { /* 設定が無ければ何もしない */ }
+    const videoId = cfg.videoId;
+    if (!video || !videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return;
+
     const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     // ページ側の通知 (showMessage は HTML を受け取る。動的な文字は必ず esc() を通すこと)
+    // クリップボードへコピー。使えない環境(http など)では、古い方法に切り替える。できたら true
+    async function copyText(text) {
+        try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* 次の方法へ */ }
+        try {
+            const ta = document.createElement("textarea");
+            ta.value = text; ta.setAttribute("readonly", "");
+            ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+            document.body.append(ta); ta.select();
+            const ok = document.execCommand("copy");
+            ta.remove();
+            return ok;
+        } catch (e) { return false; }
+    }
     const toast = (html) => { if (typeof showMessage === "function") showMessage(html); };
     const toastError = (html) => { if (typeof showerrorMessage === "function") showerrorMessage(html); };
 
@@ -200,7 +287,8 @@
         const t = resumePoint(saved, video.duration, qs.get("t"));
         if (t > 0) {
             video.currentTime = t;
-            toast(`前回の続き（${fmtTime(t)}）から再生します。<a href="#" data-wkt-restart style="color:#60a5fa;text-decoration:underline">最初から</a>`);
+            const shared = /^\d+$/.test(qs.get("t") || ""); // 共有リンク(?t=)で開いたとき
+                    toast(`${shared ? "指定された位置" : "前回の続き"}（${fmtTime(t)}）から再生します。<a href="#" data-wkt-restart style="color:#60a5fa;text-decoration:underline">最初から</a>`);
         }
         saveEnabled = true;
     }
@@ -448,6 +536,16 @@
     capBtn.addEventListener("click", toggleCaptionMenu);
     bar.append(capBtn);
 
+    // いまの位置のリンクをコピー
+    const linkBtn = h("button", { type: "button", title: "いまの位置から再生できるリンクをコピーします" }, "🔗 位置をコピー");
+    linkBtn.addEventListener("click", async () => {
+        const sec = Math.floor(video.currentTime || 0);
+        const done = await copyText(shareUrl(location.origin, videoId, sec));
+        if (done) toast(sec >= 1 ? `${fmtTime(sec)} の位置のリンクをコピーしました` : "動画のリンクをコピーしました");
+        else toastError("コピーできませんでした");
+    });
+    bar.append(linkBtn);
+
     // ショートカット一覧
     const helpBtn = h("button", { type: "button", title: "キーボードショートカットの一覧 (? キー)" }, "⌨");
     const HELP = [
@@ -470,6 +568,47 @@
     bar.insertAdjacentElement("afterend", banner);
     banner.insertAdjacentElement("afterend", capMenu);
     abLabel();
+
+    // ---- 概要欄の時刻をクリックして、その位置へ移動 ----
+    function seekTo(sec) {
+        const t = clampSeek(sec, video.duration);
+        if (t === null) return;
+        video.currentTime = t;
+        video.play().catch(() => { /* 自動再生が許されないときは、位置だけ変わる */ });
+        const frame = video.closest(".video-frame") || video;
+        frame.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    document.addEventListener("click", (e) => {
+        const a = e.target.closest && e.target.closest("a[data-wkt-seek]");
+        if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return; // 新しいタブで開く操作は、そのまま
+        e.preventDefault();
+        seekTo(a.getAttribute("data-wkt-seek"));
+    });
+
+    // ---- メディアキー・ロック画面・イヤホンのボタン (Media Session) ----
+    if ("mediaSession" in navigator && typeof MediaMetadata === "function") {
+        const ms = navigator.mediaSession;
+        ms.metadata = new MediaMetadata({
+            title: cfg.title || document.title,
+            artist: cfg.channel || "",
+            artwork: [{ src: `${location.origin}/wkt/back/vi/${videoId}/hqdefault.jpg`, sizes: "480x360", type: "image/jpeg" }],
+        });
+        const on = (name, fn) => { try { ms.setActionHandler(name, fn); } catch (e) { /* この端末が対応していない操作は、無視する */ } };
+        on("play", () => { video.play().catch(() => {}); });
+        on("pause", () => video.pause());
+        on("seekbackward", (d) => { video.currentTime = Math.max(0, video.currentTime - ((d && d.seekOffset) || 10)); });
+        on("seekforward", (d) => { const t = clampSeek(video.currentTime + ((d && d.seekOffset) || 10), video.duration); if (t !== null) video.currentTime = t; });
+        on("seekto", (d) => { const t = clampSeek(d && d.seekTime, video.duration); if (t !== null) video.currentTime = t; });
+        on("nexttrack", () => { const t = nextTarget(); if (t) goTo(t); });
+        on("previoustrack", () => { const t = prevTarget(); if (t) goTo(t); });
+        let lastPos = 0;
+        video.addEventListener("timeupdate", () => {
+            const now = Date.now();
+            if (now - lastPos < 1000 || !isFinite(video.duration) || video.duration <= 0) return; // 1秒に1回だけ
+            lastPos = now;
+            try { ms.setPositionState({ duration: video.duration, playbackRate: video.playbackRate || 1, position: Math.min(video.currentTime, video.duration) }); } catch (e) { /* 値が合わないときは、更新しない */ }
+        });
+    }
 
     // ---- カウントダウン ----
     let countdownTimer = null;
@@ -502,25 +641,13 @@
 
     // ---- 再生に失敗したときの自動切替 ----
     // 順番: (1) 同じサーバーの別の画質(最大3回) → (2) 別のサーバー(未試行を順に) → (3) Edu再生 → あきらめる
-    // 途中でページが切り替わっても続きが分かるよう、試したサーバーは sessionStorage に覚える (2分で失効)
-    const FB_KEY = "wktFallback:" + videoId;
-    const FB_TTL = 2 * 60 * 1000;
+    const FB_KEY = fbKey(videoId);
     const MAX_STREAM_SWITCHES = 3;
     const streamFailed = new Set();
     let streamSwitches = 0;
 
-    function fbState() {
-        const s = jsonOr(ssGet(FB_KEY, "null"), null);
-        return s && Date.now() - s.at < FB_TTL ? s : { at: Date.now(), servers: [], edu: false };
-    }
-    function fbSave(s) { s.at = Date.now(); ssSet(FB_KEY, JSON.stringify(s)); }
-    // 利用者が決めた優先順位 (Cookie wktServers)
-    function serverOrder() {
-        const m = document.cookie.match(/(?:^|; )wktServers=([^;]*)/);
-        let v = "";
-        try { v = m ? decodeURIComponent(m[1]) : ""; } catch (e) { v = ""; }
-        return serverOrderFrom(v);
-    }
+    function fbState() { return fbRead(videoId); }
+    function fbSave(s) { fbWrite(videoId, s); }
     // いま使っているサーバー: ?server= の指定 → 画面の「サーバーを変える」で選ばれているもの(サーバーが使ったもの) → 優先順位の先頭
     function currentServer() {
         const s = qs.get("server");

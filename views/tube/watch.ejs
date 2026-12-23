@@ -263,7 +263,7 @@
             </div>
             <div class="flex items-start mt-4 p-4 bg-gray-800 rounded gap-3">
                 <div class="flex-1 min-w-0">
-                    <% if (videoInfo.channels.length === 1) { %>
+                    <% if (videoInfo.channels.length === 1 && videoInfo.channels[0].id) { %>
                         <div class="flex items-center gap-3">
                             <a href="/wkt/c/<%= videoInfo.channels[0].id %>" class="flex-shrink-0">
                                 <img src="<%= videoInfo.channels[0].icon %>" alt="アイコン" class="w-12 h-12 rounded-full">
@@ -1858,7 +1858,7 @@
             setBusy(false); // 選べるものが無いボタンを無効にしておく
         })();
     </script>
-    <script id="wktWatchConfig" type="application/json"><%- JSON.stringify({ videoId: String(videoId) }).replace(/</g, '\\u003c') %></script>
+    <script id="wktWatchConfig" type="application/json"><%- JSON.stringify({ videoId: String(videoId), title: String(videoInfo.title || ''), channel: String(videoInfo.channelName || '') }).replace(/</g, '\\u003c') %></script>
     <script src="/js/wkt-player.js"></script>
 </body>
 </html>

@@ -15,8 +15,9 @@ window.wktHeader = function () {
             <button type="button" id="clearBtn" aria-label="検索欄を消す" class="absolute top-1/2 -translate-y-1/2 flex items-center justify-center h-6 w-6 rounded-full hover:bg-gray-400 text-white text-lg leading-none hidden" style="right:2.75rem">×</button>
             <button type="submit" class="wkt-search-btn" aria-label="検索"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
         </form>
-        <div class="wkt-hdr-right">${tool ? `<button id="toggleToolbar" type="button" class="wkt-tool-btn" aria-controls="toolbar" title="この動画のツール(サムネのダウンロード・ほかのサイトで視聴)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg><span>ツール</span></button>` : ""}</div>
+        <div class="wkt-hdr-right"><span data-wkt-theme-slot></span>${tool ? `<button id="toggleToolbar" type="button" class="wkt-tool-btn" aria-controls="toolbar" title="この動画のツール(サムネのダウンロード・ほかのサイトで視聴)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg><span>ツール</span></button>` : ""}</div>
     </header>`);
+    if (window.wktTheme) window.wktTheme.fill();
     const box = document.getElementById("searchbox"), clear = document.getElementById("clearBtn");
     box.value = s.dataset.q || "";
     const sync = () => { clear.style.display = box.value ? "block" : "none"; };
