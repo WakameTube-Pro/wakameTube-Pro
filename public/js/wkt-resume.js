@@ -67,7 +67,23 @@
         var body = el("div", "p-2");
         body.append(el("p", "text-sm font-semibold text-white line-clamp-2", plain(v.title) || v.videoId), el("p", "text-xs text-gray-400 truncate", plain(v.channel)));
         a.append(thumb, body);
-        return a;
+        var del = el("button", "", "✕");
+        del.type = "button";
+        del.title = "続きから見るから消す";
+        del.setAttribute("aria-label", del.title + ": " + (plain(v.title) || v.videoId));
+        del.style.cssText = "position:absolute;top:4px;right:4px;width:36px;height:36px;border:0;border-radius:9999px;background:rgba(0,0,0,.75);color:#fff;cursor:pointer";
+        del.addEventListener("click", function () { forget(v.videoId); });
+        var wrap = el("div", "relative");
+        wrap.append(a, del);
+        return wrap;
+    }
+
+    // 消すのは再生位置だけ(閲覧履歴は残る)
+    function forget(id) {
+        var all = jsonOf("wktProgress", {});
+        delete all[id];
+        try { localStorage.setItem("wktProgress", JSON.stringify(all)); } catch (e) { return; }
+        render();
     }
 
     function render() {

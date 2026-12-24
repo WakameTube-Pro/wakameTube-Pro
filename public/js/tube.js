@@ -174,6 +174,17 @@ html.wkt-open{overflow:hidden}
     });
 })();
 
+// 「/」キーで検索欄へ (文字を入力している最中は、そのまま「/」が入る)
+document.addEventListener("keydown", e => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const el = document.activeElement;
+    if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
+    const box = document.getElementById("searchbox");
+    if (!box) return;
+    e.preventDefault();
+    box.focus();
+});
+
 $(function () {
     function getSearchHistory() {
         let history = JSON.parse(localStorage.getItem('searchHistory')) || [];

@@ -226,7 +226,7 @@ const Logic = { SERVERS, RATES, fmtTime, clampSeek, shareUrl, updateProgress, re
 .wkt-px button:focus-visible,.wkt-px select:focus-visible{outline:2px solid #60a5fa;outline-offset:1px}
 .wkt-px label{display:inline-flex;align-items:center;gap:.35rem;cursor:pointer;min-height:36px}
 .wkt-px [hidden],.wkt-px-banner[hidden],.wkt-px-menu[hidden]{display:none}
-.wkt-px-pos{color:#9ca3af}
+.wkt-px-pos,.wkt-px-sleep{color:#9ca3af}
 .wkt-px-banner{margin-top:.5rem;padding:.6rem .75rem;background:#1e3a8a;border:1px solid #3b82f6;border-radius:.5rem;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;color:#fff;font-size:.9rem}
 .wkt-px-banner span{flex:1 1 12rem;min-width:0;overflow-wrap:anywhere}
 .wkt-px-banner button{background:#2563eb;color:#fff;border:0;border-radius:.375rem;padding:.4rem .8rem;min-height:36px;cursor:pointer}
@@ -546,6 +546,38 @@ const Logic = { SERVERS, RATES, fmtTime, clampSeek, shareUrl, updateProgress, re
     });
     bar.append(linkBtn);
 
+    // スリープタイマー。時刻で指定したものは、連続再生で次の動画へ移っても続くように sessionStorage に持つ
+    const SLEEP_KEY = "wktSleep";
+    let sleepAt = Number(ssGet(SLEEP_KEY, "0")) || 0;
+    let sleepEnd = false; // 「この動画の終わりで止める」
+    if (sleepAt && sleepAt <= Date.now()) { sleepAt = 0; ssDel(SLEEP_KEY); } // 古い指定で、あとから開いた動画を止めない
+    const sleepSel = h("select", { "aria-label": "スリープタイマー", title: "指定した時間で、再生を一時停止します" });
+    [["", "⏲ タイマーなし"], ["15", "15分後に停止"], ["30", "30分後に停止"], ["60", "60分後に停止"], ["end", "この動画の終わりで停止"]]
+        .forEach(([v, t]) => sleepSel.append(h("option", { value: v }, t)));
+    const sleepLeft = h("span", { class: "wkt-px-sleep" });
+    function setSleep(value) {
+        if (sleepEnd) video.loop = lsGet("videoLoop", "false") === "true"; // ループの設定を元に戻す
+        sleepEnd = value === "end";
+        sleepAt = Number(value) > 0 ? Date.now() + Number(value) * 60000 : 0;
+        if (sleepAt) ssSet(SLEEP_KEY, String(sleepAt)); else ssDel(SLEEP_KEY);
+        if (sleepEnd) { video.loop = false; cancelCountdown(); } // ループ中は終わりが来ないので、一時的に切る
+        sleepSel.value = value;
+        tickSleep();
+    }
+    function tickSleep() {
+        if (sleepAt && Date.now() >= sleepAt) {
+            setSleep("");
+            cancelCountdown();
+            video.pause();
+            toast("スリープタイマーで一時停止しました");
+            return;
+        }
+        sleepLeft.textContent = sleepAt ? `あと${Math.ceil((sleepAt - Date.now()) / 60000)}分` : "";
+    }
+    sleepSel.addEventListener("change", () => setSleep(sleepSel.value));
+    setInterval(tickSleep, 1000);
+    bar.append(sleepSel, sleepLeft);
+
     // ショートカット一覧
     const helpBtn = h("button", { type: "button", title: "キーボードショートカットの一覧 (? キー)" }, "⌨");
     const HELP = [
@@ -557,10 +589,13 @@ const Logic = { SERVERS, RATES, fmtTime, clampSeek, shareUrl, updateProgress, re
         "< / > : 再生速度を下げる / 上げる",
         "A: A-Bループ (A点 → B点 → 解除)",
         "C: 字幕メニュー",
+        ", / . : 1コマ戻る / 進む    / : 検索欄へ",
         "Shift+N: 次の動画    Shift+P: 前の動画",
     ].join("\n");
     helpBtn.addEventListener("click", () => alert(HELP));
     bar.append(helpBtn);
+
+    if (sleepAt) { const m = (sleepAt - Date.now()) / 60000; sleepSel.value = m > 30 ? "60" : m > 15 ? "30" : "15"; tickSleep(); }
 
     const anchor = document.querySelector(".video-frame");
     if (anchor) anchor.insertAdjacentElement("afterend", bar);
@@ -630,6 +665,7 @@ const Logic = { SERVERS, RATES, fmtTime, clampSeek, shareUrl, updateProgress, re
         }, 1000);
     }
     video.addEventListener("ended", () => {
+        if (sleepEnd) { setSleep(""); toast("スリープタイマー: 次の動画へは進みません"); return; }
         if (!autoNext) return;
         const t = nextTarget();
         if (t) startCountdown(t);
@@ -774,6 +810,7 @@ const Logic = { SERVERS, RATES, fmtTime, clampSeek, shareUrl, updateProgress, re
             video.playbackRate = RATES[j];
             toast(`再生速度 ${RATES[j]}x`);
         }
+        else if (k === "," || k === ".") { video.pause(); seekBy((k === "." ? 1 : -1) / 30); } // shortcut: 30fps とみなす。実際のコマ数はブラウザから分からない
         else if (k === "?") alert(HELP);
         else if (/^[0-9]$/.test(k) && isFinite(video.duration)) video.currentTime = (video.duration * Number(k)) / 10;
         else handled = false;

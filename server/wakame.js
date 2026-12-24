@@ -2,6 +2,7 @@ const axios = require('axios');
 const crypto = require('crypto');
 const uuid = () => crypto.randomUUID();
 const { isVideoId } = require('./safe-id.js');
+const { groupAudio } = require("./audio-lang");
 
 // 動画IDは外部APIのURLにそのまま埋め込まれるので、11文字の形式でなければ取得しない
 // (「../」などを混ぜて、外部サーバーの別のパスを叩かせるのを防ぐ)
@@ -305,7 +306,7 @@ async function getRapidApi(videoId) {
         .map(f => {
             const kbps = f.bitrate ? `${f.bitrate / 1000}kbps` : 'Unknown'; // 四捨五入しない
             const lang = f.audioTrack?.displayName;
-            return { url: f.url, name: lang ? `${lang} - ${kbps}` : kbps, container: container(f) };
+            return { url: f.url, name: lang ? `${lang} - ${kbps}` : kbps, container: container(f), track: lang, isDefault: isDefaultTrack(f) };
         });
 
     return { audioUrls, streamUrls: [...combinedStreams, ...videoStreams] };
@@ -669,7 +670,7 @@ async function getYouTube(videoId, apiType = 'invidious') {
 
     // 音声リストの中に manifest や .m3u8 が紛れ込んでいるものを除外
     if (result.audioUrls && result.audioUrls.length > 0) {
-        result.audioUrls = result.audioUrls.filter(a => !(a.url.includes('manifest') || a.url.includes('.m3u8')));
+        result.audioUrls = groupAudio(result.audioUrls.filter(a => !(a.url.includes('manifest') || a.url.includes('.m3u8'))));
     }
 
     // 再生できるストリーム(統合・映像)が1つもなければ、エラーとして扱う (呼び出し側でサーバー変更を促す)

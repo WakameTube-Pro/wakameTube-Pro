@@ -500,16 +500,26 @@
                         <label class="block mb-2">音声を選択:
                             <select id="audioSelect" class="w-full bg-gray-800 text-white p-2 rounded">
                                 <% if (videoData.audioUrls && videoData.audioUrls.length > 0) { %>
+                                    <% let audioGroup = null; %>
                                     <% videoData.audioUrls.forEach(function(audio) { %>
+                                        <% if ((audio.group || null) !== audioGroup) { %>
+                                            <% if (audioGroup) { %></optgroup><% } %>
+                                            <% audioGroup = audio.group || null; %>
+                                            <% if (audioGroup) { %><optgroup label="<%= audioGroup %>"><% } %>
+                                        <% } %>
                                         <option value="<%= audio.url %>" data-container="<%= audio.container || 'm4a' %>" data-name="<%= audio.name || 'Unknown' %>">
                                             <%= audio.name || 'Unknown' %> (<%= audio.container || 'm4a' %>)
                                         </option>
                                     <% }); %>
+                                    <% if (audioGroup) { %></optgroup><% } %>
                                 <% } else { %>
                                     <option value="">オーディオなし</option>
                                 <% } %>
                             </select>
                         </label>
+                        <% if ((videoData.audioUrls || []).some(function (a) { return a.group; })) { %>
+                            <p id="audioLangNote" class="mb-2 text-xs text-gray-400">音声の言語は、画質が「統合」以外のときに切り替わります。</p>
+                        <% } %>
 
                         <button id="qualityReset" class="control-button w-full bg-gray-700 py-2 hover:text-white p-2 rounded mb-2">
                             画質をリセット
@@ -593,9 +603,16 @@
                     <label class="block mb-2">音声を選択:
                         <select id="dlAudioSelect" class="w-full bg-gray-800 text-white p-2 rounded">
                             <% if (dlAudios.length > 0) { %>
+                                <% let auGroup = null; %>
                                 <% dlAudios.forEach(function (au) { %>
+                                    <% if ((au.group || null) !== auGroup) { %>
+                                        <% if (auGroup) { %></optgroup><% } %>
+                                        <% auGroup = au.group || null; %>
+                                        <% if (auGroup) { %><optgroup label="<%= auGroup %>"><% } %>
+                                    <% } %>
                                     <option value="<%= au.url %>" data-container="<%= au.container || 'm4a' %>" data-name="<%= au.name || 'Unknown' %>"><%= au.name || 'Unknown' %> (<%= au.container || 'm4a' %>)</option>
                                 <% }); %>
+                                <% if (auGroup) { %></optgroup><% } %>
                             <% } else { %>
                                 <option value="">オーディオなし</option>
                             <% } %>
@@ -1113,37 +1130,44 @@
             const videoSrc = document.getElementById('videoSrc');
 
             // ★ 音声と映像の同期処理（イベントが重複して重くならないよう、ここで1回だけ設定！）
-            function syncAudioPlay() {
-                if (audio.src && audio.src !== window.location.href) {
-                    audio.play().catch(e => console.log("オーディオ再生:", e));
-                }
+            // 映像を基準に、音声を追いかけさせ続ける (public/js/wkt-avsync.js)。
+            // 合わせ直しが続くときは、ずれない「音声つきの映像(統合)」への切り替えを案内する
+            function offerCombinedStream() {
+                const opt = $('#qualitySelect option[data-is-auto="true"]').first();
+                if (!opt.length || document.getElementById('avsyncBanner')) return;
+                const box = document.createElement('div');
+                box.id = 'avsyncBanner';
+                box.className = 'wkt-px-banner';
+                box.setAttribute('role', 'status');
+                const text = document.createElement('span');
+                text.textContent = '映像と音声のずれが続いています。音声つきの映像（統合）なら、ずれません（画質は360pまで）。';
+                const go = document.createElement('button');
+                go.type = 'button';
+                go.textContent = '統合に切り替える';
+                go.addEventListener('click', function () {
+                    $('#qualitySelect').prop('selectedIndex', $('#qualitySelect option').index(opt)).trigger('change');
+                    box.remove();
+                });
+                const close = document.createElement('button');
+                close.type = 'button';
+                close.className = 'sub';
+                close.textContent = '閉じる';
+                close.addEventListener('click', function () { box.remove(); });
+                box.append(text, go, close);
+                const bar = document.querySelector('.wkt-px');
+                if (bar) bar.insertAdjacentElement('afterend', box);
+                else (video.closest('.video-frame') || video).insertAdjacentElement('afterend', box);
             }
-            video.addEventListener('play', syncAudioPlay);
-            video.addEventListener('playing', syncAudioPlay);
-            video.addEventListener('pause', () => {
-                audio.pause();
-                if (audio.src) audio.currentTime = video.currentTime;
-            });
-            video.addEventListener('ended', () => {
-                audio.pause();
-                audio.currentTime = 0;
-            });
-            video.addEventListener('seeked', () => {
-                if (audio.src && audio.src !== window.location.href) {
-                    audio.currentTime = video.currentTime;
-                }
-            });
-            video.addEventListener('timeupdate', () => {
-                if (audio.src && audio.src !== window.location.href) {
-                    if (Math.abs(video.currentTime - audio.currentTime) > 0.4) {
-                        audio.currentTime = video.currentTime + 0.1;
-                    }
-                }
-            });
-            // 再生速度を音声にも同期
-            video.addEventListener('ratechange', () => {
-                if (audio) audio.playbackRate = video.playbackRate;
-            });
+            if (window.WktAvSync) {
+                window.wktAvSync = window.WktAvSync.attach(video, audio, { onUnstable: offerCombinedStream });
+            } else {
+                // 予備(wkt-avsync.js を読み込めなかったとき): 簡単な同期だけ
+                video.addEventListener('play', function () { if (audio.getAttribute('src')) audio.play().catch(function () {}); });
+                video.addEventListener('playing', function () { if (audio.getAttribute('src')) audio.play().catch(function () {}); });
+                video.addEventListener('pause', function () { audio.pause(); });
+                video.addEventListener('seeked', function () { if (audio.getAttribute('src')) audio.currentTime = video.currentTime; });
+                video.addEventListener('ratechange', function () { audio.playbackRate = video.playbackRate; });
+            }
 
             // <source> の type を決める (統合は mp4 扱い。m3u8 / manifest は HLS)
             function getVideoMimeType(container, url) {
@@ -1222,6 +1246,9 @@
                 // 映像が「統合」や「m3u8」の時は、裏の音声を動かさないので切り替え不要
                 // （manifest または .m3u8 が含まれているかで判定）
                 if (isAuto || currentVideoUrl.includes("manifest") || currentVideoUrl.includes(".m3u8")) {
+                    if (document.getElementById('audioLangNote') && typeof showMessage === 'function') {
+                        showMessage('いまの画質では音声が切り替わりません。画質を「統合」以外にしてください');
+                    }
                     return;
                 }
 
@@ -1859,6 +1886,7 @@
         })();
     </script>
     <script id="wktWatchConfig" type="application/json"><%- JSON.stringify({ videoId: String(videoId), title: String(videoInfo.title || ''), channel: String(videoInfo.channelName || '') }).replace(/</g, '\\u003c') %></script>
+    <script src="/js/wkt-avsync.js"></script>
     <script src="/js/wkt-player.js"></script>
 </body>
 </html>

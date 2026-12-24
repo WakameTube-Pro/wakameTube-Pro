@@ -161,3 +161,4 @@ html[data-wkt-theme="light"] .app-card{background-color:#ffffff;border-color:#d1
 html[data-wkt-theme="light"] .app-card:hover{border-color:#3b82f6;box-shadow:0 4px 10px rgba(17,24,39,.12)}
 html[data-wkt-theme="light"] .app-desc, html[data-wkt-theme="light"] .app-card p, html[data-wkt-theme="light"] footer{color:#4b5563}
 html[data-wkt-theme="light"] footer{background-color:#e5e7eb}
+@media (prefers-color-scheme: dark){html[data-wkt-theme="light"] .wkt-counter{filter:brightness(1.6667)}}
