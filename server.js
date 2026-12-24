@@ -98,6 +98,10 @@ app.use((req, res, next) => {
     res.redirect(302, "/login");
 });
 
+// 最初の1回だけ、アンケート(/form)を見せる。ログインの確認より後ろに置くこと
+// ログイン画面など、ログインなしで開くページは対象にしない(対象にすると、ログイン画面と行き来し続ける)
+app.use(require("./server/first-form.js")((req) => !isPublicPath(req.path) && isPageNavigation(req)));
+
 app.get('/', (req, res) => {
   if (req.query.r === 'y') {
     res.render("home/index");
