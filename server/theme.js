@@ -16,7 +16,7 @@ const SKIP_VIEWS = [
     /^tube\/back\/comment/, // コメント欄: ページの中に文字として差し込まれる(単独の画面ではない)
 ];
 
-const HEAD_TAGS = '<script src="/js/wkt-theme.js"></script><link rel="stylesheet" href="/css/wkt-theme.css">';
+const HEAD_TAGS = '<script src="/js/wkt-theme.js"></script><link rel="stylesheet" href="/css/wkt-theme.css"><script src="/js/wkt-xmas.js"></script>'; // wkt-xmas.js は季節の飾り
 const TAILWIND = /<script\b[^>]*\bsrc=["']\/js\/tailwindcss\.js["'][^>]*>\s*<\/script>/i;
 const TAILWIND_CONFIG = '<script>window.tailwind&&(tailwind.config=Object.assign(tailwind.config||{},{darkMode:"class"}))</script>';
 const HEAD_OPEN = /<head\b[^>]*>/i;
