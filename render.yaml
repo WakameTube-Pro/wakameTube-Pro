@@ -14,3 +14,6 @@ services:
       # (ダッシュボードの「Web Service」から手で作る場合は、Environment に自分で追加すること)
       - key: SESSION_SECRET
         generateValue: true
+      # 任意。コメント・関連動画などが出ないときに使う YouTube Data API v3 のキー(README を参照)
+      - key: YOUTUBE_API_KEY
+        sync: false

@@ -7,6 +7,8 @@
 // ・セッション情報とプレイヤーJSは一時フォルダにキャッシュし、
 //   同じサーバー(インスタンス)が生きている間は次回の準備を省く
 // ─────────────────────────────────────────────────────────────
+const backup = require("./yt-backup.js");
+
 let client = null;        // 準備ができたクライアント
 let clientPromise = null; // 準備中の「約束」(同時に何人来ても、準備は1回だけ)
 
@@ -173,16 +175,44 @@ function extractLockupAvatar(metadataImage) {
   return '';
 }
 
-async function infoGet(id) {
-  // ここでエラーを握りつぶして undefined を返すと、呼び出し元が
-  // Info.primary_info / Info.secondary_info / Info.watch_next_feed などを
-  // 無条件でプロパティアクセスしてしまい、"Cannot read properties of
-  // undefined" という分かりにくいエラーになる。
-  // 呼び出し元は全て try/catch で囲われているので、ここでは握りつぶさず
-  // そのまま投げて、各所の catch（動画を取得できませんでした 等）に
-  // 委ねる。
+// ---- YouTube から直接取れないときの予備 (server/yt-backup.js) ----
+// 直接の取得を待つ最大時間。超えたら予備を先に試す(直接の結果は、予備も取れなかったときに使う)
+const DIRECT_WAIT_MS = Number(process.env.YT_DIRECT_WAIT_MS) || 6000;
+
+// direct が失敗・中身が空(ok が false)・時間切れのときは fallback を使う
+async function withBackup(label, direct, ok, fallback) {
+  const first = Promise.resolve().then(direct);
+  first.catch(() => {}); // 下で受け取るまでの間に失敗しても、未処理の失敗にしない
+  let timer, why = '中身が空';
+  try {
+    const slow = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('返事が遅い')), DIRECT_WAIT_MS); });
+    const result = await Promise.race([first, slow]);
+    if (ok(result)) return result;
+  } catch (error) {
+    why = error.message;
+  } finally {
+    clearTimeout(timer);
+  }
+  console.error(`⚠️ ${label}: YouTube から直接取れないので、予備を使います (${why})`);
+  try {
+    const result = await fallback();
+    if (result) return result;
+  } catch (error) {
+    console.error(`⚠️ ${label}: 予備でも取れません (${error.message})`);
+  }
+  return first;
+}
+
+// ここでエラーを握りつぶして undefined を返すと、呼び出し元が
+// Info.primary_info などを読んで分かりにくいエラーになるので、そのまま投げる
+// (呼び出し元は全て try/catch で囲われている)
+async function infoDirect(id) {
   const yt = await getClient();
   return await yt.getInfo(id);
+}
+
+function infoGet(id) {
+  return withBackup(`動画情報 (${id})`, () => infoDirect(id), (info) => info?.primary_info?.title, () => backup.info(id));
 }
 
 // 再生リストは、従来の Playlist ではなく新形式(LockupView)で返ってくることがある(検索結果・関連動画)。
@@ -362,6 +392,10 @@ function newSearchToken(res, seen, depth) {
 // 取得に失敗したときは null を返す(呼び出し側で ytsr にフォールバックする)。
 async function search(q, page = 1, filters = {}) {
   if (!q || typeof q !== 'string') return;
+  return withBackup('検索', () => searchDirect(q, page, filters), (r) => r?.results?.length > 0, () => backup.search(q, sanitizeSearchFilters(filters)));
+}
+
+async function searchDirect(q, page, filters) {
   try {
     const yt = await getClient();
     const pages = Math.min(Math.max(1, Math.floor(Number(page)) || 1), MAX_SEARCH_PAGES);
@@ -378,6 +412,7 @@ async function search(q, page = 1, filters = {}) {
     const next = res && res.has_continuation ? newSearchToken(res, seen, pages) : '';
     return { results, next };
   } catch (error) {
+    console.error('検索に失敗:', error.message);
     return null;
   }
 }
@@ -493,7 +528,7 @@ async function getCaptionTracks(id) {
 
   let tracks = [];
   try {
-    const info = await infoGet(id);
+    const info = await infoDirect(id);
     const raw = info?.captions?.caption_tracks || [];
     tracks = raw
       .filter(t => t && typeof t.base_url === 'string')
@@ -560,15 +595,23 @@ async function getCaptionVtt(id, index, tlangRaw) {
 
 async function getComments(id) {
   if (!id) return;
-  try {
-    const yt = await getClient();
-    return await yt.getComments(id);
-  } catch (error) {
-    return null;
-  }
+  const direct = async () => {
+    try {
+      const yt = await getClient();
+      return await yt.getComments(id);
+    } catch (error) {
+      console.error(`コメントの取得に失敗 (${id}):`, error.message);
+      return null;
+    }
+  };
+  return withBackup(`コメント (${id})`, direct, (r) => r?.contents?.length > 0, () => backup.comments(id));
 }
 
-async function getChannel(id) {
+function getChannel(id) {
+  return withBackup(`チャンネル (${id})`, () => channelDirect(id), (r) => r?.channel, () => backup.channel(id));
+}
+
+async function channelDirect(id) {
   try {
     const yt = await getClient();
     const channel = await yt.getChannel(id);
@@ -786,10 +829,15 @@ function normalizeChannelItem(raw, tabName) {
 }
 
 // チャンネルの各タブを取得（AJAX用）
-async function getChannelTab(id, tab, sort) {
+function getChannelTab(id, tab, sort) {
+  return withBackup(`チャンネルのタブ (${id} ${tab})`, () => channelTabDirect(id, tab, sort), (r) => r?.items?.length > 0 || r?.noTab, () => backup.channelTab(id, tab, sort));
+}
+
+async function channelTabDirect(id, tab, sort) {
   const yt = await getClient();
   const ch = await yt.getChannel(id);
   let t = null;
+  let noTab = false;
   let rawContents = [];
 
   try {
@@ -844,10 +892,13 @@ async function getChannelTab(id, tab, sort) {
     }
   } catch (err) {
     console.error(`Tab "${tab}" 取得失敗:`, err.message);
+    // そのタブが無いチャンネルは、失敗ではない(「コンテンツがありません」)。それ以外は、予備へ回すために投げる
+    if (!/^Tab .* not found/.test(err.message)) throw err;
+    noTab = true;
   }
 
   const items = rawContents.map(i => normalizeChannelItem(i, tab)).filter(Boolean);
-  return { items, tab, sort };
+  return noTab ? { items, tab, sort, noTab } : { items, tab, sort };
 }
 
 // watch_next_feed を正規化する共通関数
@@ -1057,7 +1108,11 @@ function toPlaylistEntry(item) {
   return null;
 }
 
-async function getPlaylist(id) {
+function getPlaylist(id) {
+  return withBackup(`再生リスト (${id})`, () => playlistDirect(id), (r) => r?.items?.length > 0, () => backup.playlist(id));
+}
+
+async function playlistDirect(id) {
   try {
     const yt = await getClient();
     const pl = await yt.getPlaylist(id);

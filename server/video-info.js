@@ -9,7 +9,7 @@ const axios = require("axios");
 const serverYt = require("./youtube.js");
 
 // 準備(初回は YouTube クライアントの用意も含む)を待つ最大時間
-const INFO_TIMEOUT_MS = Number(process.env.YT_INFO_TIMEOUT_MS) || 15000;
+const INFO_TIMEOUT_MS = Number(process.env.YT_INFO_TIMEOUT_MS) || 25000;
 const OEMBED_TIMEOUT_MS = 4000;
 
 const DEGRADED_MESSAGE = "YouTubeから動画の情報を取得できなかったため、タイトルなどを簡易表示しています。";
