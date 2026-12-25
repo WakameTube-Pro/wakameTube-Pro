@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>ショート - わかめtube Pro</title>
+    <%# 動画を大きく見せる画面なので、いつも黒。Tailwind を使わないので、テーマ切り替えと季節の飾りは入らない %>
+    <style>
+        :root { color-scheme: dark; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { height: 100%; overflow: hidden; background: #000; color: #fff; font-family: system-ui, sans-serif; }
+        body { display: flex; flex-direction: column; height: 100dvh; }
+        a, button, select { color: #fff; font: inherit; font-size: 14px; }
+        .pill { display: inline-flex; align-items: center; justify-content: center; height: 36px; min-width: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: #27272a; white-space: nowrap; text-decoration: none; cursor: pointer; }
+        .pill:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+        header { display: flex; align-items: center; gap: 8px; padding: max(6px, env(safe-area-inset-top)) 8px 6px; }
+        h1 { flex: 1; min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; }
+        #feed { flex: 1; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+        .slide { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 8px max(8px, env(safe-area-inset-bottom)); }
+        /* スマホでは横いっぱい。広い画面では、高さに合わせた縦長の枠 */
+        .stage, .info { width: 100%; }
+        @media (min-width: 600px) { .stage, .info { max-width: max(280px, calc((100dvh - 170px) * 9 / 16)); } }
+        .stage { flex: 1; min-height: 0; position: relative; overflow: hidden; border-radius: 12px; background: #18181b; }
+        .stage img, .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+        /* 下の説明の部分は、指でなぞって次の動画へ移る場所にもなる */
+        .info { display: flex; align-items: flex-end; gap: 8px; }
+        .text { flex: 1; min-width: 0; }
+        .title { font-size: 14px; line-height: 1.4; height: 2.8em; overflow: hidden; }
+        .channel { display: block; margin-top: 2px; font-size: 13px; color: #a1a1aa; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .open { display: inline-block; margin-top: 4px; font-size: 12px; color: #60a5fa; }
+        .move { display: flex; flex-direction: column; gap: 6px; }
+        #status { scroll-snap-align: end; padding: 28px 16px; text-align: center; color: #a1a1aa; font-size: 14px; }
+        #status:empty { display: none; }
+        #status button { margin-top: 12px; }
+    </style>
+</head>
+<body>
+    <header>
+        <a class="pill" href="/wkt" aria-label="ホームへ戻る">←</a>
+        <h1>ショート</h1>
+        <button type="button" class="pill" id="sound"></button>
+        <select class="pill" id="player" aria-label="再生方法">
+            <option value="edu">Education</option>
+            <option value="nocookie">nocookie</option>
+        </select>
+    </header>
+    <main id="feed" tabindex="-1">
+        <div id="status" role="status"></div>
+    </main>
+
+    <script id="cfg" type="application/json"><%- JSON.stringify(config).replace(/</g, '\\u003c') %></script>
+    <script>
+    (function () {
+        "use strict";
+        var config = JSON.parse(document.getElementById("cfg").textContent);
+        var feed = document.getElementById("feed"), statusBox = document.getElementById("status");
+        var soundButton = document.getElementById("sound"), playerSelect = document.getElementById("player");
+        var slides = [], seen = new Set(), active = -1, page = 0, loading = false;
+
+        function read(store, key) { try { return window[store].getItem(key); } catch (e) { return null; } }
+        function write(store, key, value) { try { window[store].setItem(key, value); } catch (e) { /* 保存できなくても動く */ } }
+
+        // 最初は音を消して始める(音ありの自動再生は、ブラウザに止められるため)
+        var sound = read("sessionStorage", "wktShortsSound") === "on";
+        var player = read("localStorage", "wktShortsPlayer") || "edu";
+        if (!config.eduParam) { player = "nocookie"; playerSelect.querySelector('[value="edu"]').remove(); }
+        playerSelect.value = player;
+
+        function embedUrl(id) {
+            var own = "autoplay=1&mute=" + (sound ? 0 : 1) + "&loop=1&playlist=" + id + "&playsinline=1&rel=0&enablejsapi=1";
+            if (player !== "edu") return "https://www.youtube-nocookie.com/embed/" + id + "?" + own;
+            // Education のパラメーターのうち、こちらで決めるものは取り除いてから足す
+            var rest = config.eduParam.replace(/^\?/, "").split("&").filter(function (p) {
+                return p && !/^(autoplay|mute|loop|playlist|playsinline|rel|enablejsapi)=/.test(p);
+            }).join("&");
+            return "https://www.youtubeeducation.com/embed/" + id + "?" + (rest ? rest + "&" : "") + own;
+        }
+
+        function el(tag, className, text) {
+            var node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text !== undefined) node.textContent = text;
+            return node;
+        }
+
+        function add(video) {
+            seen.add(video.id);
+            var section = el("section", "slide");
+            section.dataset.id = video.id;
+            var stage = el("div", "stage"), poster = el("img");
+            poster.src = "/wkt/back/vi/" + video.id + "/hqdefault.jpg";
+            poster.alt = "";
+            poster.loading = "lazy";
+            stage.append(poster);
+            var info = el("div", "info"), text = el("div", "text"), move = el("div", "move");
+            var open = el("a", "open", "通常の画面で開く");
+            open.href = "/wkt/watch/" + video.id;
+            text.append(el("p", "title", video.title || ""), el("a", "channel"), open);
+            [["▲", "前の動画", -1], ["▼", "次の動画", 1]].forEach(function (b) {
+                var button = el("button", "pill", b[0]);
+                button.type = "button";
+                button.setAttribute("aria-label", b[1]);
+                button.addEventListener("click", function () { go(b[2]); });
+                move.append(button);
+            });
+            info.append(text, move);
+            section.append(stage, info);
+            feed.insertBefore(section, statusBox);
+            slides.push(section);
+            observer.observe(section);
+        }
+
+        function play(section) {
+            var frame = el("iframe");
+            frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+            frame.allowFullscreen = true;
+            frame.title = "ショート動画";
+            frame.src = embedUrl(section.dataset.id);
+            section.querySelector(".stage").append(frame);
+        }
+        function stop(section) {
+            var frame = section.querySelector("iframe");
+            if (frame) frame.remove();
+        }
+
+        // 題名とチャンネル名は、見るときに取る
+        function describe(section) {
+            if (section.dataset.described) return;
+            section.dataset.described = "1";
+            fetch("/wkt/shorts/api/info/" + section.dataset.id)
+                .then(function (r) { return r.ok ? r.json() : {}; })
+                .then(function (data) {
+                    if (data.title) section.querySelector(".title").textContent = data.title;
+                    if (data.channelName) {
+                        var channel = section.querySelector(".channel");
+                        channel.textContent = data.channelName;
+                        channel.href = "/wkt/s?q=" + encodeURIComponent(data.channelName);
+                    }
+                })
+                .catch(function () { delete section.dataset.described; });
+        }
+
+        function activate(index) {
+            if (index === active) return;
+            if (active >= 0) stop(slides[active]);
+            active = index;
+            play(slides[index]);
+            describe(slides[index]);
+            history.replaceState(null, "", "/wkt/shorts/" + slides[index].dataset.id); // 読み込み直しや共有で、同じ動画から
+            if (index >= slides.length - 3) loadMore();
+        }
+
+        var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) { if (e.intersectionRatio >= 0.6) activate(slides.indexOf(e.target)); });
+        }, { root: feed, threshold: 0.6 });
+
+        function go(delta) {
+            var next = slides[active + delta];
+            if (next) feed.scrollTo({ top: next.offsetTop - feed.offsetTop, behavior: "smooth" });
+            else if (delta > 0) loadMore();
+        }
+
+        function say(message, retry) {
+            statusBox.textContent = message;
+            if (!retry) return;
+            var button = el("button", "pill", "もう一度読み込む");
+            button.type = "button";
+            button.addEventListener("click", loadMore);
+            statusBox.append(el("br"), button);
+        }
+
+        async function loadMore() {
+            if (loading) return;
+            loading = true;
+            say("読み込んでいます…");
+            try {
+                for (var attempt = 0; attempt < 4; attempt++) {
+                    // 1回目は今のショートの続き。新しいものが無ければ、検索に切り替える
+                    var from = attempt === 0 && slides.length ? slides[slides.length - 1].dataset.id : "";
+                    var response = await fetch("/wkt/shorts/api/feed?from=" + from + "&page=" + page++);
+                    if (!response.ok) throw new Error("HTTP " + response.status);
+                    var fresh = (await response.json()).items.filter(function (v) { return !seen.has(v.id); });
+                    if (fresh.length) {
+                        fresh.forEach(function (v) { if (!seen.has(v.id)) add(v); });
+                        say("");
+                        return;
+                    }
+                }
+                say("新しいショートが見つかりませんでした。", true);
+            } catch (e) {
+                say("ショートを取得できませんでした。", true);
+            } finally {
+                loading = false;
+            }
+        }
+
+        function command(func) {
+            var frame = feed.querySelector("iframe");
+            if (frame) frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: [] }), new URL(frame.src).origin);
+        }
+        function paintSound() {
+            soundButton.textContent = sound ? "🔊 音あり" : "🔇 音を出す";
+            soundButton.setAttribute("aria-pressed", String(sound));
+        }
+        soundButton.addEventListener("click", function () {
+            sound = !sound;
+            write("sessionStorage", "wktShortsSound", sound ? "on" : "off");
+            paintSound();
+            command(sound ? "unMute" : "mute");
+            if (sound) command("playVideo");
+        });
+        playerSelect.addEventListener("change", function () {
+            player = playerSelect.value;
+            write("localStorage", "wktShortsPlayer", player);
+            if (active >= 0) { stop(slides[active]); play(slides[active]); }
+        });
+        document.addEventListener("keydown", function (e) {
+            if (e.ctrlKey || e.metaKey || e.altKey || e.target === playerSelect) return;
+            var delta = e.key === "ArrowDown" || e.key === "j" ? 1 : e.key === "ArrowUp" || e.key === "k" ? -1 : 0;
+            if (!delta) return;
+            e.preventDefault();
+            go(delta);
+        });
+        // 画面の向きや大きさが変わっても、今の動画の位置に合わせる
+        window.addEventListener("resize", function () {
+            if (active >= 0) feed.scrollTop = slides[active].offsetTop - feed.offsetTop;
+        });
+
+        paintSound();
+        if (config.startId) add({ id: config.startId, title: "" });
+        loadMore();
+    })();
+    </script>
+</body>
+</html>

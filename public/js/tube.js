@@ -106,12 +106,13 @@ html.wkt-open{overflow:hidden}
         search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
         help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
         pulse: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+        short: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="m10 9 5 3-5 3z"/>',
         mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
     };
     const svg = (p, n = 20) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
     // null は区切り線
     const ITEMS = [
-        ["/wkt", "ホーム", "home"], ["/wkt/trend", "トレンド", "trend"], ["/wkt/cl/fav", "お気に入り", "star"],
+        ["/wkt", "ホーム", "home"], ["/wkt/shorts", "ショート", "short"], ["/wkt/trend", "トレンド", "trend"], ["/wkt/cl/fav", "お気に入り", "star"],
         ["/wkt/cl/history", "閲覧履歴", "clock"], ["/wkt/cl/shistory", "検索履歴", "search"],
         null,
         ["/blog/b/wkthelp", "ヘルプ", "help"], ["/blog/b/stats", "稼働状況", "pulse"], ["/blog/b/form", "お問い合わせ", "mail"],

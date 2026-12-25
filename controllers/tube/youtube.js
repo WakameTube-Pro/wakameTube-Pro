@@ -217,4 +217,7 @@ router.get('/nocookie/:id', async (req, res) => {
   }
 });
 
+// ショートの画面(controllers/tube/shorts.js)でも、同じパラメーターを使う
+router.eduParam = (req) => getParamData(pickParamConfig(req));
+
 module.exports = router;

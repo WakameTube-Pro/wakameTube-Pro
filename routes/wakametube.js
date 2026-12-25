@@ -14,6 +14,7 @@ router.use("/watch", require("../controllers/tube/getvideo"));
 router.use("/w", require("../controllers/tube/getvideo"));
 router.use("/live", require("../controllers/tube/live"));
 router.use("/yt", require("../controllers/tube/youtube"));
+router.use("/shorts", require("../controllers/tube/shorts"));
 
 // 更新確認(ホーム下部の「更新確認用: 日付 (最新版 / 更新あり)」)の比較先: わかめtube Pro 自身のリポジトリ(main)の version.json。
 // (ver.1.8.4 までは、Plus のリポジトリの version.json と比べていた。Plus は開発が続いていて、Plus が更新されると

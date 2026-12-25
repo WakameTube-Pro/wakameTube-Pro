@@ -9,7 +9,7 @@
 </head>
 <body class="bg-gray-900 font-sans min-h-screen flex flex-col m-0 p-0 overflow-hidden">
     
-    <button class="back-button fixed top-5 left-5 z-50 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-lg transform transition-all duration-300 ease-in-out flex items-center space-x-2" onclick="window.location.href='/tools'">
+    <button class="back-button fixed top-5 left-5 z-50 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-lg transform transition-all duration-300 ease-in-out flex items-center space-x-2" onclick="window.location.href = new URLSearchParams(window.location.search).get('from') === 'home' ? '/wkt' : '/tools'">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
         </svg>
@@ -26,11 +26,15 @@
         <span id="fullscreen-text">全画面オン</span>
     </button>
 
-    <div class="flex-grow w-full h-screen pt-20 pb-4 px-4 box-border">
+    <div class="flex-grow flex flex-col w-full h-screen pt-20 pb-4 px-4 box-border">
+        <div id="url-bar" class="hidden items-center gap-3 mb-3">
+            <p id="url-text" class="flex-1 min-w-0 truncate text-sm text-gray-300 select-all"></p>
+            <a id="url-open" class="shrink-0 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg" target="_blank" rel="noopener noreferrer">直接開く ↗</a>
+        </div>
         <iframe 
             id="content-frame"
             src="" 
-            class="w-full h-full rounded-2xl shadow-lg border-none bg-white"
+            class="w-full flex-1 min-h-0 rounded-2xl shadow-lg border-none bg-white"
             allow="camera;microphone;geolocation;fullscreen"
             title="Embedded Content">
         </iframe>
@@ -101,6 +105,13 @@
 
             if (targetId && siteMap[targetId]) {
                 iframe.src = siteMap[targetId];
+                // NEBULA は、枠の中ではログインできないことがあるので、上に URL と「直接開く」を出す
+                if (targetId === 'neb') {
+                    document.getElementById('url-text').textContent = siteMap.neb;
+                    document.getElementById('url-text').title = siteMap.neb;
+                    document.getElementById('url-open').href = siteMap.neb;
+                    document.getElementById('url-bar').classList.replace('hidden', 'flex');
+                }
             } else {
                 iframe.src = 'about:blank';
             }

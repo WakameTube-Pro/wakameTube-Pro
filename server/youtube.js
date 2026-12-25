@@ -1146,7 +1146,56 @@ async function playlistDirect(id) {
   }
 }
 
+// ---- ショート (server/shorts.js が使う) ----
+const SHORT_MAX_SEC = 180;
+
+// このショートの次に YouTube が出す並びの動画ID。取れなければ [](呼び出し側は検索に切り替える)
+async function getReelIds(id) {
+  let timer;
+  try {
+    const slow = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('返事が遅い')), DIRECT_WAIT_MS); });
+    const info = await Promise.race([getClient().then((yt) => yt.getShortsVideoInfo(id)), slow]);
+    return (info?.watch_next_feed || []).map((e) => e?.payload?.videoId).filter((v) => /^[\w-]{11}$/.test(v || ''));
+  } catch (error) {
+    console.error(`ショートの続きの取得に失敗 (${id}):`, error.message);
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// 検索結果(棚の中も)から、ショートだけを { id, title } で取り出す
+function collectShorts(nodes, out = [], depth = 0) {
+  for (const n of Array.from(nodes || [])) {
+    if (!n || depth > 4) continue;
+    if (n.type === 'ShortsLockupView') {
+      const id = n.on_tap_endpoint?.payload?.videoId || String(n.entity_id || '').replace(/^shorts-shelf-item-/, '');
+      out.push({ id, title: String(n.overlay_metadata?.primary_text || '') });
+    } else if (n.type === 'ReelItem' || (n.type === 'Video' && n.duration?.seconds > 0 && n.duration.seconds <= SHORT_MAX_SEC)) {
+      out.push({ id: n.id || n.video_id, title: String(n.title || '') });
+    } else {
+      collectShorts(n.items || n.contents || n.content?.items, out, depth + 1);
+    }
+  }
+  return out.filter((v) => /^[\w-]{11}$/.test(v.id || ''));
+}
+
+async function searchShorts(q) {
+  const direct = async () => {
+    const yt = await getClient();
+    return collectShorts((await yt.search(q, { type: 'shorts' }))?.results);
+  };
+  try {
+    return await withBackup('ショートの検索', direct, (list) => list.length > 0, () => backup.shorts(q));
+  } catch (error) {
+    console.error('ショートの検索に失敗:', error.message);
+    return [];
+  }
+}
+
 module.exports = {
+  getReelIds,
+  searchShorts,
   infoGet,
   setClient,
   getClient,

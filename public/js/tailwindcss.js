@@ -91,7 +91,8 @@ const originalWindowOpen = window.open;
 // 例外とするURLのリスト（これらのURLは about:blank で開かない）
 const excludedUrls = [
     'https://github.com/toka-kun/wkt-Plus',
-    'https://stats.uptimerobot.com/h5He3VeuIe'
+    'https://stats.uptimerobot.com/h5He3VeuIe',
+    'https://script.google.com/a/macros/tanabe.ed.jp/' // NEBULA。Google のログインは枠の中に表示できない
 ];
 
 // URLが例外リストに含まれているかチェックする関数

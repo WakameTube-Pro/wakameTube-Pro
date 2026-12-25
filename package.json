@@ -1,6 +1,6 @@
 {
   "name": "wakame-tube-pro",
-  "version": "1.9.8",
+  "version": "1.9.10",
   "main": "server.js",
   "license": "MIT",
   "dependencies": {

@@ -337,13 +337,13 @@ function renderShortCard(v) {
     const views = esc(v.views || '');
     return `
 <div class="result-item bg-gray-800 p-2 rounded-lg shadow hover:bg-gray-700 transition duration-200">
-    <a href="/wkt/watch/${id}" class="block relative group">
+    <a href="/wkt/shorts/${id}" class="block relative group">
         <img loading="lazy" src="/wkt/back/vi/${id}/mqdefault.jpg" alt="${title}"
              class="w-full rounded object-cover" style="aspect-ratio:9/16">
         <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition rounded"></div>
     </a>
     <div class="mt-2 px-1">
-        <a href="/wkt/watch/${id}">
+        <a href="/wkt/shorts/${id}">
             <p class="text-white font-bold text-xs leading-snug line-clamp-2 mb-1 hover:text-blue-400 transition">${title}</p>
         </a>
         ${views ? `<p class="text-gray-500 text-xs">${views}</p>` : ''}

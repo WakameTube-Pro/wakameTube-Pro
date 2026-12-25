@@ -113,6 +113,30 @@
         }
         .quick-pill:hover { background-color: rgba(255, 255, 255, 0.2); color: #fff; }
 
+        /* NEBULA Virtual Economy への入口(ホームの一番上) */
+        .neb-card {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem 0.75rem;
+            width: min(92vw, 700px);
+            margin: 0 auto 2rem;
+            padding: 0.75rem 1rem;
+            border-radius: 1rem;
+            background: linear-gradient(120deg, #312e81, #581c87);
+            color: #fff;
+            text-align: left;
+        }
+        .neb-name { flex: 1 1 14rem; font-weight: 700; line-height: 1.35; }
+        .neb-name small { display: block; font-weight: 400; font-size: 0.8rem; color: #ddd6fe; }
+        .neb-open, .neb-direct { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border-radius: 9999px; font-weight: 700; font-size: 0.95rem; text-decoration: none; white-space: nowrap; }
+        .neb-open { background: #fff; color: #312e81; }
+        .neb-direct { border: 1px solid #c4b5fd; color: #fff; }
+        .neb-open:focus-visible, .neb-direct:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+
+        html[data-wkt-theme="light"] .neb-card, html[data-wkt-theme="light"] .neb-direct { color: #fff; }
+
         /* 初回のお知らせ(閉じるまで残る) */
         .home-note {
             display: flex;
@@ -221,6 +245,7 @@
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
         <symbol id="i-trend" viewBox="0 0 24 24"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
         <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></symbol>
+        <symbol id="i-short" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol>
         <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
         <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
         <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/></symbol>
@@ -244,6 +269,11 @@
 
     <section class="hero-section">
         <div class="text-center">
+            <div class="neb-card">
+                <p class="neb-name">NEBULA Virtual Economy<small>学校アカウントで使う、仮想経済のWebアプリ</small></p>
+                <a class="neb-open" href="/tools/emb?id=neb&amp;from=home">開く</a>
+                <a class="neb-direct" href="https://script.google.com/a/macros/tanabe.ed.jp/s/AKfycbwt-jPRM-MOlYoqOLja2eLq_FLeIPHv2LzganSylub1P2asCA-AFs-j1pfg8ixGVtdw/exec" target="_blank" rel="noopener noreferrer">直接開く ↗</a>
+            </div>
             <h1 class="text-4xl font-bold text-white mb-3">わかめtube Pro</h1>
             <p class="text-lg text-gray-400 mb-6">好きな動画を検索してみましょう！</p>
             <form action="/wkt/s" method="get" id="searchForm" class="search-wrap">
@@ -251,6 +281,7 @@
                 <button type="submit" class="search-submit" aria-label="検索"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button>
             </form>
             <nav class="quick-links" aria-label="よく使うページ">
+                <a href="/wkt/shorts" class="quick-pill"><svg class="ic" aria-hidden="true"><use href="#i-short"/></svg>ショート</a>
                 <a href="/wkt/trend" class="quick-pill"><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg>トレンド</a>
                 <a href="/wkt/cl/fav" class="quick-pill"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>お気に入り</a>
                 <a href="/wkt/cl/history" class="quick-pill"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>閲覧履歴</a>

@@ -1,0 +1,33 @@
+"use strict";
+// ショート動画を、縦にスクロールして次々に見る画面 (/wkt/shorts)
+const express = require("express");
+const router = express.Router();
+const shorts = require("../../server/shorts.js");
+const embed = require("./youtube.js");
+const { isVideoId } = require("../../server/safe-id.js");
+
+router.get("/api/feed", async (req, res) => {
+    const from = isVideoId(req.query.from) ? req.query.from : "";
+    const page = Math.min(Math.max(parseInt(req.query.page, 10) || 0, 0), 1000);
+    try {
+        res.json({ items: (await shorts.feed(from, page)).map(({ id, title }) => ({ id, title })) });
+    } catch (error) {
+        console.error("ショートの読み込みに失敗:", error.message);
+        res.status(502).json({ items: [] });
+    }
+});
+
+router.get("/api/info/:id", async (req, res) => {
+    if (!isVideoId(req.params.id)) return res.status(400).json({});
+    res.json(await shorts.meta(req.params.id));
+});
+
+router.get(["/", "/:id"], async (req, res) => {
+    const startId = req.params.id || "";
+    if (startId && !isVideoId(startId)) return res.status(400).send("videoIDが正しくありません");
+    // Education の再生に付けるパラメーター(動画ページで選んだもの)。取れなければ nocookie を使う
+    const eduParam = await embed.eduParam(req).catch(() => "");
+    res.render("tube/shorts.ejs", { config: { startId, eduParam: String(eduParam || "").trim() } });
+});
+
+module.exports = router;

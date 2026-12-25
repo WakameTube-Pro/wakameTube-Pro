@@ -366,4 +366,20 @@ async function playlist(id) {
     );
 }
 
-module.exports = { info, comments, search, channel, channelTab, playlist };
+// ---- ショートの検索 ----
+
+async function shorts(q) {
+    const isShort = (seconds) => seconds > 0 && seconds <= 180;
+    if (hasKey()) {
+        try {
+            const found = await items("search", { part: "id", q, type: "video", videoDuration: "short", maxResults: 50, regionCode: "JP", relevanceLanguage: "ja" });
+            const videos = await videosById(found.map((i) => i.id.videoId).filter(Boolean));
+            const list = videos.filter((v) => isShort(isoSeconds(v.contentDetails?.duration))).map((v) => ({ id: v.id, title: v.snippet.title }));
+            if (list.length) return list;
+        } catch (e) { warn(e); }
+    }
+    const data = await invidious("search", { q, type: "video", duration: "short" }, (d) => Array.isArray(d) && d.length > 0);
+    return data.filter((v) => v.videoId && isShort(v.lengthSeconds)).map((v) => ({ id: v.videoId, title: v.title }));
+}
+
+module.exports = { info, comments, search, channel, channelTab, playlist, shorts };
