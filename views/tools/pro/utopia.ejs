@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Utopia Proxy - Web Proxy</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        font-family: 'Segoe UI', Roboto, 'Hiragino Kaku Gothic ProN', Meiryo, Helvetica, Arial, sans-serif;
+        background: #0f1115;
+        color: #e8eaed;
+      }
+      body { overflow: hidden; }
+      [hidden] { display: none !important; }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        min-height: 0;
+      }
+
+      /* Top Bar */
+      .top-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 14px;
+        background: #161a20;
+        border-bottom: 1px solid #2a3038;
+        flex-shrink: 0;
+      }
+      .logo-area {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+        margin-right: 6px;
+      }
+      .logo-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: linear-gradient(135deg, #22c55e, #0ea5e9);
+        color: #06210f;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 19px;
+        font-weight: 800;
+      }
+      .logo-text {
+        font-weight: 700;
+        font-size: 16px;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+      }
+      .nav-buttons {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .nav-btn {
+        padding: 6px 10px;
+        border-radius: 7px;
+        background: #20262e;
+        border: 1px solid #343c47;
+        color: #d7dce2;
+        font-size: 13px;
+        line-height: 1.2;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.15s, border-color 0.15s, color 0.15s;
+        white-space: nowrap;
+      }
+      .nav-btn:hover { background: #2a323d; border-color: #4a5565; color: #fff; }
+      .nav-btn:active { background: #1b2027; }
+      .nav-btn.icon-only { padding: 6px 9px; font-size: 14px; }
+      .spacer { flex: 1; }
+      .powered {
+        font-size: 11px;
+        color: #7b8593;
+        white-space: nowrap;
+      }
+
+      /* Address bar */
+      .address-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        background: #11151a;
+        border-bottom: 1px solid #232932;
+        flex-shrink: 0;
+      }
+      .address-row input {
+        flex: 1;
+        min-width: 0;
+        padding: 9px 13px;
+        border-radius: 8px;
+        border: 1px solid #343c47;
+        background: #0b0e12;
+        color: #f1f3f4;
+        font-size: 14px;
+        outline: none;
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+      .address-row input:focus {
+        border-color: #22c55e;
+        box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+      }
+      .address-row input::placeholder { color: #67707c; }
+      .go-btn {
+        padding: 9px 18px;
+        border-radius: 8px;
+        border: none;
+        background: #22c55e;
+        color: #04200f;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: filter 0.15s;
+      }
+      .go-btn:hover { filter: brightness(1.08); }
+      .go-btn:active { filter: brightness(0.95); }
+      .new-tab-btn {
+        padding: 8px 11px;
+        border-radius: 8px;
+        border: 1px solid #343c47;
+        background: #1b2128;
+        color: #cfd6de;
+        font-size: 14px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .new-tab-btn:hover { background: #262e38; color: #fff; }
+
+      /* Thin loading progress bar */
+      .progress {
+        height: 2px;
+        background: transparent;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      .progress-bar {
+        width: 0;
+        height: 100%;
+        background: linear-gradient(90deg, #22c55e, #38bdf8);
+      }
+      .progress.active .progress-bar {
+        width: 40%;
+        animation: slide 1.1s ease-in-out infinite;
+      }
+      @keyframes slide {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(280%); }
+      }
+
+      /* Main area */
+      .main-content {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+        background: #fff;
+      }
+      #targetFrame {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: none;
+        background: #fff;
+      }
+
+      /* Start pane */
+      .start-pane {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        overflow: auto;
+        background:
+          radial-gradient(900px 380px at 50% -10%, rgba(34, 197, 94, 0.16), transparent 65%),
+          radial-gradient(700px 320px at 85% 110%, rgba(56, 189, 248, 0.12), transparent 60%),
+          #0f1115;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 18px;
+      }
+      .start-card {
+        width: 100%;
+        max-width: 720px;
+        text-align: center;
+      }
+      .start-mark {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 16px;
+        border-radius: 18px;
+        background: linear-gradient(135deg, #22c55e, #0ea5e9);
+        color: #04200f;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 36px;
+        font-weight: 800;
+        box-shadow: 0 14px 40px rgba(34, 197, 94, 0.25);
+      }
+      .start-card h1 {
+        margin: 0 0 8px;
+        font-size: 26px;
+        letter-spacing: 0.01em;
+      }
+      .start-card p.lead {
+        margin: 0 auto 24px;
+        max-width: 560px;
+        color: #9aa4b1;
+        line-height: 1.7;
+        font-size: 14px;
+      }
+      .quick-label {
+        font-size: 12px;
+        color: #7b8593;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+      }
+      .quick-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        margin-bottom: 26px;
+      }
+      .quick-link {
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid #303845;
+        background: #171c23;
+        color: #d7dce2;
+        font-size: 13px;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s, transform 0.15s;
+      }
+      .quick-link:hover {
+        background: #202731;
+        border-color: #22c55e;
+        transform: translateY(-1px);
+      }
+      .notice {
+        text-align: left;
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid #262d37;
+        color: #98a2ae;
+        font-size: 12.5px;
+        line-height: 1.75;
+      }
+      .notice strong { color: #cbd3dc; }
+      .notice ul { margin: 6px 0 0; padding-left: 18px; }
+
+      .error-box {
+        position: absolute;
+        top: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 8;
+        max-width: min(720px, calc(100% - 28px));
+        padding: 11px 16px;
+        border-radius: 10px;
+        background: #3a1d1d;
+        border: 1px solid #7f3333;
+        color: #ffd7d7;
+        font-size: 13px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        word-break: break-word;
+      }
+
+      /* Loading overlay inside iframe area */
+      .loading-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        background: rgba(15, 17, 21, 0.92);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        color: #a8b3c0;
+        font-size: 13px;
+      }
+      .spinner {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 3px solid #2a323d;
+        border-top-color: #22c55e;
+        animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      @media (max-width: 760px) {
+        .top-bar { padding: 7px 10px; gap: 6px; flex-wrap: wrap; }
+        .powered { display: none; }
+        .logo-text { font-size: 14px; }
+        .nav-btn { padding: 5px 8px; font-size: 12px; }
+        .address-row { padding: 7px 10px; gap: 6px; }
+        .go-btn { padding: 8px 13px; }
+        .start-card h1 { font-size: 22px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Top Navigation Bar -->
+      <header class="top-bar">
+        <div class="logo-area">
+          <div class="logo-icon">☽</div>
+          <div class="logo-text">Utopia Proxy</div>
+        </div>
+        <div class="nav-buttons">
+          <a class="nav-btn" href="/tools" title="ツール一覧へ">ホーム</a>
+          <button class="nav-btn icon-only" id="backBtn" type="button" title="戻る" aria-label="戻る">←</button>
+          <button class="nav-btn icon-only" id="forwardBtn" type="button" title="進む" aria-label="進む">→</button>
+          <button class="nav-btn" id="refreshBtn" type="button" title="現在のページを再読み込み">更新</button>
+          <button class="nav-btn" id="fullscreenBtn" type="button" title="全画面表示">全画面</button>
+          <button class="nav-btn" id="homeBtn" type="button" title="開始画面に戻る">開始画面</button>
+        </div>
+        <div class="spacer"></div>
+        <div class="powered">wakameTube Pro · Web Proxy</div>
+      </header>
+
+      <!-- Address Bar -->
+      <form class="address-row" id="addressForm" autocomplete="off">
+        <input
+          type="text"
+          id="addressInput"
+          name="url"
+          inputmode="url"
+          spellcheck="false"
+          placeholder="URL を入力 (例: https://example.com)"
+          aria-label="URL"
+        />
+        <button type="submit" class="go-btn">移動</button>
+        <button type="button" class="new-tab-btn" id="newTabBtn" title="別タブで開く" aria-label="別タブで開く">↗</button>
+      </form>
+      <div class="progress" id="progress"><div class="progress-bar"></div></div>
+
+      <!-- Main Content Area -->
+      <main class="main-content">
+        <iframe
+          id="targetFrame"
+          title="Utopia Proxy 表示エリア"
+          hidden
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"
+        ></iframe>
+
+        <!-- Start pane -->
+        <section id="startPane" class="start-pane">
+          <div class="start-card">
+            <div class="start-mark">☽</div>
+            <h1>Utopia Proxy</h1>
+            <p class="lead">
+              上のアドレスバーに URL を入力すると、このサイト経由で Web ページを開けます。
+              プロキシサーバー側でページを取得して表示するため、通常は iframe への埋め込みを拒否するサイトも開けます。
+            </p>
+            <div class="quick-label">クイックリンク</div>
+            <div class="quick-links">
+              <button class="quick-link" type="button" data-url="https://example.com/">example.com</button>
+              <button class="quick-link" type="button" data-url="https://ja.wikipedia.org/wiki/%E3%83%A1%E3%82%A4%E3%83%B3%E3%83%9A%E3%83%BC%E3%82%B8">Wikipedia (日本語)</button>
+              <button class="quick-link" type="button" data-url="https://developer.mozilla.org/ja/">MDN Web Docs</button>
+              <button class="quick-link" type="button" data-url="https://www3.nhk.or.jp/news/">NHK ニュース</button>
+            </div>
+            <div class="notice">
+              <strong>使い方と制限</strong>
+              <ul>
+                <li>URL は <code>http://</code> または <code>https://</code> のみ対応しています。localhost や社内ネットワークなどのプライベートなアドレスには接続できません。</li>
+                <li>リンク・フォーム送信・画像・CSS・JavaScript の読み込みはプロキシ経由に書き換えます。</li>
+                <li>サイトによっては、JavaScript で動的に生成されるリンクやログイン・決済・WebSocket などが動かない場合があります。</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Loading overlay -->
+        <div id="loadingBar" class="loading-overlay" hidden>
+          <div class="spinner"></div>
+          <div>読み込み中...</div>
+        </div>
+
+        <!-- Error banner (server-side validation error etc.) -->
+        <div id="errorBox" class="error-box" role="alert" hidden>
+          <span id="errorText"></span>
+        </div>
+      </main>
+    </div>
+
+    <div
+      id="utopiaConfig"
+      hidden
+      data-url="<%= typeof targetUrl !== 'undefined' && targetUrl ? targetUrl : '' %>"
+      data-initial="<%= typeof initialLoad !== 'undefined' && initialLoad ? '1' : '' %>"
+      data-error="<%= typeof error !== 'undefined' && error ? '1' : '' %>"
+      data-error-message="<%= typeof errorMessage !== 'undefined' && errorMessage ? errorMessage : '' %>"
+    ></div>
+
+    <script>
+      (function () {
+        var cfg = document.getElementById('utopiaConfig').dataset;
+        var BASE = '/tools/pro/utopia';
+        var frame = document.getElementById('targetFrame');
+        var addressForm = document.getElementById('addressForm');
+        var addressInput = document.getElementById('addressInput');
+        var startPane = document.getElementById('startPane');
+        var loadingBar = document.getElementById('loadingBar');
+        var progress = document.getElementById('progress');
+        var errorBox = document.getElementById('errorBox');
+        var errorText = document.getElementById('errorText');
+        var state = { url: '' };
+
+        function normalizeUrl(v) {
+          v = String(v || '').trim();
+          if (!v) return '';
+          if (/^\/\//.test(v)) return 'https:' + v;
+          if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) return 'https://' + v;
+          return v;
+        }
+
+        function pageSrc(u) {
+          return BASE + '/page?url=' + encodeURIComponent(u);
+        }
+
+        function setLoading(on) {
+          loadingBar.hidden = !on;
+          progress.classList.toggle('active', !!on);
+        }
+
+        function setError(msg) {
+          if (msg) {
+            errorText.textContent = msg;
+            errorBox.hidden = false;
+          } else {
+            errorBox.hidden = true;
+          }
+        }
+
+        function syncOuterUrl(u) {
+          state.url = u || '';
+          if (u) {
+            document.title = 'Utopia Proxy - ' + u;
+          } else {
+            document.title = 'Utopia Proxy - Web Proxy';
+          }
+          try {
+            history.replaceState(null, '', BASE + '/view' + (u ? '?url=' + encodeURIComponent(u) : ''));
+          } catch (e) {}
+        }
+
+        function showUrlInBar(u) {
+          state.url = u;
+          addressInput.value = u;
+          document.title = 'Utopia Proxy - ' + u;
+          try {
+            history.replaceState(null, '', BASE + '/view?url=' + encodeURIComponent(u));
+          } catch (e) {}
+        }
+
+        function loadUrl(raw) {
+          var u = normalizeUrl(raw);
+          if (!u) return;
+          setError('');
+          startPane.hidden = true;
+          frame.hidden = false;
+          showUrlInBar(u);
+          setLoading(true);
+          frame.src = pageSrc(u);
+        }
+
+        function syncFromFrame() {
+          try {
+            var w = frame.contentWindow;
+            if (!w) return;
+            var u = w.__utopiaUrl;
+            if (!u) {
+              var loc = new URL(w.location.href);
+              if (loc.pathname.indexOf(BASE + '/') === 0) {
+                u = loc.searchParams.get('url');
+              }
+            }
+            if (u) showUrlInBar(u);
+          } catch (e) {}
+        }
+
+        addressForm.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          loadUrl(addressInput.value);
+        });
+
+        addressInput.addEventListener('focus', function () {
+          addressInput.select();
+        });
+
+        Array.prototype.forEach.call(document.querySelectorAll('.quick-link'), function (btn) {
+          btn.addEventListener('click', function () {
+            loadUrl(btn.getAttribute('data-url'));
+          });
+        });
+
+        document.getElementById('backBtn').addEventListener('click', function () {
+          try {
+            frame.contentWindow.history.back();
+          } catch (e) {}
+        });
+
+        document.getElementById('forwardBtn').addEventListener('click', function () {
+          try {
+            frame.contentWindow.history.forward();
+          } catch (e) {}
+        });
+
+        document.getElementById('refreshBtn').addEventListener('click', function () {
+          if (!state.url) return;
+          setLoading(true);
+          frame.src = pageSrc(state.url);
+        });
+
+        document.getElementById('homeBtn').addEventListener('click', function () {
+          state.url = '';
+          addressInput.value = '';
+          frame.hidden = true;
+          frame.removeAttribute('src');
+          startPane.hidden = false;
+          setLoading(false);
+          setError('');
+          syncOuterUrl('');
+          addressInput.focus();
+        });
+
+        document.getElementById('newTabBtn').addEventListener('click', function () {
+          if (!state.url) {
+            addressInput.focus();
+            return;
+          }
+          window.open(BASE + '/view?url=' + encodeURIComponent(state.url), '_blank', 'noopener');
+        });
+
+        document.getElementById('fullscreenBtn').addEventListener('click', function () {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(function () {});
+          } else if (document.exitFullscreen) {
+            document.exitFullscreen();
+          }
+        });
+
+        frame.addEventListener('load', function () {
+          setLoading(false);
+          syncFromFrame();
+        });
+
+        window.addEventListener('message', function (ev) {
+          if (ev.source !== frame.contentWindow) return;
+          var d = ev.data;
+          if (d && d.__utopia && typeof d.url === 'string' && d.url) {
+            showUrlInBar(d.url);
+          }
+        });
+
+        window.addEventListener('keydown', function (ev) {
+          if ((ev.ctrlKey || ev.metaKey) && String(ev.key).toLowerCase() === 'l') {
+            ev.preventDefault();
+            addressInput.focus();
+            addressInput.select();
+          }
+        });
+
+        var initialUrl = normalizeUrl(cfg.url || '');
+        if (cfg.error === '1') {
+          if (initialUrl) addressInput.value = initialUrl;
+          setError(cfg.errorMessage || 'URL が正しくありません。');
+          addressInput.focus();
+        } else if (cfg.initial === '1' && initialUrl) {
+          loadUrl(initialUrl);
+        } else {
+          addressInput.focus();
+        }
+      })();
+    </script>
+  </body>
+</html>

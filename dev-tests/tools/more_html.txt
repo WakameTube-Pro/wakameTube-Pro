@@ -1,0 +1,11 @@
+        <%# 「もっと読み込む」: next(続きの合言葉)があれば、ページを読み込み直さずに下へ足していく。
+            JS が使えない・続きが期限切れのときは、このリンクがそのまま次のページを開く %>
+        <% if (page < 10 || (typeof next !== 'undefined' && next)) { %>
+        <div id="moreArea" class="flex flex-col items-center mt-10 mb-6" data-next="<%= (typeof next !== 'undefined' && next) ? next : '' %>">
+            <a id="moreBtn" class="px-6 py-3 bg-blue-600 text-white text-lg font-semibold rounded-full shadow-md hover:bg-blue-700 transition"
+               href="/wkt/s?q=<%= encodeURIComponent(query) %>&p=<%= page+1 %><%= filterQuery %>">
+              もっと読み込む
+            </a>
+            <p id="moreStatus" role="status" aria-live="polite" class="text-sm text-gray-400 mt-3 min-h-[1.25rem]"></p>
+        </div>
+        <% } %>

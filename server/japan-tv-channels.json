@@ -1,0 +1,74 @@
+{
+  "jp/abema-news": {
+    "name": "ABEMAニュース",
+    "genre": "variety",
+    "hlsUrl": "",
+    "fallbackVideoId": "YOUTUBE_LIVE_ID_ABEMA_NEWS",
+    "channelId": "UC42F4-iZz5zG4vQlP5z0QqA",
+    "playlistId": ""
+  },
+  "jp/abema-variety": {
+    "name": "ABEMAバラエティ",
+    "genre": "variety",
+    "hlsUrl": "",
+    "fallbackVideoId": "YOUTUBE_LIVE_ID_ABEMA_VARIETY",
+    "channelId": "UC42F4-iZz5zG4vQlP5z0QqA",
+    "playlistId": ""
+  },
+  "jp/tvasahi": {
+    "name": "テレビ朝日",
+    "genre": "variety",
+    "hlsUrl": "",
+    "fallbackVideoId": "",
+    "channelId": "UC5XW4YLVxA6iQ7X1V8k7DwA",
+    "playlistId": ""
+  },
+  "jp/tbs": {
+    "name": "TBS",
+    "genre": "variety",
+    "hlsUrl": "",
+    "fallbackVideoId": "",
+    "channelId": "UC7-4y7jO1rP6xvX7mY7Q7Yg",
+    "playlistId": ""
+  },
+  "jp/fuji": {
+    "name": "フジテレビ",
+    "genre": "variety",
+    "hlsUrl": "",
+    "fallbackVideoId": "",
+    "channelId": "UC7z8X4m2X7y7Y7Y7Y7Y7Y7Q",
+    "playlistId": ""
+  },
+  "jp/ntv": {
+    "name": "日本テレビ",
+    "genre": "variety",
+    "hlsUrl": "",
+    "fallbackVideoId": "",
+    "channelId": "UC5XW4YLVxA6iQ7X1V8k7DwA",
+    "playlistId": ""
+  },
+  "jp/tx": {
+    "name": "テレビ東京",
+    "genre": "variety",
+    "hlsUrl": "",
+    "fallbackVideoId": "",
+    "channelId": "UC5XW4YLVxA6iQ7X1V8k7DwA",
+    "playlistId": ""
+  },
+  "jp/tver": {
+    "name": "TVer（民放公式見逃し）",
+    "genre": "variety",
+    "hlsUrl": "",
+    "fallbackVideoId": "",
+    "channelId": "",
+    "playlistId": ""
+  },
+  "jp/abema": {
+    "name": "ABEMA",
+    "genre": "variety",
+    "hlsUrl": "",
+    "fallbackVideoId": "",
+    "channelId": "",
+    "playlistId": ""
+  }
+}

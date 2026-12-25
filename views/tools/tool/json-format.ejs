@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSONフォーマッター</title>
+    <script src="/js/tailwindcss.js"></script>
+    <link rel="stylesheet" href="/css/page.css">
+    <style>
+        body { background: #111827; color: #e5e7eb; font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .card { background: #1f2937; border-radius: 12px; padding: 24px; margin-bottom: 20px; border: 1px solid #374151; }
+        .btn { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .btn:hover { background: #1d4ed8; }
+        .btn-secondary { background: #4b5563; margin-left: 8px; }
+        .btn-secondary:hover { background: #374151; }
+        textarea { width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #374151; background: #111827; color: #e5e7eb; margin-bottom: 12px; box-sizing: border-box; font-family: monospace; font-size: 13px; resize: vertical; }
+        textarea:focus { outline: none; border-color: #2563eb; }
+        label { display: block; margin-bottom: 6px; font-size: 14px; color: #9ca3af; }
+        .row { display: flex; gap: 12px; margin-bottom: 12px; }
+        .flex-1 { flex: 1; min-width: 0; }
+        .error { color: #ef4444; font-size: 13px; margin-top: 8px; }
+        .minified { background: #0f172a; border-radius: 6px; padding: 12px; font-family: monospace; font-size: 12px; color: #a5b4fc; white-space: pre-wrap; word-break: break-all; max-height: 300px; overflow-y: auto; border: 1px solid #334155; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-2xl font-bold mb-6 text-white">JSONフォーマッター</h1>
+        
+        <div class="card">
+            <label for="jsonInput">JSONテキスト</label>
+            <textarea id="jsonInput" rows="6" placeholder='{"name": "wakame", "version": "1.10"}'></textarea>
+            <div class="row">
+                <button class="btn flex-1" onclick="format()">フォーマット</button>
+                <button class="btn btn-secondary flex-1" onclick="minify()">ミニファイ</button>
+                <button class="btn btn-secondary flex-1" onclick="copyResult('jsonOutput')">コピー</button>
+            </div>
+            <div id="errorMsg" class="error hidden"></div>
+        </div>
+
+        <div class="card">
+            <label>結果</label>
+            <div class="minified" id="jsonOutput"></div>
+        </div>
+    </div>
+
+    <script>
+        function format() {
+            const input = document.getElementById('jsonInput').value.trim();
+            const output = document.getElementById('jsonOutput');
+            const error = document.getElementById('errorMsg');
+            error.classList.add('hidden');
+            
+            if (!input) {
+                output.textContent = '';
+                return;
+            }
+            
+            try {
+                const parsed = JSON.parse(input);
+                output.textContent = JSON.stringify(parsed, null, 2);
+            } catch (e) {
+                error.textContent = 'JSON パースエラー: ' + e.message;
+                error.classList.remove('hidden');
+                output.textContent = '';
+            }
+        }
+
+        function minify() {
+            const input = document.getElementById('jsonInput').value.trim();
+            const output = document.getElementById('jsonOutput');
+            const error = document.getElementById('errorMsg');
+            error.classList.add('hidden');
+            
+            if (!input) {
+                output.textContent = '';
+                return;
+            }
+            
+            try {
+                const parsed = JSON.parse(input);
+                output.textContent = JSON.stringify(parsed);
+            } catch (e) {
+                error.textContent = 'JSON パースエラー: ' + e.message;
+                error.classList.remove('hidden');
+                output.textContent = '';
+            }
+        }
+
+        function copyResult(id) {
+            const el = document.getElementById(id);
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+            document.execCommand('copy');
+            sel.removeAllRanges();
+        }
+    </script>
+</body>
+</html>

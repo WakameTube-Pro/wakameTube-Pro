@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base64 エンコード/デコード</title>
+    <script src="/js/tailwindcss.js"></script>
+    <link rel="stylesheet" href="/css/page.css">
+    <style>
+        body { background: #111827; color: #e5e7eb; font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; padding: 20px; }
+        .container { max-width: 700px; margin: 0 auto; }
+        .card { background: #1f2937; border-radius: 12px; padding: 24px; margin-bottom: 20px; border: 1px solid #374151; }
+        .btn { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .btn:hover { background: #1d4ed8; }
+        .btn-secondary { background: #4b5563; margin-left: 8px; }
+        .btn-secondary:hover { background: #374151; }
+        textarea { width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #374151; background: #111827; color: #e5e7eb; margin-bottom: 12px; box-sizing: border-box; font-family: monospace; font-size: 14px; resize: vertical; }
+        textarea:focus { outline: none; border-color: #2563eb; }
+        label { display: block; margin-bottom: 6px; font-size: 14px; color: #9ca3af; }
+        .row { display: flex; gap: 12px; margin-bottom: 12px; }
+        .flex-1 { flex: 1; min-width: 0; }
+        .tab { padding: 8px 16px; cursor: pointer; border-radius: 6px; border: 1px solid #374151; background: #111827; color: #9ca3af; font-size: 14px; }
+        .tab.active { background: #2563eb; color: white; border-color: #2563eb; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+        .copy-hint { font-size: 12px; color: #6b7280; margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-2xl font-bold mb-6 text-white">Base64 エンコード/デコード</h1>
+        
+        <div class="card">
+            <div class="tabs">
+                <div class="tab active" id="tabEncode" onclick="switchTab('encode')">エンコード</div>
+                <div class="tab" id="tabDecode" onclick="switchTab('decode')">デコード</div>
+            </div>
+
+            <div id="panelEncode">
+                <label for="inputEncode">テキスト</label>
+                <textarea id="inputEncode" rows="4" placeholder="エンコードしたいテキストを入力"></textarea>
+                <div class="row">
+                    <button class="btn flex-1" onclick="encode()">エンコード</button>
+                    <button class="btn btn-secondary flex-1" onclick="copyResult('outputEncode')">コピー</button>
+                </div>
+                <label>結果</label>
+                <textarea id="outputEncode" rows="4" readonly></textarea>
+            </div>
+
+            <div id="panelDecode" class="hidden">
+                <label for="inputDecode">Base64 文字列</label>
+                <textarea id="inputDecode" rows="4" placeholder="デコードしたいBase64文字列を入力"></textarea>
+                <div class="row">
+                    <button class="btn flex-1" onclick="decode()">デコード</button>
+                    <button class="btn btn-secondary flex-1" onclick="copyResult('outputDecode')">コピー</button>
+                </div>
+                <label>結果</label>
+                <textarea id="outputDecode" rows="4" readonly></textarea>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(mode) {
+            document.getElementById('tabEncode').classList.toggle('active', mode === 'encode');
+            document.getElementById('tabDecode').classList.toggle('active', mode === 'decode');
+            document.getElementById('panelEncode').classList.toggle('hidden', mode !== 'encode');
+            document.getElementById('panelDecode').classList.toggle('hidden', mode !== 'decode');
+        }
+
+        function encode() {
+            const text = document.getElementById('inputEncode').value;
+            try {
+                const encoded = btoa(unescape(encodeURIComponent(text)));
+                document.getElementById('outputEncode').value = encoded;
+            } catch (e) {
+                document.getElementById('outputEncode').value = 'エラー: ' + e.message;
+            }
+        }
+
+        function decode() {
+            const text = document.getElementById('inputDecode').value;
+            try {
+                const decoded = decodeURIComponent(escape(atob(text)));
+                document.getElementById('outputDecode').value = decoded;
+            } catch (e) {
+                document.getElementById('outputDecode').value = 'エラー: ' + e.message;
+            }
+        }
+
+        function copyResult(id) {
+            const el = document.getElementById(id);
+            el.select();
+            document.execCommand('copy');
+        }
+    </script>
+</body>
+</html>

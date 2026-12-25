@@ -1,0 +1,98 @@
+<script id="wktSearchQuery" type="application/json"><%- JSON.stringify(query).replace(/</g, '\\u003c') %></script>
+<script>
+// 検索語を検索履歴に入れる
+window.addEventListener("load", function() {
+  let query = "";
+  try { query = JSON.parse(document.getElementById("wktSearchQuery").textContent); } catch (e) {}
+  if (query) updateSearchHistory(query);
+});
+
+function updateSearchHistory(query) {
+    let history = [];
+    try { history = JSON.parse(localStorage.getItem('searchHistory')) || []; } catch (e) { history = []; }
+    history = history.filter(item => item !== query);
+    history.unshift(query);
+    if (history.length > 16) {
+        history = history.slice(0, 16);
+   }
+   localStorage.setItem('searchHistory', JSON.stringify(history));
+}
+
+// 「もっと読み込む」: 続きを裏で取ってきて、いまの一覧の下に足す (ページは読み込み直さない)。
+//   - ボタンが画面の近くに来たら自動で読み込む。ただし連続で自動に読み込むのは5回まで (そのあとはボタンを押すと続く)
+//   - 取れなかった・続きが期限切れのときは、ボタンが「次のページを開くリンク」のまま働く
+(function () {
+    const area = document.getElementById('moreArea');
+    const btn = document.getElementById('moreBtn');
+    const status = document.getElementById('moreStatus');
+    const grid = document.getElementById('searchGrid');
+    if (!area || !btn || !grid) return;
+    let next = area.dataset.next || '';
+    if (!next) return; // 続きの合言葉が無ければ、普通のリンクとして使う
+    const AUTO_MAX = 5;
+    let autoCount = 0, busy = false, plainLink = false, io = null;
+    const countEl = document.querySelector('h2 span');
+    let videoTotal = grid.querySelectorAll('.result-item[data-kind="video"]').length;
+    const keyOf = (k) => (window.CSS && CSS.escape ? CSS.escape(k) : k);
+
+    function setStatus(t) { status.textContent = t; }
+    function finish(msg) { btn.hidden = true; setStatus(msg); if (io) io.disconnect(); }
+
+    async function loadMore(auto) {
+        if (busy || plainLink || !next) return;
+        busy = true;
+        btn.setAttribute('aria-disabled', 'true');
+        btn.classList.add('opacity-60', 'pointer-events-none');
+        setStatus('読み込み中...');
+        try {
+            const r = await fetch('/wkt/back/search/more?t=' + encodeURIComponent(next), { credentials: 'same-origin' });
+            if (r.status === 410) throw Object.assign(new Error('expired'), { expired: true });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const data = await r.json();
+            const tpl = document.createElement('template');
+            tpl.innerHTML = data.html || '';
+            let added = 0, addedVideos = 0;
+            Array.from(tpl.content.children).forEach(card => {
+                const key = card.dataset.key;
+                if (key && grid.querySelector('[data-key="' + keyOf(key) + '"]')) return; // すでに表示している
+                grid.appendChild(card);
+                added++;
+                if (card.dataset.kind === 'video') addedVideos++;
+            });
+            videoTotal += addedVideos;
+            if (countEl) countEl.textContent = '(' + videoTotal + '件)';
+            next = data.next || '';
+            if (!next) { finish(added ? added + '件を追加しました。これ以上の結果はありません' : 'これ以上の結果はありません'); return; }
+            if (auto) autoCount++; else autoCount = 0; // ボタンを押したら、また自動読み込みを使える
+            setStatus(added + '件を追加しました' + (autoCount >= AUTO_MAX ? '。続きはボタンを押してください' : ''));
+        } catch (e) {
+            // 続きが取れない: ボタンを「次のページを開くリンク」に戻す (そのページは検索し直して、ここまでの分も含めて表示される)
+            plainLink = true;
+            btn.textContent = e && e.expired ? '続きの有効期限が切れました。ページを読み込み直す' : '読み込めませんでした。ページを読み込み直す';
+            setStatus('');
+            if (io) io.disconnect();
+        } finally {
+            busy = false;
+            btn.removeAttribute('aria-disabled');
+            btn.classList.remove('opacity-60', 'pointer-events-none');
+        }
+    }
+
+    btn.addEventListener('click', (e) => {
+        if (plainLink) return; // 普通のリンクとして、次のページを開く
+        e.preventDefault();
+        loadMore(false);
+    });
+
+    // ボタンが画面の800px手前まで来たら、自動で読み込む
+    if ('IntersectionObserver' in window) {
+        const arm = () => { if (io && !plainLink && next) { io.unobserve(btn); io.observe(btn); } };
+        io = new IntersectionObserver((entries) => {
+            if (entries.some(en => en.isIntersecting) && autoCount < AUTO_MAX) loadMore(true);
+        }, { rootMargin: '0px 0px 800px 0px' });
+        io.observe(btn);
+        // 追加したあともボタンが近くにあれば、もう一度判定する (observe し直すと、現在の状態が改めて通知される)
+        new MutationObserver(arm).observe(grid, { childList: true });
+    }
+})();
+</script>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>パスワード生成</title>
+    <script src="/js/tailwindcss.js"></script>
+    <link rel="stylesheet" href="/css/page.css">
+    <style>
+        body { background: #111827; color: #e5e7eb; font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .card { background: #1f2937; border-radius: 12px; padding: 24px; margin-bottom: 20px; border: 1px solid #374151; }
+        .btn { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .btn:hover { background: #1d4ed8; }
+        .btn-secondary { background: #4b5563; margin-left: 8px; }
+        .btn-secondary:hover { background: #374151; }
+        .btn-success { background: #059669; margin-left: 8px; }
+        .btn-success:hover { background: #047857; }
+        input { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #374151; background: #111827; color: #e5e7eb; margin-bottom: 12px; box-sizing: border-box; font-size: 16px; font-family: monospace; }
+        input:focus { outline: none; border-color: #2563eb; }
+        label { display: block; margin-bottom: 6px; font-size: 14px; color: #9ca3af; }
+        .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .flex-1 { flex: 1; min-width: 150px; }
+        .checkbox-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+        .strength-bar { height: 6px; border-radius: 3px; background: #374151; margin-top: 8px; overflow: hidden; }
+        .strength-fill { height: 100%; width: 0%; transition: width 0.3s; }
+        .strength-weak { background: #ef4444; }
+        .strength-medium { background: #f59e0b; }
+        .strength-strong { background: #10b981; }
+        .strength-text { font-size: 12px; color: #6b7280; margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-2xl font-bold mb-6 text-white">パスワード生成</h1>
+        
+        <div class="card">
+            <div class="checkbox-row">
+                <input type="checkbox" id="incUpper" checked>
+                <label for="incUpper">大文字 (A-Z)</label>
+            </div>
+            <div class="checkbox-row">
+                <input type="checkbox" id="incLower" checked>
+                <label for="incLower">小文字 (a-z)</label>
+            </div>
+            <div class="checkbox-row">
+                <input type="checkbox" id="incNumbers" checked>
+                <label for="incNumbers">数字 (0-9)</label>
+            </div>
+            <div class="checkbox-row">
+                <input type="checkbox" id="incSymbols">
+                <label for="incSymbols">記号 (!@#$%^&*)</label>
+            </div>
+            
+            <div class="row">
+                <label class="flex-1">長さ</label>
+                <input type="number" id="passLength" value="16" min="4" max="128" class="flex-1">
+            </div>
+            
+            <div class="row">
+                <button class="btn flex-1" onclick="generate()">生成</button>
+                <button class="btn btn-secondary flex-1" onclick="copy()">コピー</button>
+            </div>
+            
+            <div class="strength-bar mt-4">
+                <div id="strengthFill" class="strength-fill"></div>
+            </div>
+            <div id="strengthText" class="strength-text"></div>
+        </div>
+
+        <div class="card">
+            <label for="passResult">生成されたパスワード</label>
+            <div style="display: flex; gap: 8px;">
+                <input type="text" id="passResult" readonly class="flex-1">
+                <button class="btn btn-success" onclick="copy()">コピー</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const LOWER = 'abcdefghijklmnopqrstuvwxyz';
+        const NUMBERS = '0123456789';
+        const SYMBOLS = '!@#$%^&*()_+-=[]{}|;:,.<>?';
+
+        function generate() {
+            const length = parseInt(document.getElementById('passLength').value) || 16;
+            const incUpper = document.getElementById('incUpper').checked;
+            const incLower = document.getElementById('incLower').checked;
+            const incNumbers = document.getElementById('incNumbers').checked;
+            const incSymbols = document.getElementById('incSymbols').checked;
+
+            let charset = '';
+            if (incUpper) charset += UPPER;
+            if (incLower) charset += LOWER;
+            if (incNumbers) charset += NUMBERS;
+            if (incSymbols) charset += SYMBOLS;
+
+            if (!charset) {
+                alert('少なくとも1つの種類を選択してください');
+                return;
+            }
+
+            let password = '';
+            const crypto = window.crypto || window.msCrypto;
+            const randomValues = new Uint32Array(length);
+            crypto.getRandomValues(randomValues);
+            for (let i = 0; i < length; i++) {
+                password += charset[randomValues[i] % charset.length];
+            }
+
+            document.getElementById('passResult').value = password;
+            updateStrength(password, length);
+        }
+
+        function updateStrength(password, length) {
+            const fill = document.getElementById('strengthFill');
+            const text = document.getElementById('strengthText');
+            let score = 0;
+            if (/[a-z]/.test(password)) score++;
+            if (/[A-Z]/.test(password)) score++;
+            if (/[0-9]/.test(password)) score++;
+            if (/[^A-Za-z0-9]/.test(password)) score++;
+            if (length >= 12) score++;
+
+            let level = 'weak';
+            if (score >= 4) level = 'strong';
+            else if (score >= 3) level = 'medium';
+
+            fill.className = 'strength-fill strength-' + level;
+            fill.style.width = Math.min(score * 20, 100) + '%';
+            const labels = { weak: '弱い', medium: '中くらい', strong: '強い' };
+            text.textContent = '強度: ' + labels[level];
+        }
+
+        function copy() {
+            const input = document.getElementById('passResult');
+            input.select();
+            document.execCommand('copy');
+            const btn = document.querySelector('.btn-success');
+            const original = btn.textContent;
+            btn.textContent = 'コピー済み';
+            setTimeout(() => btn.textContent = original, 1500);
+        }
+
+        generate();
+    </script>
+</body>
+</html>
