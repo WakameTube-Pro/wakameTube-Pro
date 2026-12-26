@@ -38,6 +38,7 @@
     <header>
         <a class="pill" href="/wkt" aria-label="ホームへ戻る">←</a>
         <h1>ショート</h1>
+        <form id="shortsSearchForm" style="display:flex;gap:4px;min-width:0" role="search"><input id="shortsSearchQuery" type="search" maxlength="100" placeholder="ショートを検索" aria-label="ショートを検索" style="width:min(30vw,220px);min-width:90px;padding:6px;border-radius:8px;color:#111"><button class="pill" type="submit">検索</button></form>
         <button type="button" class="pill" id="sound"></button>
         <select class="pill" id="player" aria-label="再生方法">
             <option value="edu">Education</option>
@@ -231,5 +232,22 @@
         loadMore();
     })();
     </script>
+
+<script>
+(function(){
+ var f=document.getElementById("shortsSearchForm"),q=document.getElementById("shortsSearchQuery");if(!f||!q)return;
+ f.addEventListener("submit",async function(e){
+  e.preventDefault();var term=q.value.trim();if(!term)return;
+  var old=document.getElementById("shortsSearchResults");if(old)old.remove();
+  var panel=document.createElement("section");panel.id="shortsSearchResults";panel.style.cssText="position:fixed;z-index:9999;top:58px;right:12px;width:min(420px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#18181b;color:white;border:1px solid #52525b;border-radius:12px;padding:12px;box-shadow:0 12px 40px #0009";
+  panel.textContent="検索中...";document.body.appendChild(panel);
+  try{var r=await fetch("/wkt/shorts/api/search?q="+encodeURIComponent(term),{credentials:"same-origin"});var j=await r.json();var items=j.items||[];panel.replaceChildren();
+   var head=document.createElement("div");head.style.cssText="display:flex;justify-content:space-between;gap:8px;margin-bottom:10px;font-weight:700";head.textContent="「"+term+"」の検索結果";var close=document.createElement("button");close.type="button";close.textContent="閉じる";close.className="pill";close.addEventListener("click",function(){panel.remove();});head.appendChild(close);panel.appendChild(head);
+   if(!items.length){var empty=document.createElement("p");empty.textContent="検索結果がありませんでした。";panel.appendChild(empty);return;}
+   items.forEach(function(item){if(!item.id)return;var a=document.createElement("a");a.href="/wkt/shorts/"+encodeURIComponent(item.id);a.textContent=item.title||item.id;a.style.cssText="display:block;padding:10px 8px;border-top:1px solid #3f3f46;color:#93c5fd;text-decoration:none";panel.appendChild(a);});
+  }catch(_){panel.textContent="検索に失敗しました。時間をおいて再試行してください。";}
+ });
+})();
+</script>
 </body>
 </html>

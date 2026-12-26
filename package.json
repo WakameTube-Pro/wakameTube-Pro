@@ -1,6 +1,6 @@
 {
   "name": "wakame-tube-pro",
-  "version": "1.9.10",
+  "version": "1.9.11",
   "main": "server.js",
   "license": "MIT",
   "dependencies": {
@@ -17,10 +17,9 @@
     "cors": "^2.8.5",
     "body-parser": "^1.20.2",
     "serverless-http": "^3.2.0",
-    "twitch-gql-queries": "1.0.6",
-    "http-proxy-middleware": "^4.2.2"
+    "twitch-gql-queries": "1.0.6"
   },
-  "description": "わかめtube Pro: わかめtube Plus になかった機能（ゲーム・ツールなど）を追加していく YouTube 視聴サイト",
+  "description": "わかめtube Pro を本体に NEXT の AI Chat / Utopia Proxy / ニコニコ動画 / Shorts検索 / API Hub を統合",
   "homepage": "https://github.com/WakameTube-Pro/wakameTube-Pro",
   "repository": {
     "type": "git",

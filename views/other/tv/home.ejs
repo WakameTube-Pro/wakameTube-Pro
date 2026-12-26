@@ -34,12 +34,34 @@
         </div>
 
         <div class="w-full lg:w-[25%] flex-grow lg:h-full bg-gray-800 rounded-2xl shadow-lg p-4 flex flex-col min-h-0">
-            <h2 class="text-xl font-bold mb-3 border-b border-gray-600 pb-2 flex-shrink-0">チャンネル一覧</h2>
-            
-            <div id="region-nav" class="flex flex-wrap gap-2 mb-4 flex-shrink-0">
+            <div class="flex items-center gap-2 mb-3 border-b border-gray-600 pb-2 flex-shrink-0" role="tablist" aria-label="サイドバーの切り替え">
+                <button id="tabChannels" type="button" role="tab" aria-selected="true" class="flex-1 min-h-[40px] rounded-lg px-3 text-sm font-semibold transition-colors bg-blue-600 text-white hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">チャンネル</button>
+                <button id="tabPrograms" type="button" role="tab" aria-selected="false" class="flex-1 min-h-[40px] rounded-lg px-3 text-sm font-semibold transition-colors bg-gray-700 text-gray-200 hover:bg-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">番組検索</button>
             </div>
 
-            <div id="channel-list" class="space-y-4 overflow-y-auto flex-grow px-1 custom-scrollbar relative">
+            <div id="channelPane" class="flex flex-col flex-1 min-h-0">
+                <div class="relative flex-shrink-0 mb-2">
+                    <label for="tvSearch" class="sr-only">チャンネル名・ジャンルで絞り込む</label>
+                    <input id="tvSearch" type="search" maxlength="60" autocomplete="off" placeholder="チャンネル名・ジャンルで絞り込み..." class="w-full h-10 rounded-lg bg-gray-700 border border-gray-600 px-3 text-sm text-white placeholder-gray-400 outline-none focus:ring-2 focus:ring-blue-400">
+                </div>
+
+                <div id="region-nav" class="flex flex-wrap gap-2 mb-3 flex-shrink-0">
+                </div>
+
+                <div id="channel-list" class="space-y-4 overflow-y-auto flex-grow px-1 custom-scrollbar relative">
+                </div>
+                <p id="tvNoMatch" class="text-sm text-gray-400 py-4 text-center" hidden>条件に合うチャンネルがありません。</p>
+            </div>
+
+            <!-- 番組検索 (TVmaze の無料APIを /api/tv/search 経由で使う) -->
+            <div id="programPane" class="flex flex-col flex-1 min-h-0" hidden>
+                <form id="tvProgramForm" class="flex gap-2 flex-shrink-0" role="search">
+                    <label for="tvProgramInput" class="sr-only">番組名で検索</label>
+                    <input id="tvProgramInput" type="search" maxlength="80" autocomplete="off" placeholder="番組名で検索 (例: news, anime)" class="flex-1 min-w-0 h-10 rounded-lg bg-gray-700 border border-gray-600 px-3 text-sm text-white placeholder-gray-400 outline-none focus:ring-2 focus:ring-blue-400">
+                    <button type="submit" class="h-10 px-4 rounded-lg bg-blue-600 hover:bg-blue-500 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">検索</button>
+                </form>
+                <p id="tvProgramStatus" class="text-xs text-gray-400 mt-2 flex-shrink-0" aria-live="polite">番組名を入力して検索すると、TVmaze の番組情報を表示します。</p>
+                <div id="tvProgramList" class="mt-2 space-y-2 overflow-y-auto flex-grow px-1 custom-scrollbar"></div>
             </div>
         </div>
 
@@ -115,16 +137,32 @@
 
         // データを地域(Region)ごとに整理
         const groupedData = {};
+        // HTML に埋め込む文字は必ずエスケープする (tvData 由来の文字を innerHTML に入れるため)
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
         // HLSのURL・動画ID・再生リストIDがすべて空の項目(再生できないチャンネル)は一覧に含めない
         const hasValue = (v) => typeof v === 'string' && v.trim() !== '';
+        const itemByKey = new Map(); // _key -> { item, regionCode }
         for (const [key, item] of Object.entries(tvData)) {
             if (!item || !(hasValue(item.hlsUrl) || hasValue(item.fallbackVideoId) || hasValue(item.playlistId))) continue;
             const regionCode = key.split('/')[0];
             if (!groupedData[regionCode]) {
                 groupedData[regionCode] = [];
             }
-            groupedData[regionCode].push(item);
+            const withKey = { ...item, _key: key };
+            groupedData[regionCode].push(withKey);
+            itemByKey.set(key, { item: withKey, regionCode });
         }
+
+        // ---- お気に入り・最近見たチャンネル (localStorage に保存) ----
+        const FAV_KEY = 'tv_favorites', RECENT_KEY = 'tv_recent', RECENT_MAX = 5;
+        function loadFavs() { try { const v = JSON.parse(localStorage.getItem(FAV_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+        function loadRecents() { try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(r) ? r.filter((x) => typeof x === 'string') : []; } catch (e) { return []; } }
+        let favs = loadFavs();
+        let recents = loadRecents();
+        let selectedKey = null;
 
         // --- 地域ボタンの強調を更新する共通関数 ---
         function updateActiveRegionBtn(activeRegionCode) {
@@ -139,16 +177,135 @@
             });
         }
 
+        // チャンネルを選んで再生する
+        function selectChannel(item, regionCode) {
+            const key = item._key;
+            selectedKey = key;
+            document.querySelectorAll('.channel-btn').forEach((b) => {
+                const row = b.closest('.channel-row');
+                const on = Boolean(row && row.dataset.key === key);
+                b.classList.toggle('bg-blue-600', on);
+                b.classList.toggle('hover:bg-blue-500', on);
+                b.classList.toggle('ring-2', on);
+                b.classList.toggle('ring-inset', on);
+                b.classList.toggle('ring-blue-400', on);
+                b.classList.toggle('bg-gray-700', !on);
+                b.classList.toggle('hover:bg-gray-600', !on);
+            });
+            // チャンネルクリック時にも対象地域の地域ボタンを強調する
+            updateActiveRegionBtn(regionCode);
+            currentSelectedItem = item;
+            // 「最近見たチャンネル」の先頭に記録する
+            recents = [key, ...recents.filter((k) => k !== key)].slice(0, RECENT_MAX);
+            try { localStorage.setItem(RECENT_KEY, JSON.stringify(recents)); } catch (e) {}
+            renderQuickSections();
+            applyChannelFilter();
+            playMedia(item.hlsUrl, item.fallbackVideoId, item.playlistId);
+        }
+
+        function toggleFav(key) {
+            if (favs[key]) delete favs[key]; else favs[key] = true;
+            try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch (e) {}
+            renderQuickSections();
+            applyChannelFilter();
+        }
+
+        // 1チャンネル分の行 (チャンネルボタン + お気に入りスター)
+        function makeChannelRow(item, regionCode) {
+            const key = item._key;
+            const genreLabel = genresMap[item.genre] || item.genre || '';
+            const row = document.createElement('div');
+            row.className = 'channel-row flex items-stretch gap-1 mb-2';
+            row.dataset.region = regionCode;
+            row.dataset.key = key;
+            row.dataset.search = `${item.name || ''} ${genreLabel}`.toLowerCase();
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const active = key === selectedKey;
+            btn.className = 'channel-btn flex-1 min-w-0 text-left p-3 rounded-lg transition duration-200 flex flex-col ' +
+                (active ? 'bg-blue-600 hover:bg-blue-500 ring-2 ring-inset ring-blue-400' : 'bg-gray-700 hover:bg-gray-600');
+            btn.innerHTML = `<span class="font-bold text-white text-md break-words">${esc(item.name)}</span><span class="text-xs text-gray-400 mt-1 px-2 py-1 bg-gray-900 rounded inline-block w-max">${esc(genreLabel)}</span>`;
+            btn.onclick = () => selectChannel(item, regionCode);
+
+            const on = Boolean(favs[key]);
+            const star = document.createElement('button');
+            star.type = 'button';
+            star.className = 'fav-btn w-10 shrink-0 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ' +
+                (on ? 'bg-yellow-500/90 hover:bg-yellow-500 text-gray-900' : 'bg-gray-700 hover:bg-gray-600 text-gray-300');
+            star.textContent = on ? '★' : '☆';
+            star.title = on ? 'お気に入りから外す' : 'お気に入りに追加';
+            star.setAttribute('aria-label', (on ? 'お気に入りから外す: ' : 'お気に入りに追加: ') + (item.name || ''));
+            star.setAttribute('aria-pressed', String(on));
+            star.onclick = (e) => { e.stopPropagation(); toggleFav(key); };
+
+            row.append(btn, star);
+            return row;
+        }
+
+        // リストの先頭に出す「最近見たチャンネル」「お気に入り」
+        const quickWrap = document.createElement('div');
+        quickWrap.id = 'tvQuick';
+        channelList.appendChild(quickWrap);
+        function renderQuickSections() {
+            quickWrap.textContent = '';
+            const sec = (label, keys, icon) => {
+                const rows = keys.map((k) => itemByKey.get(k)).filter(Boolean);
+                if (!rows.length) return;
+                const box = document.createElement('div');
+                box.dataset.quick = label;
+                const h = document.createElement('h3');
+                h.className = 'text-sm font-semibold text-yellow-300 mt-4 mb-2 first:mt-0';
+                h.textContent = `${icon} ${label}`;
+                box.appendChild(h);
+                rows.forEach(({ item, regionCode }) => box.appendChild(makeChannelRow(item, regionCode)));
+                quickWrap.appendChild(box);
+            };
+            sec('最近見たチャンネル', recents, '🕘');
+            sec('お気に入り', Object.keys(favs), '★');
+        }
+
+        // 検索欄の文字でチャンネルを絞り込む (お気に入り・最近見た欄も一緒に絞る)
+        function applyChannelFilter() {
+            const words = (document.getElementById('tvSearch').value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+            let shownInRegions = 0;
+            const allRows = channelList.querySelectorAll('.channel-row');
+            const regionVisibility = {};
+            allRows.forEach((row) => {
+                const ok = words.every((w) => (row.dataset.search || '').includes(w));
+                row.hidden = !ok;
+                if (row.closest('#tvQuick')) return;
+                const rc = row.dataset.region;
+                if (!(rc in regionVisibility)) regionVisibility[rc] = false;
+                if (ok) { regionVisibility[rc] = true; shownInRegions++; }
+            });
+            Object.keys(groupedData).forEach((regionCode) => {
+                const visible = Boolean(regionVisibility[regionCode]);
+                const header = document.getElementById(`region-${regionCode}`);
+                if (header) header.hidden = !visible;
+                const navBtn = Array.from(regionNav.querySelectorAll('.region-btn')).find((b) => b.dataset.region === regionCode);
+                if (navBtn) navBtn.hidden = !visible;
+            });
+            // クイック欄の中身が全部隠れたら見出しごと隠す
+            quickWrap.querySelectorAll('[data-quick]').forEach((box) => {
+                box.hidden = !Array.from(box.querySelectorAll('.channel-row')).some((r) => !r.hidden);
+            });
+            const noMatch = document.getElementById('tvNoMatch');
+            if (noMatch) noMatch.hidden = !(words.length > 0 && shownInRegions === 0);
+        }
+        document.getElementById('tvSearch').addEventListener('input', applyChannelFilter);
+
         // 右側のリストとジャンプボタンを生成
         for (const [regionCode, items] of Object.entries(groupedData)) {
             const regionName = regionsMap[regionCode] || regionCode;
-            
+
             // --- ジャンプボタンの作成 ---
             const navBtn = document.createElement('button');
+            navBtn.type = 'button';
             navBtn.className = "region-btn text-xs bg-gray-600 hover:bg-gray-500 text-white py-1.5 px-3 rounded-full transition-colors duration-200";
             navBtn.textContent = regionName;
             navBtn.dataset.region = regionCode; // 識別用のデータ属性を追加
-            
+
             navBtn.onclick = (e) => {
                 // 強調表示の更新
                 updateActiveRegionBtn(regionCode);
@@ -158,50 +315,21 @@
                 if (targetHeader) {
                     targetHeader.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
-                e.currentTarget.blur(); 
+                e.currentTarget.blur();
             };
             regionNav.appendChild(navBtn);
 
             // --- 地域ヘッダーの作成 ---
             const regionHeader = document.createElement('h3');
-            regionHeader.id = `region-${regionCode}`; 
-            regionHeader.className = `text-lg font-semibold text-blue-400 mb-2 ${channelList.children.length === 0 ? '' : 'mt-6'}`;
+            regionHeader.id = `region-${regionCode}`;
+            regionHeader.className = 'text-lg font-semibold text-blue-400 mt-5 mb-2';
             regionHeader.textContent = regionName;
             channelList.appendChild(regionHeader);
 
-            // --- チャンネルボタンの作成 ---
-            items.forEach(item => {
-                const btn = document.createElement('button');
-                btn.className = "channel-btn w-full text-left bg-gray-700 hover:bg-gray-600 p-3 rounded-lg transition duration-200 flex flex-col mb-2";
-                
-                const genreLabel = genresMap[item.genre] || item.genre;
-                
-                btn.innerHTML = `
-                    <span class="font-bold text-white text-md">${item.name}</span>
-                    <span class="text-xs text-gray-400 mt-1 px-2 py-1 bg-gray-900 rounded inline-block w-max">${genreLabel}</span>
-                `;
-
-                btn.onclick = (e) => {
-                    const currentBtn = e.currentTarget;
-
-                    document.querySelectorAll('.channel-btn').forEach(b => {
-                        b.classList.remove('bg-blue-600', 'hover:bg-blue-500', 'ring-2', 'ring-inset', 'ring-blue-400');
-                        b.classList.add('bg-gray-700', 'hover:bg-gray-600');
-                    });
-
-                    currentBtn.classList.remove('bg-gray-700', 'hover:bg-gray-600');
-                    currentBtn.classList.add('bg-blue-600', 'hover:bg-blue-500', 'ring-2', 'ring-inset', 'ring-blue-400');
-
-                    // チャンネルクリック時にも対象地域の地域ボタンを強調する
-                    updateActiveRegionBtn(regionCode);
-
-                    currentSelectedItem = item;
-                    playMedia(item.hlsUrl, item.fallbackVideoId, item.playlistId);
-                    currentBtn.blur(); 
-                };
-                channelList.appendChild(btn);
-            });
+            // --- チャンネル行の作成 ---
+            items.forEach(item => { channelList.appendChild(makeChannelRow(item, regionCode)); });
         }
+        renderQuickSections();
 
         // 初期表示時：一番最初の地域ボタンを強調
         const initialRegion = Object.keys(groupedData)[0];
@@ -212,7 +340,8 @@
         // --- スクロールスパイ（スクロール位置に応じた地域ボタンの更新） ---
         channelList.addEventListener('scroll', () => {
             const containerRect = channelList.getBoundingClientRect();
-            const headers = document.querySelectorAll('h3[id^="region-"]');
+            const headers = Array.from(document.querySelectorAll('h3[id^="region-"]')).filter((h) => !h.hidden);
+            if (!headers.length) return;
             let activeRegionCode = null;
 
             // リストの一番下までスクロールしきった場合の判定
@@ -580,9 +709,141 @@
                 playerContainer.innerHTML = `<p class="text-gray-400 text-lg">再生可能なメディアがありません。</p>`;
             }
         }
+
+        // ============================================================
+        // 番組検索 (TVmaze) と サイドバーのタブ切り替え
+        //   サーバーの /api/tv/search と /api/tv/shows/:id を使う
+        // ============================================================
+        const tabChannels = document.getElementById('tabChannels');
+        const tabPrograms = document.getElementById('tabPrograms');
+        const channelPane = document.getElementById('channelPane');
+        const programPane = document.getElementById('programPane');
+        const TAB_ON = 'flex-1 min-h-[40px] rounded-lg px-3 text-sm font-semibold transition-colors bg-blue-600 text-white hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400';
+        const TAB_OFF = 'flex-1 min-h-[40px] rounded-lg px-3 text-sm font-semibold transition-colors bg-gray-700 text-gray-200 hover:bg-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400';
+        function switchPane(which) {
+            const channels = which !== 'programs';
+            channelPane.hidden = !channels;
+            programPane.hidden = channels;
+            tabChannels.className = channels ? TAB_ON : TAB_OFF;
+            tabPrograms.className = channels ? TAB_OFF : TAB_ON;
+            tabChannels.setAttribute('aria-selected', String(channels));
+            tabPrograms.setAttribute('aria-selected', String(!channels));
+            if (!channels) programInput.focus();
+        }
+        tabChannels.addEventListener('click', () => switchPane('channels'));
+        tabPrograms.addEventListener('click', () => switchPane('programs'));
+
+        const programStatus = document.getElementById('tvProgramStatus');
+        const programList = document.getElementById('tvProgramList');
+        const programInput = document.getElementById('tvProgramInput');
+        let programSearchToken = 0;
+
+        // 外部から来た文字列を安全に表示する小物 (textContent だけを使う)
+        function line(cls, text) {
+            const p = document.createElement('p');
+            p.className = cls;
+            p.textContent = text == null ? '' : String(text);
+            return p;
+        }
+
+        function showProgramDetail(box, id) {
+            // 同じ番組をもう一度押したら閉じる
+            const opened = box.dataset.open === '1';
+            const old = box.querySelector('.program-detail');
+            if (old) old.remove();
+            box.dataset.open = opened ? '0' : '1';
+            if (opened) return;
+            const detail = document.createElement('div');
+            detail.className = 'program-detail mt-2 border-t border-gray-600 pt-2 space-y-1';
+            detail.appendChild(line('text-xs text-gray-400', '読み込み中…'));
+            box.appendChild(detail);
+            fetch('/api/tv/shows/' + encodeURIComponent(id), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+                .then(({ ok, d }) => {
+                    if (!box.isConnected) return;
+                    detail.textContent = '';
+                    if (!ok || !d.ok) { detail.appendChild(line('text-xs text-red-300', (d && d.error) || '詳細を取得できませんでした。')); return; }
+                    const s = d.show || {};
+                    const meta = [s.status, s.runtime ? s.runtime + '分' : '', s.network || ''].filter(Boolean).join(' ・ ');
+                    if (meta) detail.appendChild(line('text-xs text-gray-200', meta));
+                    if (s.cast && s.cast.length) {
+                        detail.appendChild(line('text-xs text-gray-200', '出演: ' + s.cast.slice(0, 8).map((c) => c.name + (c.character ? '（' + c.character + '）' : '')).join('、')));
+                    }
+                    if (s.episodes && s.episodes.length) {
+                        detail.appendChild(line('text-xs text-gray-300', '最近のエピソード: ' + s.episodes.slice(0, 5).map((e) => ('S' + (e.season || '?') + 'E' + (e.number || '?') + ' ' + (e.name || '')).trim()).join(' / ')));
+                    }
+                })
+                .catch(() => {
+                    if (box.isConnected) { detail.textContent = ''; detail.appendChild(line('text-xs text-red-300', '詳細を取得できませんでした。')); }
+                });
+        }
+
+        function programCard(s) {
+            const box = document.createElement('div');
+            box.className = 'rounded-lg bg-gray-700 border border-gray-600 p-2';
+            const top = document.createElement('div');
+            top.className = 'flex gap-2';
+            if (s.image && /^https?:\/\//i.test(s.image)) {
+                const img = document.createElement('img');
+                img.src = s.image; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+                img.className = 'h-20 w-14 shrink-0 rounded object-cover bg-gray-800';
+                img.onerror = () => img.remove();
+                top.appendChild(img);
+            }
+            const info = document.createElement('div');
+            info.className = 'min-w-0 flex-1';
+            info.appendChild(line('text-sm font-bold text-white break-words', s.name));
+            const meta = [s.premiered ? String(s.premiered).slice(0, 4) + '年' : '', (s.genres || []).slice(0, 3).join('・'), s.rating ? '★' + s.rating : ''].filter(Boolean).join(' ・ ');
+            if (meta) info.appendChild(line('text-xs text-gray-300 mt-1', meta));
+            if (s.summary) info.appendChild(line('text-xs text-gray-300 mt-1', s.summary));
+            const acts = document.createElement('div');
+            acts.className = 'mt-2 flex flex-wrap gap-2';
+            const more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'rounded bg-blue-600 hover:bg-blue-500 px-3 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400';
+            more.textContent = '詳細を見る';
+            more.onclick = () => showProgramDetail(box, s.id);
+            acts.appendChild(more);
+            if (s.url && /^https?:\/\//i.test(s.url)) {
+                const a = document.createElement('a');
+                a.href = s.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+                a.className = 'rounded bg-gray-600 hover:bg-gray-500 px-3 py-1.5 text-xs font-semibold';
+                a.textContent = 'TVmazeで開く ↗';
+                acts.appendChild(a);
+            }
+            info.appendChild(acts);
+            top.appendChild(info);
+            box.appendChild(top);
+            return box;
+        }
+
+        async function searchPrograms(q) {
+            q = (q || '').trim();
+            if (!q) { programStatus.textContent = '番組名を入力してください。'; return; }
+            const token = ++programSearchToken;
+            programStatus.textContent = '検索中…';
+            programList.textContent = '';
+            try {
+                const r = await fetch('/api/tv/search?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                const data = await r.json().catch(() => ({}));
+                if (token !== programSearchToken) return;
+                if (!r.ok || !data.ok) throw new Error(data.error || '検索できませんでした。');
+                const results = data.results || [];
+                programStatus.textContent = results.length ? results.length + '件見つかりました（TVmaze）' : '一致する番組がありませんでした。';
+                results.forEach((s) => programList.appendChild(programCard(s)));
+            } catch (e) {
+                if (token !== programSearchToken) return;
+                programStatus.textContent = (e && e.message) || '検索できませんでした。';
+            }
+        }
+        document.getElementById('tvProgramForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            searchPrograms(programInput.value);
+        });
     </script>
 
     <style>
+        [hidden] { display: none !important; }
         .custom-scrollbar::-webkit-scrollbar {
             width: 6px;
         }

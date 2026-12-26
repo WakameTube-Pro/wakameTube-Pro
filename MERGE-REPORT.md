@@ -1,130 +1,18 @@
-# Pro + NEXT 統合レポート
+# わかめtube Pro + NEXT 統合版 1.9.11
 
-## 統合方針
-- 本体はわかめtube Pro 1.9.10。Pro側の `server.js`、認証・HTTPS・テーマ・ログイン制限・ショートフィード・冬季演出などを優先して保持。
-- NEXT側のProに存在しないファイルを追加。
-- API Hub (`/api`) と CloudMoon (`/cloudmoon`, `/run-site`) はProのサーバーにルートを追加して接続。
-- NEXT側の `node_modules` は含めていない。
+## 追加・統合
+- AI Chat: NEXTの画面とAPIを追加。APIキーはハードコードせず、`AI_API_KEY`環境変数または画面で入力する方式。
+- Utopia Proxy: NEXTのNode実装を追加。DNS/IP検査を含むSSRF対策付き。
+- ニコニコ動画: 検索・ランキング・動画情報・HLS URL取得APIと画面を追加。
+- Shorts: Proの既存プレイヤー/フィードを維持し、検索APIと検索欄を追加。
+- API Hub: NEXTのカタログと全APIルートを `/api` にマウント。
+- プレイヤー: Pro版を維持。NEXT版よりPro版に時刻リンク、Media Session等の機能が含まれるため、NEXT版で上書きしていない。
 
-## 未統合の競合ファイル
-両方に存在し内容が異なるファイルは、機能の相互依存とPro側の新しい修正を壊さないため、今回はPro版を採用した。NEXT版はこの出力には上書きしていない。
+## セキュリティ・設定
+- AIのソースに含まれていた固定APIキー文字列は削除。公開リポジトリにキーを置かないこと。OpenCode等を使う場合は `AI_API_KEY` をデプロイ環境に設定するか、AI Chat画面で自分のキーを入力する。
+- API HubはProのログイン認証・CSRF相当の既存リクエスト制限の後ろに配置。
+- Utopia Proxyは外部サイトを同一オリジン上で表示するため、ログイン済み利用を前提とする。信頼できないURLを不用意に開かないこと。
 
-- `Dockerfile`
-- `LICENSE`
-- `README.md`
-- `controllers/other/twitch.js`
-- `controllers/other/x.js`
-- `controllers/tool/src/get.js`
-- `controllers/tube/back.js`
-- `controllers/tube/cl.js`
-- `controllers/tube/getvideo.js`
-- `controllers/tube/youtube.js`
-- `package-lock.json`
-- `package.json`
-- `public/js/tailwindcss.js`
-- `public/js/tube.js`
-- `public/js/wkt-embed.js`
-- `public/js/wkt-player.js`
-- `render.yaml`
-- `routes/blog.js`
-- `routes/chat.js`
-- `routes/game.js`
-- `routes/music.js`
-- `routes/other.js`
-- `routes/tools.js`
-- `routes/wakametube.js`
-- `server.js`
-- `server/app-back.js`
-- `server/chat/service.js`
-- `server/chat/store.js`
-- `server/chat/words.js`
-- `server/description.js`
-- `server/wakame.js`
-- `server/youtube.js`
-- `version.json`
-- `views/app/list.ejs`
-- `views/blog/stats.ejs`
-- `views/blog/wkthelp.ejs`
-- `views/chat/admin.ejs`
-- `views/chat/index.ejs`
-- `views/game/games/home.ejs`
-- `views/game/home.ejs`
-- `views/home/index.ejs`
-- `views/home/login.ejs`
-- `views/music/home.ejs`
-- `views/other/home.ejs`
-- `views/other/tv/home.ejs`
-- `views/other/twitch/category.ejs`
-- `views/other/twitch/channel.ejs`
-- `views/other/twitch/search.ejs`
-- `views/other/wista/src.ejs`
-- `views/other/x/home.ejs`
-- `views/other/xerox/home.ejs`
-- `views/tools/emb.ejs`
-- `views/tools/home.ejs`
-- `views/tools/tool/ai.ejs`
-- `views/tools/tool/image.ejs`
-- `views/tube/channel.ejs`
-- `views/tube/home.ejs`
-- `views/tube/mattev.ejs`
-- `views/tube/search-cards.ejs`
-- `views/tube/shorts.ejs`
-- `views/tube/trend.ejs`
-- `views/tube/umekomi/edu.ejs`
-- `views/tube/umekomi/nocookie.ejs`
-- `views/tube/watch.ejs`
-
-## 注意
-- `package.json` にNEXT側のUtopia用依存を追加した。`package-lock.json` はPro版のままなので、デプロイ前に `npm install --package-lock-only` を実行してロックファイルを更新すること。
-- API Hub / CloudMoon はコードを接続した段階。外部サービスへの実通信や本番デプロイは未検証。
-- NEXTのShorts/AI/Nico/Utopia等は、競合するルート・画面ファイルの統合が必要なものがあり、ファイルが追加されただけで全機能が有効とは限らない。
-- テスト一式は別途 `開発用テストと補助スクリプト_わかめtubePro.zip` を参照。統合後の全テストはまだ実行していない。
-
-## 追加ファイル
-- `.env.example`
-- `.gitattributes`
-- `controllers/other/nico.js`
-- `public/css/shorts.css`
-- `public/js/shorts.js`
-- `public/js/ttv-filter.js`
-- `routes/api-hub.js`
-- `server/ai.js`
-- `server/cloudmoon.js`
-- `server/japan-tv-channels.json`
-- `server/metrics.js`
-- `server/shorts-feed.js`
-- `server/utopia.js`
-- `server/x-fx.js`
-- `server/youtube-api-fallback.js`
-- `start.sh`
-- `views/game/games/2048.html`
-- `views/game/games/LICENSE-90s-games.txt`
-- `views/game/games/asteroids.html`
-- `views/game/games/breakout.html`
-- `views/game/games/dominion.html`
-- `views/game/games/frogger.html`
-- `views/game/games/hanoi.html`
-- `views/game/games/maze.html`
-- `views/game/games/memory.html`
-- `views/game/games/minesweeper.html`
-- `views/game/games/pacman.html`
-- `views/game/games/pong.html`
-- `views/game/games/simon.html`
-- `views/game/games/snake.html`
-- `views/game/games/sokoban.html`
-- `views/game/games/space-invaders.html`
-- `views/game/games/spacecraft.html`
-- `views/game/games/stack.html`
-- `views/game/games/tetris.html`
-- `views/game/games/whack-a-mole.html`
-- `views/other/apis/home.ejs`
-- `views/other/nico/home.ejs`
-- `views/tools/pro/cloudmoon.ejs`
-- `views/tools/pro/utopia.ejs`
-- `views/tools/tool/base64.ejs`
-- `views/tools/tool/json-format.ejs`
-- `views/tools/tool/jwt-decode.ejs`
-- `views/tools/tool/pass-gen.ejs`
-- `views/tools/tool/qr-gen.ejs`
-- `views/tube/cl/subs.ejs`
-- `views/tube/short-cards.ejs`
+## 未実施
+- 本番環境での外部API疎通・全画面の手動E2E確認は未実施。
+- `npm install` と `npm test` はこの環境では実行していない。Node 24で依存関係をインストール後、デプロイ先で確認すること。

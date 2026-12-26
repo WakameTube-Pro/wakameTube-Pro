@@ -1,19 +1,876 @@
 <!DOCTYPE html>
-<html>
+<html lang="ja">
 <head>
-  <meta charset="UTF-8">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Chat</title>
+<style>
+  :root {
+    --bg: #0f1117; --bg2: #161922; --bg3: #1d212c; --line: #2a2f3d;
+    --text: #e8eaf0; --muted: #9aa3b5; --accent: #6d8cff; --accent2: #8b5cf6;
+    --bubble: #1e2433; --user: #2b3a67; --err: #3a1d24; --ok: #34d399;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 15px; line-height: 1.65; overflow: hidden;
+  }
+  button, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .app { display: flex; height: 100dvh; width: 100%; position: relative; }
+
+  /* ---- サイドバー ---- */
+  .side {
+    width: 268px; flex: 0 0 268px; background: #0b0d12; border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; transition: margin-left .22s ease; z-index: 30;
+  }
+  .side.closed { margin-left: -268px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 16px 16px 10px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 10px; flex: 0 0 34px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: grid; place-items: center; box-shadow: 0 4px 14px rgba(109,140,255,.35);
+  }
+  .logo svg { width: 20px; height: 20px; fill: #fff; }
+  .brand b { font-size: 17px; letter-spacing: .02em; }
+  .brand small { display: block; color: var(--muted); font-size: 11px; line-height: 1.2; }
+  .new-chat {
+    margin: 8px 14px 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid #374063;
+    background: linear-gradient(135deg, rgba(109,140,255,.22), rgba(139,92,246,.18)); color: #fff;
+    display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600;
+    transition: filter .15s ease, transform .1s ease;
+  }
+  .new-chat:hover { filter: brightness(1.18); }
+  .new-chat:active { transform: scale(.985); }
+  .side-label { padding: 6px 18px 4px; color: var(--muted); font-size: 11px; letter-spacing: .08em; }
+  .conv-list { flex: 1; overflow-y: auto; padding: 2px 8px 10px; }
+  .conv {
+    display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 10px;
+    color: #cfd5e3; cursor: pointer; border: 1px solid transparent; margin-bottom: 3px;
+  }
+  .conv:hover { background: var(--bg2); }
+  .conv.active { background: #1a2136; border-color: #33406b; color: #fff; }
+  .conv-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
+  .conv-del {
+    background: transparent; border: 0; color: var(--muted); padding: 2px 5px; border-radius: 6px; opacity: 0; font-size: 14px; line-height: 1;
+  }
+  .conv:hover .conv-del, .conv.active .conv-del { opacity: 1; }
+  .conv-del:hover { background: #3a1d24; color: #ff9aa8; }
+  .side-foot { padding: 10px 16px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+  .side-foot b { color: #b8c2d8; font-weight: 600; }
+
+  /* APIキー設定 */
+  .api-key-section { padding: 10px 16px; border-top: 1px solid var(--line); background: #0c0e14; }
+  .api-key-section .api-key-title { font-size: 11px; color: var(--muted); margin-bottom: 8px; letter-spacing: .08em; }
+  .api-key-section .api-key-input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #0b0d12; color: var(--text); font-size: 12px; outline: none; box-sizing: border-box; }
+  .api-key-section .api-key-input:focus { border-color: var(--accent); }
+  .api-key-section .api-key-hint { margin-top: 6px; font-size: 10.5px; color: var(--muted); line-height: 1.4; }
+  .api-key-section .api-key-status { margin-top: 6px; font-size: 11px; display: flex; align-items: center; gap: 6px; }
+  .api-key-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .api-key-dot.on { background: #34d399; box-shadow: 0 0 8px #34d399; }
+  .api-key-dot.off { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+  .api-key-btn { margin-top: 8px; width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--text); font-size: 12px; cursor: pointer; }
+  .api-key-btn:hover { background: var(--bg2); }
+
+  /* ---- メイン ---- */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative;
+    background: radial-gradient(1100px 500px at 80% -10%, rgba(109,140,255,.12), transparent 60%), var(--bg); }
+  .topbar {
+    display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line);
+    background: rgba(15,17,23,.82); backdrop-filter: blur(8px); flex-wrap: wrap;
+  }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2);
+    display: inline-grid; place-items: center; color: #cdd5e6; flex: 0 0 36px;
+  }
+  .icon-btn:hover { background: var(--bg3); }
+  .icon-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .model-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 200px; }
+  .model-select {
+    appearance: none; -webkit-appearance: none; width: 100%; max-width: 420px; min-width: 0;
+    background: var(--bg2) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa3b5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 12px center;
+    border: 1px solid var(--line); border-radius: 11px; padding: 8px 34px 8px 12px; font-size: 13.5px;
+    text-overflow: ellipsis; outline: none;
+  }
+  .model-select:focus { border-color: #5667a8; }
+  .meta-chip { font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); background: var(--bg2);
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  .meta-chip.free { color: #86efac; border-color: #1f4d3a; background: #10241c; }
+  .meta-chip.hide { display: none; }
+
+  .chat { flex: 1; overflow-y: auto; padding: 26px 16px 8px; scroll-behavior: smooth; }
+  .chat-inner { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  .empty { margin: 8vh auto 0; text-align: center; max-width: 640px; padding: 0 8px; }
+  .empty .big {
+    width: 62px; height: 62px; margin: 0 auto 16px; border-radius: 20px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 10px 30px rgba(109,140,255,.3);
+  }
+  .empty .big svg { width: 34px; height: 34px; fill: #fff; }
+  .empty h1 { font-size: clamp(21px, 4vw, 28px); margin: 0 0 8px; letter-spacing: .01em; }
+  .empty p { color: var(--muted); margin: 0 0 22px; font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; }
+  .chip {
+    background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px;
+    font-size: 13px; color: #cfd6e6; text-align: left; transition: border-color .15s ease, background .15s ease;
+  }
+  .chip:hover { border-color: #4a5a96; background: #1b2133; }
+  .msg { display: flex; gap: 12px; align-items: flex-start; }
+  .msg.user { flex-direction: row-reverse; }
+  .avatar { width: 32px; height: 32px; border-radius: 10px; flex: 0 0 32px; display: grid; place-items: center; font-size: 12px; font-weight: 700; margin-top: 2px; }
+  .msg.user .avatar { background: #33406b; color: #dbe4ff; }
+  .msg.assistant .avatar { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+  .bubble-wrap { min-width: 0; max-width: min(86%, 700px); display: flex; flex-direction: column; }
+  .msg.user .bubble-wrap { align-items: flex-end; }
+  .name-row { font-size: 11.5px; color: var(--muted); margin: 0 4px 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .bubble {
+    padding: 11px 15px; border-radius: 16px; word-wrap: break-word; overflow-wrap: anywhere;
+    border: 1px solid transparent; font-size: 14.5px;
+  }
+  .msg.user .bubble { background: var(--user); border-color: #3d4f86; border-top-right-radius: 5px; white-space: pre-wrap; }
+  .msg.assistant .bubble { background: var(--bubble); border-color: #2a3247; border-top-left-radius: 5px; }
+  .msg.error .bubble { background: var(--err); border-color: #6b2a37; color: #ffd5dc; }
+  .bubble > :first-child { margin-top: 0; }
+  .bubble > :last-child { margin-bottom: 0; }
+  .bubble p { margin: .55em 0; }
+  .bubble h1, .bubble h2, .bubble h3 { margin: .8em 0 .4em; line-height: 1.35; }
+  .bubble h1 { font-size: 1.25em; } .bubble h2 { font-size: 1.15em; } .bubble h3 { font-size: 1.05em; }
+  .bubble ul, .bubble ol { margin: .45em 0; padding-left: 1.4em; }
+  .bubble li { margin: .18em 0; }
+  .bubble a { color: #9db4ff; }
+  .bubble code { background: #0c0f16; border: 1px solid #2b3245; border-radius: 6px; padding: 1px 5px; font-size: .9em; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  .bubble blockquote { margin: .5em 0; padding: .2em .8em; border-left: 3px solid #4a5a96; color: #c3cbe0; }
+  .codeblock { margin: .7em 0; border: 1px solid #2b3245; border-radius: 11px; overflow: hidden; background: #0b0e15; }
+  .codeblock-head { display: flex; justify-content: space-between; align-items: center; padding: 5px 10px; background: #131824; color: var(--muted); font-size: 11.5px; }
+  .codeblock pre { margin: 0; padding: 11px 12px; overflow-x: auto; font-size: 12.8px; line-height: 1.55; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre; }
+  .codeblock code { background: none; border: 0; padding: 0; font-size: inherit; }
+  .copy-btn { background: #1e2638; border: 1px solid #33405f; color: #cdd6ea; border-radius: 7px; padding: 2px 9px; font-size: 11.5px; }
+  .copy-btn:hover { background: #283350; }
+  .typing { display: inline-flex; gap: 4px; align-items: center; padding: 4px 2px; }
+  .typing i { width: 6px; height: 6px; border-radius: 50%; background: #8ea2d8; display: block; animation: blink 1.2s infinite ease-in-out; }
+  .typing i:nth-child(2) { animation-delay: .18s; } .typing i:nth-child(3) { animation-delay: .36s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+  .msg-tools { display: flex; gap: 6px; margin-top: 6px; align-items: center; flex-wrap: wrap; }
+  .tool-btn { background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 3px 9px; font-size: 11.5px; }
+  .tool-btn:hover { background: var(--bg3); color: #dbe2f2; }
+  .notice { max-width: 820px; margin: 0 auto 12px; font-size: 12px; color: var(--muted); }
+
+  /* ---- 入力欄 ---- */
+  .composer-wrap { padding: 10px 16px 16px; background: linear-gradient(to top, var(--bg) 65%, transparent); }
+  .composer {
+    max-width: 820px; margin: 0 auto; display: flex; align-items: flex-end; gap: 8px; padding: 9px 9px 9px 15px;
+    background: var(--bg2); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 8px 30px rgba(0,0,0,.28);
+  }
+  .composer:focus-within { border-color: #4a5a96; }
+  .composer textarea {
+    flex: 1; min-width: 0; background: transparent; border: 0; outline: none; resize: none; color: var(--text);
+    max-height: 160px; min-height: 26px; padding: 5px 0; line-height: 1.55; font-size: 14.5px;
+  }
+  .composer textarea::placeholder { color: #6f7a90; }
+  .send-btn {
+    width: 38px; height: 38px; border-radius: 12px; border: 0; flex: 0 0 38px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; transition: filter .15s, opacity .15s;
+  }
+  .send-btn:hover { filter: brightness(1.15); }
+  .send-btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+  .send-btn svg { width: 18px; height: 18px; fill: currentColor; }
+  .send-btn.stop { background: #b4384a; }
+  .send-btn.stop svg { fill: none; stroke: currentColor; stroke-width: 2.4; }
+  .composer-hint { max-width: 820px; margin: 7px auto 0; text-align: center; color: #6f7a90; font-size: 11.5px; }
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.5); z-index: 25; display: none; }
+  @media (max-width: 820px) {
+    .side { position: absolute; left: 0; top: 0; bottom: 0; box-shadow: 12px 0 40px rgba(0,0,0,.45); }
+    .side.closed { margin-left: 0; transform: translateX(-102%); }
+    .side { transition: transform .22s ease; }
+    .scrim.show { display: block; }
+    .bubble-wrap { max-width: 90%; }
+    .meta-chip { display: none; }
+    .chat { padding-top: 18px; }
+  }
+</style>
+<script type="module" id="webllm-module" defer>
+  import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+  window.__wk_webllm = webllm;
+</script>
 </head>
 <body>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l1.9 5.7L19.6 9l-4.6 3.9 1.5 5.9L12 15.6 7.5 18.8l1.5-5.9L4.4 9l5.7-1.3z"/></svg></span>
+      <div><b>AI Chat</b><small>OpenCode Inference 経由 / WebLLM (ローカル)</small></div>
+    </div>
+    <button class="new-chat" id="newChat" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      新しい会話
+    </button>
+    <div class="side-label">最近の会話</div>
+    <div class="conv-list" id="convList"></div>
+    <div class="side-foot">
+      <b>安全のためのしくみ</b><br>
+      OpenCode モデルはサーバー側のみで API キーを使用し、ブラウザには送りません。WebLLM モデルはこのブラウザ内で動作し、サーバーには送信されません。会話はこの端末（ブラウザ）にだけ保存されます。
+    </div>
+    <div class="api-key-section">
+      <div class="api-key-title">APIキー設定（任意）</div>
+      <input type="password" id="apiKeyInput" class="api-key-input" placeholder="sk-... または oc_sk-... を入力" autocomplete="off" spellcheck="false">
+      <div class="api-key-hint">OpenAI 互換 API のキーを入力すると、そちらのモデルも使えます。空欄の場合はサーバー側の AI_API_KEY 設定を使います。未設定の場合は利用できません。</div>
+      <div class="api-key-status" id="apiKeyStatus"><span class="api-key-dot off"></span><span id="apiKeyStatusText">未設定</span></div>
+      <button type="button" class="api-key-btn" id="saveApiKey">保存する</button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
 
-  <script>
-    fetch("https://cdn.jsdelivr.net/gh/toka-kun/Education@refs/heads/main/ai/Puter.js/index.html")
-      .then(r => r.text())
-      .then(html => {
-        document.open();
-        document.write(html);
-        document.close();
+  <main class="main">
+    <div class="topbar">
+      <button class="icon-btn" id="toggleSide" type="button" title="会話一覧" aria-label="会話一覧">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="model-wrap">
+        <select class="model-select" id="modelSelect" aria-label="モデルを選ぶ" disabled>
+          <option>モデルを読み込み中…</option>
+        </select>
+        <span class="meta-chip" id="vendorChip"></span>
+        <span class="meta-chip free hide" id="freeChip">無料</span>
+        <span class="meta-chip" id="localChip" style="display:none;">ローカルAI</span>
+      </div>
+    </div>
+
+    <div class="chat" id="chat">
+      <div class="chat-inner" id="chatInner"></div>
+    </div>
+
+    <div class="composer-wrap">
+      <form class="composer" id="composer">
+        <textarea id="input" rows="1" placeholder="メッセージを入力…（Enterで送信 / Shift+Enterで改行）" maxlength="6000" autocomplete="off"></textarea>
+        <button class="send-btn" id="sendBtn" type="submit" title="送信" aria-label="送信" disabled>
+          <svg viewBox="0 0 24 24"><path d="M3.4 20.4l17.8-8.4L3.4 3.6l.02 6.6L15 12 3.42 13.8z"/></svg>
+        </button>
+      </form>
+      <div class="composer-hint">AIの答えは間違うことがあります。大切な内容は確かめてください。</div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var STORE_KEY = "wktAi.v1";
+  var MAX_CONVS = 30;
+  var MAX_SEND = 28; // サーバー側の上限(30件)より少し少なく送る
+
+  // WebLLM (ローカルモデル) 設定
+  var USE_WEBLLM = false;
+  var webllmEngine = null;
+  var webllmModelId = null;
+  var webllmAbortCtrl = null;
+
+  var state = { activeId: null, convs: [], model: "", apiKey: "" };
+  var models = [];
+  var regions = [];
+  var defaultModel = "";
+  var modelsError = "";
+  var busyConvId = null;
+  var abortCtrl = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var elSide = $("side"), elScrim = $("scrim"), elConvList = $("convList"), elChat = $("chat"), elInner = $("chatInner");
+  var elSelect = $("modelSelect"), elVendor = $("vendorChip"), elFree = $("freeChip"), elLocal = $("localChip");
+  var elForm = $("composer"), elInput = $("input"), elSend = $("sendBtn");
+
+  // ---------- 保存 ----------
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      var j = JSON.parse(raw);
+      if (!j || typeof j !== "object") return;
+      if (Array.isArray(j.convs)) {
+        state.convs = j.convs.filter(function (c) { return c && c.id && Array.isArray(c.messages); }).slice(0, MAX_CONVS).map(function (c) {
+          return {
+            id: String(c.id), title: String(c.title || "新しい会話").slice(0, 80),
+            model: typeof c.model === "string" ? c.model : "",
+            messages: c.messages.filter(function (m) { return m && (m.role === "user" || m.role === "assistant"); }).map(function (m) {
+              return { role: m.role, content: String(m.content || ""), model: m.model || "", error: !!m.error, notice: m.notice || "" };
+            }),
+            updatedAt: Number(c.updatedAt) || Date.now()
+          };
+        });
+      }
+      state.activeId = typeof j.activeId === "string" ? j.activeId : null;
+      state.model = typeof j.model === "string" ? j.model : "";
+      state.apiKey = typeof j.apiKey === "string" ? j.apiKey : "";
+    } catch (e) { /* 壊れていたら無視 */ }
+  }
+  function saveState() {
+    try {
+      state.convs.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+      state.convs = state.convs.slice(0, MAX_CONVS);
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    } catch (e) { /* 容量オーバー等は無視 */ }
+  }
+  function activeConv() { return state.convs.find(function (c) { return c.id === state.activeId; }) || null; }
+  function newId() { return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function ensureConv() {
+    var c = activeConv();
+    if (c) return c;
+    c = { id: newId(), title: "新しい会話", model: state.model || defaultModel || "", messages: [], updatedAt: Date.now() };
+    state.convs.unshift(c);
+    state.activeId = c.id;
+    return c;
+  }
+
+  // ---------- モデル ----------
+  function modelById(id) { return models.find(function (m) { return m.id === id; }) || null; }
+  function isWebLLMModel(id) { return String(id || "").indexOf("webllm:") === 0; }
+  function buildSelect() {
+    elSelect.innerHTML = "";
+    if (modelsError && !models.length) {
+      var o = document.createElement("option");
+      o.value = ""; o.textContent = "モデル一覧を取得できませんでした（タップで再読み込み）";
+      elSelect.appendChild(o); elSelect.disabled = false; updateChips(); return;
+    }
+    if (!models.length) {
+      // WebLLM のみ
+      addWebLLMOptions();
+      elSelect.disabled = false;
+      var c = activeConv();
+      var want = state.model || defaultModel || "";
+      if (!want) want = elSelect.value || "";
+      state.model = want;
+      if (c && !c.messages.length) c.model = want;
+      elSelect.value = want;
+      updateChips();
+      return;
+    }
+    regions.forEach(function (r) {
+      var list = models.filter(function (m) { return m.region === r.key; });
+      if (!list.length) return;
+      var g = document.createElement("optgroup");
+      g.label = r.flag + " " + r.label + "（" + list.length + "）";
+      list.forEach(function (m) {
+        var o = document.createElement("option");
+        o.value = m.id;
+        o.textContent = (m.free ? "★ " : "") + m.name + " — " + m.vendor + (m.free ? "（無料）" : "");
+        g.appendChild(o);
       });
-  </script>
+      elSelect.appendChild(g);
+    });
+    addWebLLMOptions();
+    var c = activeConv();
+    var want = state.model || (c && c.model) || defaultModel || (models[0] && models[0].id) || elSelect.value || "";
+    if (!modelById(want) && !isWebLLMModel(want)) want = (models.find(function (m) { return m.id === defaultModel; }) || models[0] || {}).id || "";
+    state.model = want;
+    if (c && !c.messages.length) c.model = want;
+    elSelect.value = want;
+    elSelect.disabled = false;
+    updateChips();
+  }
+  function addWebLLMOptions() {
+    var g = document.createElement("optgroup");
+    g.label = "🖥 ローカル (ブラウザ内)";
+    [
+      { id: "webllm:Qwen2.5-0.5B-Instruct-q4f16_1-MLC", name: "Qwen2.5-0.5B-Instruct (Q4)", desc: "極軽量・高速" },
+      { id: "webllm:Llama-3.2-1B-Instruct-q4f16_1-MLC", name: "Llama-3.2-1B-Instruct (Q4)", desc: "バランス型" },
+      { id: "webllm:SmolLM2-360M-Instruct-q4f16_1-MLC", name: "SmolLM2-360M-Instruct (Q4)", desc: "超軽量" }
+    ].forEach(function (m) {
+      var o = document.createElement("option");
+      o.value = m.id;
+      o.textContent = m.name + " — " + m.desc;
+      g.appendChild(o);
+    });
+    elSelect.appendChild(g);
+  }
+  function updateChips() {
+    var val = elSelect.value;
+    var m = modelById(val);
+    var wl = isWebLLMModel(val);
+    if (!m && !wl) { elVendor.textContent = ""; elVendor.classList.add("hide"); elFree.classList.add("hide"); elLocal.style.display = "none"; return; }
+    if (wl) {
+      elVendor.textContent = "🖥 ローカルモデル（WebLLM / Wasm）";
+      elVendor.classList.remove("hide");
+      elFree.classList.add("hide");
+      elLocal.style.display = "inline-block";
+      return;
+    }
+    elVendor.textContent = m.flag + " " + m.vendor + (m.context ? " ・ " + Math.round(m.context / 1000) + "k" : "");
+    elVendor.classList.remove("hide");
+    elFree.classList.toggle("hide", !m.free);
+    elLocal.style.display = "none";
+  }
+  function loadModels() {
+    modelsError = "";
+    var headers = { Accept: "application/json" };
+    if (state.apiKey) headers["X-AI-API-Key"] = state.apiKey;
+    fetch("/tools/tool/ai/api/models", { headers: headers })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) {
+        if (!j || !Array.isArray(j.models)) throw new Error("bad data");
+        models = j.models; regions = j.regions || []; defaultModel = j.defaultModel || "";
+        buildSelect();
+        updateApiKeyStatus(j.models && models.length > 0);
+      })
+      .catch(function (e) {
+        modelsError = String(e && e.message || e);
+        var o = document.createElement("option");
+        o.value = ""; o.textContent = "モデル一覧を取得できませんでした（タップで再読み込み）";
+        elSelect.innerHTML = ""; elSelect.appendChild(o); elSelect.disabled = false;
+        addWebLLMOptions();
+        updateChips();
+        updateApiKeyStatus(false);
+      });
+  }
+  elSelect.addEventListener("change", function () {
+    var val = elSelect.value;
+    if (!val) return;
+    if (isWebLLMModel(val)) {
+      state.model = val;
+      var c = activeConv();
+      if (c) c.model = val;
+      saveState(); updateChips();
+      return;
+    }
+    if (!models.length) { loadModels(); return; }
+    if (!modelById(val)) return;
+    state.model = val;
+    var c = activeConv();
+    if (c) c.model = state.model;
+    saveState(); updateChips();
+  });
 
+  // ---------- WebLLM ----------
+  async function ensureWebLLM(modelId) {
+    if (webllmEngine && webllmModelId === modelId) return webllmEngine;
+    if (webllmEngine) { try { await webllmEngine.unload(); } catch (e) { /* 無視 */ } }
+    webllmEngine = null; webllmModelId = null;
+    var wl = window.__wk_webllm;
+    if (!wl) throw new Error("WebLLM ライブラリの読み込みを待ってください（ページを再読み込みしてください）");
+    var engine = await wl.CreateMLCEngine(modelId, {
+      initProgressCallback: function (r) { /* コンソールに出力 */ console.log("[webllm]", r.text); }
+    });
+    webllmEngine = engine;
+    webllmModelId = modelId;
+    return engine;
+  }
+  async function runWebLLM(c, history) {
+    var modelId = c.model || state.model;
+    var engine = await ensureWebLLM(modelId);
+    var ctrl = new AbortController();
+    webllmAbortCtrl = ctrl;
+    var messages = history.map(function (m) { return { role: m.role, content: m.content }; });
+    messages.unshift({ role: "system", content: "日本語で回答してください。" });
+    var chunks = await engine.chat.completions.create({
+      model: modelId,
+      messages: messages,
+      stream: true,
+      signal: ctrl.signal
+    });
+    var fullText = "";
+    for await (var chunk of chunks) {
+      if (ctrl.signal.aborted) break;
+      var delta = chunk.choices && chunk.choices[0] && chunk.choices[0].delta ? chunk.choices[0].delta.content : "";
+      if (delta) fullText += delta;
+    }
+    if (ctrl.signal.aborted) throw new DOMException("Aborted", "AbortError");
+    return fullText;
+  }
+
+  // ---------- 表示 ----------
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function inlineMd(s) {
+    return s
+      .replace(/`([^`\n]+)`/g, function (_, c) { return "<code>" + c + "</code>"; })
+      .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+      .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+  }
+  function renderMd(raw) {
+    var text = esc(String(raw || "").replace(/\r\n?/g, "\n"));
+    var blocks = [];
+    text = text.replace(/```([^\n`]*)\n([\s\S]*?)```/g, function (_, lang, code) {
+      var i = blocks.length;
+      blocks.push({ lang: lang.trim().slice(0, 20), code: code.replace(/\n$/, "") });
+      return "\u0000CODE" + i + "\u0000";
+    });
+    var lines = text.split("\n");
+    var out = [], para = [], list = null;
+    function flushPara() { if (para.length) { out.push("<p>" + para.map(inlineMd).join("<br>") + "</p>"); para = []; } }
+    function flushList() { if (list) { out.push("<" + list.tag + ">" + list.items.map(function (it) { return "<li>" + inlineMd(it) + "</li>"; }).join("") + "</" + list.tag + ">"); list = null; } }
+    lines.forEach(function (line) {
+      var t = line.trim();
+      var ph = /^\u0000CODE(\d+)\u0000$/.exec(t);
+      if (ph) { flushPara(); flushList(); out.push({ code: Number(ph[1]) }); return; }
+      if (!t) { flushPara(); flushList(); return; }
+      var h = /^(#{1,3})\s+(.*)$/.exec(t);
+      if (h) { flushPara(); flushList(); var lv = h[1].length; out.push("<h" + lv + ">" + inlineMd(h[2]) + "</h" + lv + ">"); return; }
+      var q = /^&gt;\s?(.*)$/.exec(t);
+      if (q) { flushPara(); flushList(); out.push("<blockquote>" + inlineMd(q[1]) + "</blockquote>"); return; }
+      var ul = /^[-*•]\s+(.*)$/.exec(t);
+      if (ul) { flushPara(); if (!list || list.tag !== "ul") { flushList(); list = { tag: "ul", items: [] }; } list.items.push(ul[1]); return; }
+      var ol = /^\d+[.)]\s+(.*)$/.exec(t);
+      if (ol) { flushPara(); if (!list || list.tag !== "ol") { flushList(); list = { tag: "ol", items: [] }; } list.items.push(ol[1]); return; }
+      flushList(); para.push(line);
+    });
+    flushPara(); flushList();
+    return out.map(function (b) {
+      if (typeof b === "string") return b;
+      var blk = blocks[b.code] || { lang: "", code: "" };
+      return '<div class="codeblock"><div class="codeblock-head"><span>' + esc(blk.lang || "code") + '</span><button type="button" class="copy-btn" data-copy="' + b.code + '">コピー</button></div><pre><code>' + blk.code + "</code></pre></div>";
+    }).join("");
+  }
+
+  function renderConvs() {
+    elConvList.innerHTML = "";
+    if (!state.convs.length) {
+      var e = document.createElement("div");
+      e.style.cssText = "color:#6f7a90;font-size:12px;padding:8px 10px;";
+      e.textContent = "まだ会話はありません"; elConvList.appendChild(e); return;
+    }
+    state.convs.forEach(function (c) {
+      var row = document.createElement("div");
+      row.className = "conv" + (c.id === state.activeId ? " active" : "");
+      row.title = c.title;
+      var t = document.createElement("span"); t.className = "conv-title"; t.textContent = c.title; row.appendChild(t);
+      if (busyConvId === c.id) { var b = document.createElement("span"); b.style.cssText = "width:7px;height:7px;border-radius:50%;background:#6d8cff;flex:0 0 7px;"; row.appendChild(b); }
+      var d = document.createElement("button"); d.type = "button"; d.className = "conv-del"; d.title = "この会話を削除"; d.setAttribute("aria-label", "会話を削除"); d.textContent = "✕";
+      d.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        if (busyConvId === c.id) return;
+        state.convs = state.convs.filter(function (x) { return x.id !== c.id; });
+        if (state.activeId === c.id) state.activeId = state.convs[0] ? state.convs[0].id : null;
+        saveState(); renderConvs(); renderChat();
+      });
+      row.appendChild(d);
+      row.addEventListener("click", function () {
+        if (busyConvId === c.id) return;
+        state.activeId = c.id; if (c.model) state.model = c.model;
+        saveState(); renderConvs(); renderChat(); syncSelect(); closeSideOnMobile();
+      });
+      elConvList.appendChild(row);
+    });
+  }
+
+  function syncSelect() {
+    var c = activeConv();
+    var want = (c && (c.model || state.model)) || state.model || defaultModel;
+    if ((modelById(want) || isWebLLMModel(want)) && elSelect.value !== want) elSelect.value = want;
+    updateChips();
+  }
+
+  function nearBottom() { return elChat.scrollHeight - elChat.scrollTop - elChat.clientHeight < 140; }
+  function scrollBottom(force) { if (force || nearBottom()) elChat.scrollTop = elChat.scrollHeight; }
+
+  function renderChat() {
+    var c = activeConv();
+    elInner.innerHTML = "";
+    if (!c || !c.messages.length) {
+      var wrap = document.createElement("div");
+      wrap.className = "empty";
+      wrap.innerHTML =
+        '<div class="big"><svg viewBox="0 0 24 24"><path d="M12 2l1.9 5.7L19.6 9l-4.6 3.9 1.5 5.9L12 15.6 7.5 18.8l1.5-5.9L4.4 9l5.7-1.3z"/></svg></div>' +
+        "<h1>何をお手伝いしましょう？</h1>" +
+        "<p>下のモデルから好みのAIを選んで、気軽に話しかけてください。</p>" +
+        '<div class="chips">' +
+        '<button type="button" class="chip" data-prompt="今日の天気予報を調べるコツを教えて">🌤 天気予報を調べるコツ</button>' +
+        '<button type="button" class="chip" data-prompt="JavaScriptで配列をシャッフルする方法を教えて">💻 JavaScriptの書き方</button>' +
+        '<button type="button" class="chip" data-prompt="英語の自己紹介文を3つ作って">✉️ 英語で自己紹介</button>' +
+        '<button type="button" class="chip" data-prompt="おすすめの勉強法を教えて">📚 おすすめの勉強法</button>' +
+        "</div>";
+      wrap.querySelectorAll(".chip").forEach(function (btn) {
+        btn.addEventListener("click", function () { elInput.value = btn.getAttribute("data-prompt") || ""; autoGrow(); elInput.focus(); });
+      });
+      elInner.appendChild(wrap);
+      updateSendState();
+      return;
+    }
+    c.messages.forEach(function (m, idx) {
+      elInner.appendChild(buildMessage(c, m, idx));
+    });
+    var note = document.createElement("div");
+    note.className = "notice"; note.style.marginTop = "4px"; note.textContent = "";
+    elInner.appendChild(note);
+    updateSendState();
+    requestAnimationFrame(function () { scrollBottom(true); });
+  }
+
+  function buildMessage(c, m, idx) {
+    var row = document.createElement("div");
+    var isUser = m.role === "user";
+    row.className = "msg " + (isUser ? "user" : "assistant") + (m.error ? " error" : "");
+    row.setAttribute("data-idx", String(idx));
+    var av = document.createElement("div"); av.className = "avatar"; av.textContent = isUser ? "You" : "AI"; row.appendChild(av);
+    var bw = document.createElement("div"); bw.className = "bubble-wrap";
+    if (!isUser) {
+      var nm = document.createElement("div"); nm.className = "name-row";
+      var label = isWebLLMModel(m.model) ? "🖥 ローカルAI" : (m.model ? m.model : "AI");
+      nm.textContent = label; bw.appendChild(nm);
+    }
+    var bub = document.createElement("div"); bub.className = "bubble";
+    if (m.pending) {
+      bub.innerHTML = '<span class="typing" aria-label="考え中"><i></i><i></i><i></i></span>';
+      bw.appendChild(bub);
+      return row;
+    }
+    if (isUser) { bub.textContent = m.content; }
+    else if (m.error) { bub.textContent = m.content; }
+    else { bub.innerHTML = renderMd(m.content); }
+    bw.appendChild(bub);
+    if (!isUser && !m.error) {
+      var tools = document.createElement("div"); tools.className = "msg-tools";
+      var copy = document.createElement("button"); copy.type = "button"; copy.className = "tool-btn"; copy.textContent = "コピー";
+      copy.addEventListener("click", function () { copyText(m.content, copy); });
+      tools.appendChild(copy);
+      if (!isUser && idx === c.messages.length - 1 && !busyConvId) {
+        var again = document.createElement("button"); again.type = "button"; again.className = "tool-btn"; again.textContent = "もう一度生成";
+        again.addEventListener("click", function () { regenerate(c); });
+        tools.appendChild(again);
+      }
+      bw.appendChild(tools);
+    }
+    if (!isUser && m.error && idx === c.messages.length - 1 && !busyConvId) {
+      var tools2 = document.createElement("div"); tools2.className = "msg-tools";
+      var retry = document.createElement("button"); retry.type = "button"; retry.className = "tool-btn"; retry.textContent = "再試行";
+      retry.addEventListener("click", function () { regenerate(c); });
+      tools2.appendChild(retry); bw.appendChild(tools2);
+    }
+    row.appendChild(bw);
+    return row;
+  }
+
+  function copyText(text, btn) {
+    var done = function () { var old = btn.textContent; btn.textContent = "コピーしました"; setTimeout(function () { btn.textContent = old; }, 1400); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  }
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+    } catch (e) { /* 無視 */ }
+  }
+
+  elInner.addEventListener("click", function (ev) {
+    var btn = ev.target.closest && ev.target.closest(".copy-btn");
+    if (!btn) return;
+    var blocks = elInner.querySelectorAll(".copy-btn");
+    var i = Array.prototype.indexOf.call(blocks, btn);
+    var pre = btn.closest(".codeblock").querySelector("pre code");
+    if (pre) copyText(pre.textContent || "", btn);
+  });
+
+  // ---------- 送信 ----------
+  function autoGrow() { elInput.style.height = "auto"; elInput.style.height = Math.min(elInput.scrollHeight, 160) + "px"; }
+  function updateSendState() {
+    var c = activeConv();
+    var isBusy = !!(c && busyConvId === c.id);
+    if (isBusy) {
+      elSend.disabled = false; elSend.classList.add("stop"); elSend.title = "停止"; elSend.setAttribute("aria-label", "停止");
+      elSend.innerHTML = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+    } else {
+      elSend.classList.remove("stop"); elSend.title = "送信"; elSend.setAttribute("aria-label", "送信");
+      elSend.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3.4 20.4l17.8-8.4L3.4 3.6l.02 6.6L15 12 3.42 13.8z"/></svg>';
+      var val = elSelect.value;
+      var disabled = (!models.length && !isWebLLMModel(val)) || !elInput.value.trim();
+      elSend.disabled = disabled;
+    }
+  }
+  elInput.addEventListener("input", function () { autoGrow(); updateSendState(); });
+  elInput.addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); if (!elSend.classList.contains("stop")) send(); }
+  });
+  elForm.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (busyConvId) { stopGeneration(); return; }
+    send();
+  });
+  function stopGeneration() {
+    if (abortCtrl) { try { abortCtrl.abort(); } catch (e) { /* 無視 */ } }
+    if (webllmAbortCtrl) { try { webllmAbortCtrl.abort(); } catch (e) { /* 無視 */ } }
+  }
+
+  function send() {
+    if (busyConvId) return;
+    var text = elInput.value.trim();
+    if (!text) return;
+    if (text.length > 6000) text = text.slice(0, 6000);
+    var c = ensureConv();
+    if (!c.messages.length) c.title = text.replace(/\s+/g, " ").slice(0, 34) || "新しい会話";
+    if (!modelById(c.model) && !isWebLLMModel(c.model) && !c.messages.length) c.model = state.model || defaultModel || elSelect.value || "";
+    c.messages.push({ role: "user", content: text });
+    c.updatedAt = Date.now();
+    elInput.value = ""; autoGrow();
+    saveState(); renderConvs(); renderChat();
+    runCompletion(c);
+  }
+
+  function regenerate(c) {
+    if (busyConvId) return;
+    while (c.messages.length && c.messages[c.messages.length - 1].role !== "user") c.messages.pop();
+    if (!c.messages.length) return;
+    runCompletion(c);
+  }
+
+  function runCompletion(c) {
+    busyConvId = c.id;
+    c.updatedAt = Date.now();
+    // 会話ごとのモデルを最優先。なければ state.model、それでもなければ defaultModel、最後にセレクトボックスの値
+    var sel = (modelById(c.model) ? c.model : (modelById(state.model) ? state.model : defaultModel)) || elSelect.value || "";
+    if (!sel) sel = models[0] && models[0].id || "";
+    c.model = sel;
+    var temp = { role: "assistant", content: "", model: sel, pending: true };
+    c.messages.push(temp);
+    renderConvs(); renderChat();
+    requestAnimationFrame(function () { scrollBottom(true); });
+
+    var history = c.messages.filter(function (m) { return !m.pending && !m.error && m.content; })
+      .map(function (m) { return { role: m.role, content: m.content }; });
+    if (history.length > MAX_SEND) history = history.slice(history.length - MAX_SEND);
+    while (history.length && history[0].role !== "user") history.shift();
+
+    var isLocal = isWebLLMModel(sel);
+
+    if (isLocal) {
+      // WebLLM ローカル実行
+      runWebLLM(c, history).then(function (reply) {
+        var i = c.messages.indexOf(temp);
+        if (i === -1) return;
+        c.messages[i] = { role: "assistant", content: reply, model: sel, error: false };
+      }).catch(function (e) {
+        var i = c.messages.indexOf(temp);
+        if (i === -1) return;
+        if (e && e.name === "AbortError") {
+          c.messages.splice(i, 1);
+        } else if (state.apiKey) {
+          // WebLLM ダウンロード失敗 → サーバー側 API にフォールバック
+          var chatHeaders = { "Content-Type": "application/json", Accept: "application/json" };
+          chatHeaders["X-AI-API-Key"] = state.apiKey;
+          fetch("/tools/tool/ai/api/chat", {
+            method: "POST", headers: chatHeaders,
+            body: JSON.stringify({ model: sel, messages: history }), signal: ctrl.signal
+          }).then(function (r) {
+            return r.json().catch(function () { return { ok: false, error: "サーバーの応答を読めませんでした。" }; }).then(function (j) { return { status: r.status, j: j }; });
+          }).then(function (res) {
+            var j = res.j || {};
+            if (res.status === 200 && j.ok && typeof j.reply === "string") {
+              c.messages[i] = { role: "assistant", content: j.reply, model: j.model || sel, error: false };
+              if (j.fallback && j.fallbackFrom && j.fallbackFrom !== j.model) {
+                var altNotice = document.createElement("div");
+                altNotice.style.cssText = "font-size:11px;color:#34d399;margin-top:6px;padding:6px 10px;border-radius:8px;background:#10241c;border:1px solid #1f4d3a;";
+                altNotice.textContent = "⚠ 「" + j.fallbackFrom + "」の利用上限に達したため、「" + j.model + "」で自動切り替えました。";
+                if (j.fallbackReason) altNotice.textContent += " (" + j.fallbackReason + ")";
+                var _parent = c.messages[i].parentElement || elInner;
+                if (_parent && _parent.lastChild) _parent.lastChild.appendChild(altNotice);
+              }
+            } else {
+              c.messages[i] = { role: "assistant", content: "ブラウザ内モデルの読み込みに失敗し、サーバー側APIもエラーとなりました。\n" + String(j.error || "もう一度試してください。"), model: sel, error: true };
+            }
+          }).catch(function (e2) {
+            c.messages[i] = { role: "assistant", content: "ブラウザ内モデルの読み込みに失敗しました。モデルファイルのダウンロードに時間がかかっているか、ネットワーク環境により読み込めない可能性があります。サーバー側APIキーを設定するか、別のモデル（サーバー側モデル）を試してください。", model: sel, error: true };
+          }).then(function () {
+            busyConvId = null; abortCtrl = null; webllmAbortCtrl = null;
+            c.updatedAt = Date.now();
+            saveState(); renderConvs();
+            if (state.activeId === c.id) { renderChat(); syncSelect(); }
+            updateSendState();
+          });
+        } else {
+          c.messages[i] = { role: "assistant", content: "ブラウザ内モデルの読み込みに失敗しました。モデルファイルのダウンロードに時間がかかっているか、ネットワーク環境により読み込めない可能性があります。サーバー側APIキーを設定するか、別のモデル（サーバー側モデル）を試してください。", model: sel, error: true };
+        }
+      }).then(function () {
+        busyConvId = null; abortCtrl = null; webllmAbortCtrl = null;
+        c.updatedAt = Date.now();
+        saveState(); renderConvs();
+        if (state.activeId === c.id) { renderChat(); syncSelect(); }
+        updateSendState();
+      });
+    } else {
+      // OpenCode Inference サーバー実行
+      var ctrl = new AbortController();
+      abortCtrl = ctrl;
+      var chatHeaders = { "Content-Type": "application/json", Accept: "application/json" };
+      if (state.apiKey) chatHeaders["X-AI-API-Key"] = state.apiKey;
+      fetch("/tools/tool/ai/api/chat", {
+        method: "POST", headers: chatHeaders,
+        body: JSON.stringify({ model: sel, messages: history }), signal: ctrl.signal
+      })
+        .then(function (r) { return r.json().catch(function () { return { ok: false, error: "サーバーの応答を読めませんでした。" }; }).then(function (j) { return { status: r.status, j: j }; }); })
+        .then(function (res) {
+          var i = c.messages.indexOf(temp);
+          if (i === -1) return;
+          var j = res.j || {};
+          if (res.status === 200 && j.ok && typeof j.reply === "string") {
+            c.messages[i] = { role: "assistant", content: j.reply, model: j.model || sel, error: false };
+          } else {
+            c.messages[i] = { role: "assistant", content: String(j.error || "エラーが発生しました。もう一度試してください。"), model: sel, error: true };
+          }
+        })
+        .catch(function (e) {
+          var i = c.messages.indexOf(temp);
+          if (i === -1) return;
+          if (e && e.name === "AbortError") c.messages.splice(i, 1);
+          else c.messages[i] = { role: "assistant", content: "通信に失敗しました。ネットワークの状態を確認して、もう一度試してください。", model: sel, error: true };
+        })
+        .then(function () {
+          busyConvId = null; abortCtrl = null; webllmAbortCtrl = null;
+          c.updatedAt = Date.now();
+          saveState(); renderConvs();
+          if (state.activeId === c.id) { renderChat(); syncSelect(); }
+          updateSendState();
+        });
+    }
+  }
+
+  // ---------- サイドバー開閉 ----------
+  function isMobile() { return window.matchMedia("(max-width: 820px)").matches; }
+  function openSide() { elSide.classList.remove("closed"); if (isMobile()) elScrim.classList.add("show"); }
+  function closeSide() { elSide.classList.add("closed"); elScrim.classList.remove("show"); }
+  function closeSideOnMobile() { if (isMobile()) closeSide(); }
+  $("toggleSide").addEventListener("click", function () { if (isMobile()) { elSide.classList.contains("closed") ? openSide() : closeSide(); } else { elSide.classList.toggle("closed"); } });
+  elScrim.addEventListener("click", closeSideOnMobile);
+  $("newChat").addEventListener("click", function () {
+    if (busyConvId) return;
+    var empty = state.convs.find(function (x) { return !x.messages.length; });
+    if (empty) { state.activeId = empty.id; empty.model = state.model || empty.model; }
+    else { var c = { id: newId(), title: "新しい会話", model: state.model || defaultModel || "", messages: [], updatedAt: Date.now() }; state.convs.unshift(c); state.activeId = c.id; }
+    saveState(); renderConvs(); renderChat(); syncSelect(); closeSideOnMobile();
+    elInput.focus();
+  });
+
+  // APIキー設定 UI
+  var elApiKey = $("apiKeyInput"), elSaveApiKey = $("saveApiKey"), elApiKeyStatus = $("apiKeyStatus"), elApiKeyDot = $("apiKeyStatus").querySelector(".api-key-dot"), elApiKeyText = $("apiKeyStatusText");
+  function updateApiKeyStatus(hasKey) {
+    if (elApiKeyDot) {
+      elApiKeyDot.className = "api-key-dot " + (hasKey ? "on" : "off");
+      elApiKeyText.textContent = hasKey ? "設定済み" : "未設定";
+    }
+  }
+  if (elApiKey) {
+    elApiKey.value = state.apiKey || "";
+    elApiKey.addEventListener("input", function () {
+      state.apiKey = elApiKey.value.trim();
+      saveState();
+    });
+    elSaveApiKey.addEventListener("click", function () {
+      state.apiKey = elApiKey.value.trim();
+      saveState();
+      updateApiKeyStatus(!!state.apiKey);
+      loadModels();
+      toast(state.apiKey ? "APIキーを保存しました" : "APIキーをクリアしました");
+    });
+  }
+
+  // ---------- 初期化 ----------
+  loadState();
+  if (isMobile()) elSide.classList.add("closed");
+  if (state.activeId && !activeConv()) state.activeId = state.convs[0] ? state.convs[0].id : null;
+  renderConvs(); renderChat();
+  loadModels();
+  if (window.matchMedia("(min-width: 821px)").matches) elInput.focus();
+})();
+</script>
 </body>
 </html>

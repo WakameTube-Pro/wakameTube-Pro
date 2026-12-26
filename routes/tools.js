@@ -5,6 +5,29 @@ const { renderApp, toolBackHref } = require("../server/app-back.js");
 const { isSafeId } = require("../server/safe-id.js");
 const { CHANNELS, pickChannel } = require("../server/solidcraft.js");
 const { getAbemaUrl } = require("../server/abema.js");
+const ai = require("../server/ai.js");
+
+
+// AI Chat API (APIキーは環境変数またはリクエストヘッダーから受け取る。サーバーから秘密情報は返さない)
+router.get("/tool/ai/api/models", async (req, res) => {
+  res.set("Cache-Control", "private, max-age=60");
+  try { const data = await ai.getModels(req.headers["x-ai-api-key"] || undefined); res.json({ ok: true, models: data.models, regions: data.regions, defaultModel: data.defaultModel, fallback: !!data.fallback }); }
+  catch (e) { console.error("[ai] models route:", e.message || e); res.status(502).json({ ok: false, error: "モデル一覧を取得できませんでした。AI_API_KEYの設定を確認してください。" }); }
+});
+router.post("/tool/ai/api/chat", express.json({ limit: "64kb" }), async (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  try { const out = await ai.chat(req.body, req.headers["x-ai-api-key"] || undefined); res.status(out.status).json(out.json); }
+  catch (e) { console.error("[ai] chat route:", e.message || e); res.status(500).json({ ok: false, code: "server", error: "サーバーでエラーが発生しました。" }); }
+});
+router.use("/tool/ai/api", (err, req, res, next) => {
+  if (err && (err.type === "entity.too.large" || err.status === 413)) return res.status(413).json({ ok:false, code:"too_large", error:"送信する内容が大きすぎます。" });
+  if (err && err.status === 400) return res.status(400).json({ ok:false, code:"bad_request", error:"リクエストの形式が正しくありません。" });
+  next(err);
+});
+
+// Utopia Proxy (SSRF対策付きHTTPプロキシ)
+router.use("/pro/utopia", require("../server/utopia.js").router);
+router.get("/pro/utopia", (req, res) => res.render("tools/pro/utopia"));
 
 // --- ホーム画面 ---
 router.get("/", (req, res) => {

@@ -6,8 +6,6 @@ const bodyParser = require("body-parser");
 const serverYt = require("./server/youtube.js");
 const cookieParser = require("cookie-parser");
 const auth = require("./server/auth.js");
-const metrics = require("./server/metrics.js");
-const cloudmoon = require("./server/cloudmoon.js");
 // ログインの「まちがえた回数」の制限(同じ回線から、10分に30回まで。LOGIN_MAX_FAILS / LOGIN_FAIL_WINDOW_SEC で変えられる)
 const loginLimiter = require("./server/login-limit.js").fromEnv();
 
@@ -41,7 +39,6 @@ app.set("view engine", "ejs");
 app.use(require("./server/theme.js").middleware);
 app.set("views", path.join(__dirname, "views"));
 app.use(bodyParser.urlencoded({ extended: true }));
-app.use(bodyParser.json({ limit: "2mb" }));
 
 // ② ログインなしで開けるページ。
 //    public 配下のファイル(css/js/robots.txt など)は上の express.static が先に返すので、ここに来るのは /login だけ。
@@ -122,8 +119,6 @@ app.use("/game", require("./routes/game"));
 app.use("/tools", require("./routes/tools"));
 app.use("/other", require("./routes/other"));
 app.use("/api", require("./routes/api-hub"));
-app.use("/run-site", cloudmoon.runSiteRouter);
-app.use("/cloudmoon", cloudmoon.router);
 app.use("/wakams", require("./routes/music"));
 app.use("/blog", require("./routes/blog"));
 // チャット。CHAT_ADMIN_PASSWORD などが揃っているときだけ開く(揃っていなければ「準備中」)。ホームのカードも、開いているときだけ出す

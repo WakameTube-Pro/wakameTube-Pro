@@ -17,6 +17,13 @@ router.get("/api/feed", async (req, res) => {
     }
 });
 
+router.get("/api/search", async (req, res) => {
+    const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 100) : "";
+    if (!q) return res.status(400).json({ items: [] });
+    try { const items = await require("../../server/youtube.js").searchShorts(q); return res.json({ items: (items || []).map(({ id, title }) => ({ id, title })) }); }
+    catch (e) { console.error("ショート検索に失敗:", e.message); return res.status(502).json({ items: [] }); }
+});
+
 router.get("/api/info/:id", async (req, res) => {
     if (!isVideoId(req.params.id)) return res.status(400).json({});
     res.json(await shorts.meta(req.params.id));

@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const path = require("path");
+const fs = require("fs");
 const { isSafeId } = require("../server/safe-id.js");
 
 // 対応させたいパスのリスト
@@ -10,6 +11,9 @@ const targets = ["sia", "xerox", "wista", "nkys", "uow", "labo5", "player", "min
 let tvCache = { data: null, timestamp: 0 };
 const CACHE_TTL = 24 * 60 * 60 * 1000; // 24時間 (ミリ秒)
 const GITHUB_RAW_URL = "https://raw.githubusercontent.com/toka-kun/Education/refs/heads/main/apis/hlsUrls.json";
+const JAPAN_TV_PATH = path.join(__dirname, "../server/japan-tv-channels.json");
+let japanTvData = {};
+try { japanTvData = JSON.parse(fs.readFileSync(JAPAN_TV_PATH, "utf8")); } catch (e) { console.warn("日本TVチャンネルデータの読み込みに失敗:", e.message); }
 
 router.get("/", (req, res) => {
   res.render("other/home");
@@ -20,6 +24,14 @@ router.use("/x", require("../controllers/other/x"));
 
 // Twitch (ライブ/カテゴリー/チャンネル/VOD/クリップ)
 router.use("/ttv", require("../controllers/other/twitch"));
+
+// ニコニコ動画 (検索・ランキング・動画情報・公式プレイヤー)
+router.use("/nico", require("../controllers/other/nico"));
+
+// 無料APIハブのカタログ
+router.get("/apis", (req, res) => { res.set("Cache-Control", "private, max-age=600"); res.render("other/apis/home", { apis: require("./api-hub").catalog || [] }); });
+
+router.get("/tv/portals", (req, res) => { res.set("Cache-Control", "private, max-age=3600"); res.render("other/tv/portals"); });
 
 // TV専用ルーティング（キャッシュとデータフェッチ）
 router.get("/tv", async (req, res) => {
@@ -46,7 +58,9 @@ router.get("/tv", async (req, res) => {
   res.setHeader("Cache-Control", "private, max-age=600");
 
   // 取得した hlsUrls.json をそのままEJSに渡す
-  res.render("other/tv/home", { tvData: JSON.stringify(tvCache.data) });
+  const mergedData = { ...(tvCache.data || {}) };
+  for (const [key, val] of Object.entries(japanTvData)) if (!mergedData[key]) mergedData[key] = val;
+  res.render("other/tv/home", { tvData: JSON.stringify(mergedData) });
 });
 
 // リスト内の各項目に対して自動的にルーティングを設定

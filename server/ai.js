@@ -11,8 +11,7 @@
 
 const BASE_URL = (process.env.AI_API_BASE || "https://opencode.ai/inference/openai/v1").replace(/\/+$/, "");
 // 環境変数が無ければ、依頼時に指定されたキーを使う (サーバー内の既定値。画面には出さない)
-const FALLBACK_KEY = "oc_sk_d557be8d8bfe_SmvAFWf2OwY0E2AVxGR22ywshMsVnANF";
-const API_KEY = process.env.AI_API_KEY || FALLBACK_KEY;
+const API_KEY = process.env.AI_API_KEY || "";
 const PREFERRED_DEFAULT = process.env.AI_DEFAULT_MODEL || "deepseek-v4.1-flash-free";
 
 const MODEL_TTL = 10 * 60 * 1000;
@@ -185,11 +184,12 @@ let modelInflight = null;
 
 // APIキー優先順位: 引数 > 環境変数 > フォールバックキー
 function resolveKey(apiKey) {
-  return apiKey || process.env.AI_API_KEY || FALLBACK_KEY;
+  return apiKey || process.env.AI_API_KEY || "";
 }
 
 async function fetchModels(apiKey) {
   const key = resolveKey(apiKey);
+  if (!key) throw new Error("AI_API_KEY is not configured");
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
