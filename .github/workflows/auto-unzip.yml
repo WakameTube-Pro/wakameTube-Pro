@@ -1,0 +1,24 @@
+name: Auto Unzip
+on:
+  push:
+    paths:
+      - 'upload.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace files with zip contents
+        run: |
+          mv upload.zip /tmp/upload.zip
+          find . -maxdepth 1 ! -name '.' ! -name '.git' ! -name '.github' -exec rm -rf {} +
+          unzip -o /tmp/upload.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add -A
+          git commit -m "Auto update from upload.zip" || exit 0
+          git push
