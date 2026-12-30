@@ -13,12 +13,15 @@ jobs:
   unzip:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Download and Replace
         run: |
           URL="${{ github.event.inputs.file_url }}"
-          DIRECT_URL=$(echo "$URL" | sed 's|tmpfiles.org/|tmpfiles.org/dl/|')
-          curl -L "$DIRECT_URL" -o /tmp/upload.zip
+          if [[ "$URL" == *"tmpfiles.org/"* && "$URL" != *"tmpfiles.org/dl/"* ]]; then
+            URL=$(echo "$URL" | sed 's|tmpfiles.org/|tmpfiles.org/dl/|')
+          fi
+          curl -f -L -A "Mozilla/5.0" "$URL" -o /tmp/upload.zip
+          unzip -tq /tmp/upload.zip
           find . -maxdepth 1 ! -name '.' ! -name '.git' ! -name '.github' -exec rm -rf {} +
           unzip -o /tmp/upload.zip
           git config user.name "github-actions[bot]"
