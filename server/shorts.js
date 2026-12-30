@@ -4,6 +4,8 @@
 //   2. 取れなければ(Render などで拒否されるとき)、ショートの検索。予備(yt-backup.js)も使う
 const axios = require("axios");
 const serverYt = require("./youtube.js");
+const wakame = require("./wakame.js");
+const playbackPrefs = require("./playback-prefs.js");
 
 const CACHE_MS = 30 * 60 * 1000; // 同じ検索を何度もしない(公式APIの検索は1日100回まで)
 const CACHE_MAX = 200;
@@ -62,4 +64,59 @@ async function feed(from, page) {
     return shuffle(await search(q)).filter((v) => v.id !== from);
 }
 
-module.exports = { feed, meta };
+// ---- サーバーから取得して再生するためのストリーム ----
+const STREAM_MS = 10 * 60 * 1000; // 取得したURLを覚える時間(通常の動画ページの、短いほうと同じ)
+const TRY_MS = 12000;             // 1つのサーバーを待つ時間
+const MAX_TRIES = 3;              // 1回の依頼で試すサーバーの数
+const streams = new Map();        // "動画ID サーバー" -> { at, data }
+
+const heightOf = (s) => playbackPrefs.parseQualityName(s.name).height;
+const playable = (s) => Boolean(s && s.url) && s.container !== "m3u8" && !/\.m3u8|manifest/.test(s.url);
+// 720p 以下でいちばん大きいもの。無ければ、いちばん小さいもの
+function best(list) {
+    const sorted = list.slice().sort((a, b) => heightOf(a) - heightOf(b));
+    return sorted.filter((s) => heightOf(s) <= 720).pop() || sorted[0];
+}
+
+// 映像と音声が入った1本を優先する。無ければ、映像と音声を別々に渡す(画面側で合わせて再生する)
+function pick(data) {
+    const video = (data.streamUrls || []).filter(playable);
+    const combined = best(video.filter((s) => s.container === "統合"));
+    if (combined) return { video: combined.url };
+    const audios = (data.audioUrls || []).filter(playable);
+    // 先頭が既定の言語。同じ言語の中では、どの端末でも鳴る m4a / mp4 を選ぶ
+    const audio = audios.find((a) => a.group === audios[0].group && /m4a|mp4/.test(a.container || "")) || audios[0];
+    const only = best(video);
+    return only && audio ? { video: only.url, audio: audio.url } : null;
+}
+
+function within(promise, ms) {
+    let timer;
+    const slow = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("返事が遅い")), ms); });
+    return Promise.race([promise, slow]).finally(() => clearTimeout(timer));
+}
+
+// order: 試すサーバーの順。前にうまくいったものは first、この動画で再生できなかったものは skip
+async function stream(id, order, first, skip) {
+    const list = order.filter((s) => !skip.includes(s));
+    if (list.includes(first)) list.unshift(...list.splice(list.indexOf(first), 1));
+    const failed = [];
+    for (const server of list.slice(0, MAX_TRIES)) {
+        const key = `${id} ${server}`;
+        const hit = streams.get(key);
+        if (hit && Date.now() - hit.at < STREAM_MS) return { server, ...hit.data };
+        try {
+            const data = pick(await within(wakame.getYouTube(id, server), TRY_MS));
+            if (data) {
+                remember(streams, key, { at: Date.now(), data });
+                return { server, ...data };
+            }
+        } catch (error) {
+            console.error(`⚠️ ショートの取得に失敗 (${id} / ${server}): ${error.message}`);
+        }
+        failed.push(server);
+    }
+    return { failed };
+}
+
+module.exports = { feed, meta, stream };

@@ -68,7 +68,7 @@
     <div id="dash" hidden>
         <section class="card">
             <h2>部屋</h2>
-            <p class="hint">全体チャットと、利用者が作った「グループ」を見られます。DM(2人だけの部屋)は、管理人も見られません。</p>
+            <p class="hint">全体チャットと、利用者が作った「グループ」「オープン」を見られます。個別とDM(2人だけの部屋)は、管理人も見られません。</p>
             <label class="l" for="roomSel">見る部屋</label>
             <select id="roomSel" class="field" style="width:100%;max-width:320px"></select>
         </section>
@@ -92,6 +92,13 @@
             <label class="l" for="words">使えないことば（1行に1つ。記号・空白・かなの違いは無視して照合）</label>
             <textarea id="words" class="field" rows="4" style="width:100%"></textarea>
             <p><button id="save" class="btn" type="button">設定を保存</button> <span id="saveMsg" class="hint" role="status"></span></p>
+        </section>
+
+        <section class="card">
+            <h2>DMの通報</h2>
+            <p class="hint">通報された発言だけが届きます（前後のやり取りは見られません）。7日で消えます。</p>
+            <div id="dmEmpty" class="hint">通報はありません。</div>
+            <div class="scroll"><table id="dmTable" hidden><thead><tr><th>時刻</th><th>名前</th><th>発言</th><th>操作</th></tr></thead><tbody></tbody></table></div>
         </section>
 
         <section class="card">
@@ -122,6 +129,14 @@
     var $ = function (s) { return document.querySelector(s); };
     var KEY = 'wktChatAdmin.token', ROOM = 'main';
     var roomSel = $('#roomSel');
+    var del = document.createElement('button'); del.type = 'button'; del.className = 'btn ghost'; del.textContent = 'この部屋を削除';
+    roomSel.after(del);
+    del.addEventListener('click', async function () {
+        if (ROOM === 'main') { toast('全体チャットは削除できません。'); return; }
+        if (!window.confirm('この部屋と発言を削除します。取り消せません。')) return;
+        var r = await api('POST', '/admin/delete-room', { room: ROOM });
+        toast(r.ok ? '削除しました。' : r.message); start();
+    });
     async function loadRoomList() {
         var r = await api('GET', '/admin/rooms');
         if (!r.ok) return;
@@ -187,6 +202,19 @@
             $('#slow').value = cfg.slow; $('#reportHide').value = cfg.reportHide; $('#notice').value = cfg.notice;
             $('#lock').checked = cfg.lock; $('#words').value = (cfg.words || []).join('\n');
         }
+        // DMの通報
+        var db = $('#dmTable tbody'); db.textContent = '';
+        s.dmReports.forEach(function (d) {
+            var tr = document.createElement('tr');
+            tr.appendChild(cell(fmt(d.t))); tr.appendChild(cell(d.n + ' #' + d.g));
+            tr.appendChild(cell(d.x + '（通報した人: ' + d.by + '）'));
+            var td = document.createElement('td');
+            [['1日お休み', 1440], ['7日お休み', 10080]].forEach(function (o) {
+                td.appendChild(btn(o[0], 'ghost', async function () { var r = await api('POST', '/admin/ban', { uk: d.uk, minutes: o[1], reason: 'DMの通報' }); toast(r.ok ? '#' + d.g + ' をお休みにしました。' : r.message); load(); }));
+            });
+            tr.appendChild(td); db.appendChild(tr);
+        });
+        show($('#dmTable'), s.dmReports.length > 0); show($('#dmEmpty'), s.dmReports.length === 0);
         // お休み中
         var bb = $('#bansTable tbody'); bb.textContent = '';
         s.bans.forEach(function (b) {

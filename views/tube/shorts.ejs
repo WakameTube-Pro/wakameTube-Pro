@@ -15,6 +15,15 @@
         .pill:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
         header { display: flex; align-items: center; gap: 8px; padding: max(6px, env(safe-area-inset-top)) 8px 6px; }
         h1 { flex: 1; min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; }
+        /* 上の欄: 文字が切れないように、狭い画面では余白を詰めて、検索欄の幅で調整する */
+        header select { flex: none; }
+        header #shortsSearchForm { flex: 1; }
+        header #shortsSearchQuery { flex: 1; width: 100% !important; min-width: 0 !important; }
+        @media (max-width: 430px) {
+            header { gap: 4px; padding-left: 4px; padding-right: 4px; }
+            header .pill { padding: 0 8px; font-size: 13px; }
+            header h1 { display: none; }
+        }
         #feed { flex: 1; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
         .slide { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 8px max(8px, env(safe-area-inset-bottom)); }
         /* スマホでは横いっぱい。広い画面では、高さに合わせた縦長の枠 */
@@ -22,6 +31,11 @@
         @media (min-width: 600px) { .stage, .info { max-width: max(280px, calc((100dvh - 170px) * 9 / 16)); } }
         .stage { flex: 1; min-height: 0; position: relative; overflow: hidden; border-radius: 12px; background: #18181b; }
         .stage img, .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+        .stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; cursor: pointer; }
+        .stage.paused::after { content: "▶"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%; background: #000a; font-size: 26px; line-height: 64px; text-align: center; pointer-events: none; }
+        .note { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: #000b; font-size: 12px; white-space: nowrap; pointer-events: none; }
+        #toast { position: fixed; pointer-events: none; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 56px); transform: translateX(-50%); z-index: 20; width: max-content; max-width: 92vw; padding: 8px 14px; border-radius: 12px; background: #e4e4e7; color: #18181b; font-size: 13px; }
+        #toast[hidden] { display: none; }
         /* 下の説明の部分は、指でなぞって次の動画へ移る場所にもなる */
         .info { display: flex; align-items: flex-end; gap: 8px; }
         .text { flex: 1; min-width: 0; }
@@ -41,6 +55,7 @@
         <form id="shortsSearchForm" style="display:flex;gap:4px;min-width:0" role="search"><input id="shortsSearchQuery" type="search" maxlength="100" placeholder="ショートを検索" aria-label="ショートを検索" style="width:min(30vw,220px);min-width:90px;padding:6px;border-radius:8px;color:#111"><button class="pill" type="submit">検索</button></form>
         <button type="button" class="pill" id="sound"></button>
         <select class="pill" id="player" aria-label="再生方法">
+            <option value="server">サーバー</option>
             <option value="edu">Education</option>
             <option value="nocookie">nocookie</option>
         </select>
@@ -49,6 +64,8 @@
         <div id="status" role="status"></div>
     </main>
 
+    <p id="toast" role="status" hidden></p>
+    <script src="/js/wkt-avsync.js"></script>
     <script id="cfg" type="application/json"><%- JSON.stringify(config).replace(/</g, '\\u003c') %></script>
     <script>
     (function () {
@@ -63,13 +80,16 @@
 
         // 最初は音を消して始める(音ありの自動再生は、ブラウザに止められるため)
         var sound = read("sessionStorage", "wktShortsSound") === "on";
-        var player = read("localStorage", "wktShortsPlayer") || "edu";
-        if (!config.eduParam) { player = "nocookie"; playerSelect.querySelector('[value="edu"]').remove(); }
+        // 再生方法の最初の設定は「サーバー」(サーバーから動画を取得して流す)
+        var player = read("localStorage", "wktShortsPlayer") || "server";
+        var embedKind = config.eduParam ? "edu" : "nocookie"; // サーバーから再生できないときの埋め込み
+        if (!config.eduParam) playerSelect.querySelector('[value="edu"]').remove();
+        if (player === "edu" && !config.eduParam) player = "nocookie";
         playerSelect.value = player;
 
         function embedUrl(id) {
             var own = "autoplay=1&mute=" + (sound ? 0 : 1) + "&loop=1&playlist=" + id + "&playsinline=1&rel=0&enablejsapi=1";
-            if (player !== "edu") return "https://www.youtube-nocookie.com/embed/" + id + "?" + own;
+            if ((player === "server" ? embedKind : player) !== "edu") return "https://www.youtube-nocookie.com/embed/" + id + "?" + own;
             // Education のパラメーターのうち、こちらで決めるものは取り除いてから足す
             var rest = config.eduParam.replace(/^\?/, "").split("&").filter(function (p) {
                 return p && !/^(autoplay|mute|loop|playlist|playsinline|rel|enablejsapi)=/.test(p);
@@ -111,7 +131,121 @@
             observer.observe(section);
         }
 
+        // ---- サーバーから取得して再生 ----
+        // 動画と音声のプレーヤーは1つを使い回す(一度音を出せば、次の動画でも出せるように。iPhone 向け)
+        var media = el("video"), voice = el("audio");
+        media.playsInline = true;
+        media.setAttribute("playsinline", "");
+        media.loop = voice.loop = true;
+        media.preload = voice.preload = "auto";
+        var sync = null, job = 0, lastServer = "", fallbacks = 0, prefetched = new Map();
+        var toast = document.getElementById("toast"), toastTimer;
+        function notify(message) {
+            toast.textContent = message;
+            toast.hidden = false;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () { toast.hidden = true; }, 3500);
+        }
+        function getStream(id, skip) {
+            var url = "/wkt/shorts/api/stream/" + id + "?first=" + encodeURIComponent(lastServer) + "&skip=" + encodeURIComponent(skip.join(","));
+            var request = fetch(url).then(function (r) {
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                return r.json();
+            });
+            request.catch(function () { /* 先読みで失敗しても、使うときに扱う */ });
+            return request;
+        }
+        // 動画ページで中継(プロキシ)を使う設定にしていれば、ここでも使う
+        function proxied(url) {
+            var proxy = read("localStorage", "videoProxyUrl");
+            return proxy && read("localStorage", "videoProxyEnabled") === "true" ? proxy + encodeURIComponent(url) : url;
+        }
+        function applySound() {
+            media.muted = sync ? true : !sound; // 音声が別のときは、映像の側は消音
+            voice.muted = !sound;
+        }
+        function start() {
+            media.play().catch(function (error) {
+                if (error.name !== "NotAllowedError") return; // 読み込みの失敗は onerror で扱う
+                if (sound) { sound = false; paintSound(); applySound(); media.play().catch(function () {}); }
+                if (media.parentNode && media.paused) media.parentNode.classList.add("paused");
+            });
+        }
+        function unload() {
+            if (sync) { sync.destroy(); sync = null; }
+            media.onerror = voice.onerror = null;
+            [media, voice].forEach(function (player) {
+                player.pause();
+                player.removeAttribute("src");
+                player.load();
+            });
+        }
+        function playServer(section) {
+            var id = section.dataset.id, mine = ++job, skip = [];
+            var stage = section.querySelector(".stage"), note = el("p", "note", "読み込んでいます…");
+            media.poster = "/wkt/back/vi/" + id + "/hqdefault.jpg";
+            stage.append(media, note);
+            function giveUp() {
+                unload();
+                media.remove();
+                note.remove();
+                fallbacks++;
+                if (fallbacks >= 2) { // 続けてだめなら、このあとは最初から埋め込みにする(設定には保存しない)
+                    player = embedKind;
+                    playerSelect.value = player;
+                    notify("サーバーから再生できないため、埋め込み再生に切り替えました");
+                } else {
+                    notify("この動画はサーバーから再生できないので、埋め込みで再生します");
+                }
+                playEmbed(section);
+            }
+            function attempt(request) {
+                request.then(function (data) {
+                    if (mine !== job) return; // もう別の動画に移った
+                    lastServer = data.server;
+                    media.onerror = voice.onerror = function () {
+                        if (mine !== job) return;
+                        skip.push(data.server); // このサーバーのURLは再生できなかったので、次のサーバーへ
+                        unload();
+                        if (skip.length >= 3) giveUp();
+                        else attempt(getStream(id, skip));
+                    };
+                    media.src = proxied(data.video);
+                    if (data.audio) {
+                        voice.src = proxied(data.audio);
+                        sync = window.WktAvSync.attach(media, voice);
+                    }
+                    applySound();
+                    start();
+                }).catch(function () { if (mine === job) giveUp(); });
+            }
+            attempt(prefetched.get(id) || getStream(id, []));
+            prefetched.delete(id);
+        }
+        media.addEventListener("playing", function () {
+            var stage = media.parentNode;
+            if (!stage) return;
+            stage.classList.remove("paused");
+            var note = stage.querySelector(".note");
+            if (note) note.remove();
+            fallbacks = 0;
+            // 次の1本のURLを先に取っておく
+            var next = slides[active + 1];
+            if (next && player === "server" && !prefetched.has(next.dataset.id)) prefetched.set(next.dataset.id, getStream(next.dataset.id, []));
+        });
+        media.addEventListener("pause", function () {
+            if (media.parentNode && media.getAttribute("src")) media.parentNode.classList.add("paused");
+        });
+        media.addEventListener("click", function () {
+            if (media.paused) start();
+            else media.pause();
+        });
+
         function play(section) {
+            if (player === "server") playServer(section);
+            else playEmbed(section);
+        }
+        function playEmbed(section) {
             var frame = el("iframe");
             frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
             frame.allowFullscreen = true;
@@ -120,8 +254,11 @@
             section.querySelector(".stage").append(frame);
         }
         function stop(section) {
-            var frame = section.querySelector("iframe");
-            if (frame) frame.remove();
+            job++;
+            unload();
+            var stage = section.querySelector(".stage");
+            stage.classList.remove("paused");
+            stage.querySelectorAll("iframe, video, .note").forEach(function (node) { node.remove(); });
         }
 
         // 題名とチャンネル名は、見るときに取る
@@ -209,9 +346,15 @@
             paintSound();
             command(sound ? "unMute" : "mute");
             if (sound) command("playVideo");
+            if (media.getAttribute("src")) { // サーバー再生
+                applySound();
+                if (sound && media.paused) start();
+                else if (sound && sync) voice.play().catch(function () {});
+            }
         });
         playerSelect.addEventListener("change", function () {
             player = playerSelect.value;
+            fallbacks = 0; // 選び直したら、失敗は数え直す
             write("localStorage", "wktShortsPlayer", player);
             if (active >= 0) { stop(slides[active]); play(slides[active]); }
         });

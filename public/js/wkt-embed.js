@@ -107,6 +107,40 @@
     let ended = false, gotMessage = false, pings = 0;
     let lastTime = 0; // 埋め込みプレーヤーが知らせてきた、いまの再生位置(秒)
 
+    // ---- どこまで見たか (watch ページと同じ wktProgress に保存。ホーム・履歴・お気に入りがこれを読む) ----
+    // 決まりは wkt-player.js の updateProgress と同じ: 30秒未満の動画・最初の5秒・残り10秒は残さない
+    const readProgress = () => { const o = jsonOr(lsGet("wktProgress", "{}"), {}); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; };
+    let duration = 0, state = -1, lastSave = 0, resumed = false, waitFor = 0, waitUntil = 0;
+    function saveProgress(force) {
+        const now = Date.now();
+        if ((state !== 1 && state !== 2) || !(duration > 0) || (!force && now - lastSave < 5000)) return; // 再生が始まる前の 0 秒で、保存済みの位置を消さない
+        if (now < waitUntil && lastTime < waitFor) return; // 続きへ移動し終わるまで待つ
+        lastSave = now;
+        const all = readProgress();
+        if (duration < 30 || lastTime < 5 || lastTime > duration - 10) delete all[videoId];
+        else all[videoId] = { t: Math.floor(lastTime), d: Math.floor(duration), u: now };
+        const keys = Object.keys(all);
+        if (keys.length > 300) keys.sort((a, b) => (all[a].u || 0) - (all[b].u || 0)).slice(0, keys.length - 300).forEach((k) => delete all[k]);
+        lsSet("wktProgress", JSON.stringify(all));
+    }
+    // 再生が始まったら、前回の位置へ (URL で開始位置が指定されているときは、そちらが優先)
+    function resume() {
+        if (resumed) return;
+        resumed = true;
+        const p = readProgress()[videoId];
+        if (/[?&]start=/.test(frame.src) || !p || !(p.t >= 5) || !(p.t <= p.d - 10)) return;
+        waitFor = p.t - 3; waitUntil = Date.now() + 5000;
+        frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "seekTo", args: [p.t, true] }), origin);
+    }
+    function onState(s) {
+        const was = state;
+        state = s;
+        if (s === 1) resume();
+        else if (s === 2 && was === 1) saveProgress(true);
+        else if (s === 0) { const all = readProgress(); delete all[videoId]; lsSet("wktProgress", JSON.stringify(all)); }
+    }
+    window.addEventListener("pagehide", () => saveProgress(true));
+
     function onEnded() {
         if (ended) return;
         ended = true;
@@ -120,11 +154,15 @@
         const d = typeof e.data === "string" ? jsonOr(e.data, null) : e.data;
         if (!d || typeof d !== "object") return;
         if (d.event === "onStateChange") {
+            if (typeof d.info === "number") onState(d.info);
             if (d.info === 0) onEnded();
             else if (d.info === 1 && !timer) ended = false; // くり返し再生の設定だと、終了の直後にまた再生が始まる。カウントダウン中はそのまま続ける
         } else if (d.event === "infoDelivery" && d.info && typeof d.info === "object") {
             const i = d.info;
             if (typeof i.currentTime === "number") lastTime = i.currentTime;
+            if (typeof i.duration === "number") duration = i.duration;
+            if (typeof i.playerState === "number") onState(i.playerState);
+            if (typeof i.currentTime === "number") saveProgress(false);
             if (i.playerState === 0) onEnded();
             else if (i.playerState === 1) {
                 // 終わりの手前で止まらずくり返す設定(loop)のとき、「終了」の通知が来ないことがあるので、位置でも見る
@@ -180,6 +218,6 @@
         try { frame.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), origin); } catch (e) { /* まだ準備中 */ }
         setTimeout(ping, 1000);
     }
-    frame.addEventListener("load", () => { pings = 0; gotMessage = false; ping(); }); // 再読み込み(パラメーター切替など)のたびに、また合図を送る
+    frame.addEventListener("load", () => { pings = 0; gotMessage = false; resumed = false; state = -1; ping(); }); // 再読み込み(パラメーター切替など)のたびに、また合図を送る
     ping();
 })();

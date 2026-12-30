@@ -142,13 +142,17 @@ app.post('/login', (req, res) => {
         res.set("Retry-After", String(limit.retryAfterSec));
         return res.status(429).json({ error: "too many attempts", retryAfterSec: limit.retryAfterSec });
     }
-    if (!auth.checkPassword(req.body && req.body.password)) {
+    // 認証コードのほかに、管理人パスワード(CHAT_ADMIN_PASSWORD)でも入れる。そのときは管理人の目印も返す
+    const password = req.body && req.body.password;
+    const siteOk = auth.checkPassword(password);
+    const admin = siteOk ? null : require("./server/chat/index.js").get().chat.adminSession(password);
+    if (!siteOk && !admin) {
         loginLimiter.fail(loginKey);
         return res.status(401).json({ error: "invalid password" });
     }
     loginLimiter.success(loginKey);
     auth.issueSession(req, res);
-    res.json({ ok: true });
+    res.json(admin ? { ok: true, admin } : { ok: true });
 });
 
 app.post('/logout', (req, res) => {

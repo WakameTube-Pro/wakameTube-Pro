@@ -300,6 +300,32 @@ function wktProgressPct(id) {
     if (!p || !(p.d > 0) || !(p.t >= 0)) return null;
     return Math.max(1, Math.min(99, Math.round(p.t / p.d * 100)));
 }
+// 検索結果・関連動画・チャンネルなど、動画へのリンクにあるサムネイルにも、見た分を赤い線で出す。
+// 画像の下の枠線で描くので、各ページの作りは変えない(履歴・お気に入り・「続きから見る」は自分の線があるので除く)
+(function () {
+    if (typeof document === "undefined") return;
+    let queued = false;
+    function mark() {
+        queued = false;
+        const all = wktProgressMap();
+        document.querySelectorAll('a[href^="/wkt/watch/"]:not(.resume-card)').forEach(a => {
+            const m = /^\/wkt\/watch\/([A-Za-z0-9_-]{11})/.exec(a.getAttribute("href"));
+            const img = m && !a.querySelector('[title$="視聴済み"]') && Array.from(a.querySelectorAll("img")).find(i => (i.getAttribute("src") || "").includes(m[1]));
+            if (!img) return;
+            const p = all[m[1]], pct = p && p.d > 0 ? Math.max(1, Math.min(99, Math.round(p.t / p.d * 100))) : 0;
+            if (String(pct) === (img.dataset.wktPct || "0")) return;
+            img.dataset.wktPct = pct;
+            img.style.borderBottom = pct ? "4px solid" : "";
+            img.style.borderImage = pct ? `linear-gradient(to right, #dc2626 ${pct}%, rgba(0,0,0,.6) ${pct}%) 1` : "";
+            if (pct) img.title = pct + "% 視聴済み";
+        });
+    }
+    const later = () => { if (!queued) { queued = true; setTimeout(mark, 100); } };
+    const start = () => { mark(); new MutationObserver(later).observe(document.body, { childList: true, subtree: true }); };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+    window.addEventListener("pageshow", later); // 戻るボタンで戻ったときも最新にする
+})();
+
 // 絞り込み: 保存されている文字はエスケープ済みなので、探す文字も同じ形にしてから、大文字小文字を無視して比べる
 function wktMatches(entry, query) {
     const q = wktEsc(String(query || "").trim()).toLowerCase();

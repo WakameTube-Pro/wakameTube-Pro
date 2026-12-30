@@ -88,6 +88,7 @@ function createMemoryStore({ now = Date.now, maxKeys = 20000 } = {}) {
         srem: (o) => { const e = live(o.key); if (e && e.v instanceof Set) { e.v.delete(String(o.member)); if (!e.v.size) m.delete(o.key); } return true; },
         sismember: (o) => { const e = live(o.key); return Boolean(e && e.v instanceof Set && e.v.has(String(o.member))); },
         scard: (o) => { const e = live(o.key); return e && e.v instanceof Set ? e.v.size : 0; },
+        expire: (o) => { const e = live(o.key); if (e) touch(e, o.ttl); return true; },
         ttl: (o) => { const e = live(o.key); if (!e) return -2; if (!e.exp) return -1; return Math.max(0, Math.round((e.exp - now()) / 1000)); },
     };
 
@@ -130,6 +131,7 @@ function plan(o) {
         case "srem": return { cmds: [["SREM", o.key, S(o.member)]], pick: () => true };
         case "sismember": return { cmds: [["SISMEMBER", o.key, S(o.member)]], pick: (r) => Number(r[0]) === 1 };
         case "scard": return { cmds: [["SCARD", o.key]], pick: (r) => Number(r[0]) };
+        case "expire": return { cmds: [["EXPIRE", o.key, S(Math.ceil(o.ttl))]], pick: () => true };
         case "ttl": return { cmds: [["TTL", o.key]], pick: (r) => Number(r[0]) };
         default: throw new StoreError("unknown op: " + o.op);
     }

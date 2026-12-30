@@ -65,7 +65,7 @@
 <header class="bar">
     <a class="btn ghost small" href="/">← 戻る</a>
     <h1>💬 チャット <span class="hint" id="roomTitle">（<%= roomName %>）</span></h1>
-    <button id="roomsBtn" class="btn ghost small" type="button">部屋</button>
+    <button id="roomsBtn" class="btn ghost small" type="button" hidden>部屋</button>
     <button id="rulesBtn" class="btn ghost small" type="button">ルール</button>
 </header>
 <div id="notice" class="notice" hidden></div>
@@ -113,6 +113,7 @@
                 <button id="nudgeSend" class="btn small ghost" type="button">このまま送る</button>
             </div>
         </div>
+        <div id="replyBar" class="hint" hidden><span id="replyTo"></span> <button id="replyCancel" class="btn small ghost" type="button" aria-label="返信をやめる">✕</button></div>
         <div class="row">
             <textarea id="text" rows="2" maxlength="<%= limits.maxChars %>" placeholder="メッセージ（Enterで送信 / Shift+Enterで改行）" aria-label="メッセージ"></textarea>
             <button id="sendBtn" class="btn" type="button">送信</button>
@@ -142,18 +143,23 @@
 <section id="roomsScreen" class="screen" hidden style="position:fixed;inset:0;background:var(--bg);z-index:30">
     <div class="card" style="max-width:480px">
         <h2>部屋</h2>
-        <p class="hint">全体チャットのほかに、知り合いと2人だけの「DM」や、名前を決めた「グループ」を作れます。管理人は、全体チャットとグループは見られますが、DMは見られません。</p>
+        <p class="hint">全体チャットのほかに、許可した人と2人だけの「個別」、発言の「⋯」から誰にでも送れる「DM」、、名前を決めた「グループ」、誰でも参加できる「オープン」を作れます。管理人は、全体チャット・グループ・オープンは見られますが、個別とDMは見られません（DMで通報した発言だけは届きます）。DMを抜けると、その相手からは届かなくなります。</p>
+        <label class="hint" style="display:block;margin-bottom:8px"><input id="dmOff" type="checkbox"> DMを受け付けない</label>
+        <label class="hint" style="display:block;margin-bottom:8px"><input id="notifyOn" type="checkbox"> 通知する（このページを開いたまま、別の画面を見ている間）</label>
+        <div id="blockList" class="chips" style="margin-bottom:8px"></div>
         <ul id="roomList" style="list-style:none;margin:0 0 12px;padding:0"></ul>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
             <button id="makeGroupBtn" class="btn small ghost" type="button">＋ グループを作る</button>
-            <button id="makeDmBtn" class="btn small ghost" type="button">＋ DMを作る</button>
+            <button id="makeDmBtn" class="btn small ghost" type="button">＋ 個別を作る</button>
+            <button id="makeOpenBtn" class="btn small ghost" type="button">＋ オープンを作る</button>
         </div>
         <div id="makeGroupForm" hidden style="margin-bottom:10px">
-            <label for="groupNameInput" class="hint">グループ名</label>
+            <label for="groupNameInput" class="hint" id="groupNameLabel">グループ名</label>
             <input id="groupNameInput" class="field" type="text" autocomplete="off" placeholder="例: ゲーム部">
             <p style="margin:8px 0 0"><button id="groupCreateBtn" class="btn small" type="button">作る</button> <button id="groupCreateCancel" class="btn small ghost" type="button">やめる</button></p>
         </div>
+        <input id="openDesc" class="field" type="text" maxlength="60" autocomplete="off" placeholder="部屋の説明（なくてもOK・60文字まで）" aria-label="部屋の説明" hidden style="margin-bottom:10px">
         <p id="roomsErr" class="err" role="alert"></p>
 
         <div id="inviteBox" hidden style="margin:10px 0;padding:10px;border:1px dashed var(--line);border-radius:8px">
@@ -163,6 +169,10 @@
                 <button id="inviteCopy" class="btn small ghost" type="button">コピー</button>
             </div>
         </div>
+
+        <p class="hint" style="margin-bottom:0">🌐 オープンチャット（誰でも参加できます）</p>
+        <input id="openSearch" class="field" type="search" placeholder="オープンを検索" aria-label="オープンを検索">
+        <ul id="openList" style="list-style:none;margin:0 0 12px;padding:0"></ul>
 
         <label for="joinCodeInput" class="hint">招待コードで参加する</label>
         <div style="display:flex;gap:8px">
@@ -181,7 +191,7 @@
     var B = document.body;
     var MAX = Number(B.dataset.max) || 200, NAME_MAX = Number(B.dataset.nameMax) || 12, GROUP_NAME_MAX = Number(B.dataset.groupNameMax) || 24;
     var TOKEN_KEY = 'wktChat.token', NAME_KEY = 'wktChat.name', TAG_KEY = 'wktChat.tag', MUTE_KEY = 'wktChat.mute';
-    var ROOM = 'main', ROOM_NAME = '<%- JSON.stringify(roomName) %>', ROOM_TYPE = 'main';
+    var ROOM = 'main', ROOM_NAME = '<%- JSON.stringify(roomName) %>', ROOM_TYPE = 'main', ROOM_MINE = false, REACT = ['👍', '❤️', '😂', '😮'];
 
     // ---- 小さな道具 ----
     var LS = {
@@ -213,6 +223,7 @@
     var screens = { closed: $('#closedScreen'), join: $('#joinScreen'), chat: $('#chat') };
     function setRoomTitle(name) { $('#roomTitle').textContent = '（' + name + '）'; }
     function showScreen(name) {
+        show($('#roomsBtn'), name === 'chat'); // 入室前は、部屋の画面を開けない
         Object.keys(screens).forEach(function (k) { show(screens[k], k === name); });
         if (name !== 'chat') stopPolling(); 
     }
@@ -252,11 +263,12 @@
         showScreen('chat');
         renderMuted();
         startPolling();
+        checkDm();
     }
-    function switchRoom(id, name, type) {
+    function switchRoom(id, name, type, mine) {
         if (id === ROOM) { show($('#roomsScreen'), false); return; }
         stopPolling();
-        ROOM = id; ROOM_NAME = name; ROOM_TYPE = type || 'group';
+        clearReply(); ROOM = id; ROOM_MINE = Boolean(mine); ROOM_NAME = name; ROOM_TYPE = type || 'group';
         setRoomTitle(name);
         list.textContent = ''; seen = new Set(); after = 0; clearedAt = null; restoredAt = null; failures = 0;
         show($('#roomsScreen'), false);
@@ -276,9 +288,9 @@
         li.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)';
         var label = document.createElement('button'); label.type = 'button'; label.className = 'btn ghost small';
         label.style.cssText = 'flex:1;justify-content:flex-start;text-align:left';
-        var icon = r.type === 'main' ? '📣 ' : r.type === 'dm' ? '👤 ' : '👥 ';
-        label.textContent = icon + r.name + (r.id === ROOM ? '（いまの部屋）' : '');
-        label.addEventListener('click', function () { switchRoom(r.id, r.name, r.type); });
+        var icon = r.type === 'main' ? '📣 ' : r.type === 'dm' ? '🤝 個別: ' : r.type === 'direct' ? '👤 DM: ' : r.type === 'open' ? '🌐 ' : '👥 ';
+        label.textContent = (r.id !== ROOM && r.last > (readMap()[r.id] || 0) ? '● ' : '') + icon + r.name + (r.id === ROOM ? '（いまの部屋）' : '');
+        label.addEventListener('click', function () { switchRoom(r.id, r.name, r.type, r.mine); });
         li.appendChild(label);
         if (r.type !== 'main') {
             if (r.type === 'group') {
@@ -317,8 +329,94 @@
         var ul = $('#roomList'); ul.textContent = '';
         if (!res.ok) { roomsMsg(res.message || '部屋の一覧を読み込めませんでした。'); return []; }
         res.rooms.forEach(function (r) { ul.appendChild(roomRow(r)); });
+        $('#dmOff').checked = res.dmOff;
+        LS.set(SEEN_KEY, JSON.stringify(directIds(res.rooms))); $('#roomsBtn').textContent = '部屋';
+        var bl = $('#blockList'); bl.textContent = '';
+        res.blocked.forEach(function (x) {
+            var c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = 'ブロック中: ' + x.name + '#' + x.tag + ' ✕';
+            c.addEventListener('click', async function () { var u = await api('POST', '/rooms/dm/unblock', { tag: x.tag }); if (u.ok) loadRooms(); else roomsMsg(u.message); });
+            bl.appendChild(c);
+        });
+        loadOpen();
         return res.rooms; // DMの表示名(相手の名前)は、ここで解決したものを使う(参加直後の切り替えのため)
     }
+    async function loadOpen() {
+        var res = await api('GET', '/rooms/open');
+        var ul = $('#openList'); ul.textContent = '';
+        if (!res.ok) { roomsMsg(res.message || 'オープンチャットを読み込めませんでした。'); return; }
+        openRest = res.rooms.filter(function (r) { return !r.joined; }); // 参加中の部屋は、上の一覧に出る
+        renderOpen();
+    }
+    var openRest = [];
+    $('#openSearch').addEventListener('input', renderOpen);
+    function renderOpen() {
+        var ul = $('#openList'); ul.textContent = '';
+        var q = $('#openSearch').value.trim().toLowerCase();
+        var rest = openRest.filter(function (r) { return (r.name + ' ' + r.desc).toLowerCase().indexOf(q) >= 0; });
+        if (!rest.length) { var none = document.createElement('li'); none.className = 'hint'; none.textContent = q ? '見つかりません。' : 'いま参加できる部屋はありません。'; ul.appendChild(none); }
+        rest.forEach(function (r) {
+            var li = document.createElement('li'); li.style.padding = '4px 0';
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost small';
+            b.textContent = '🌐 ' + r.name + '（' + r.memberCount + '人）参加する';
+            b.addEventListener('click', async function () {
+                var j = await api('POST', '/rooms/open/join', { room: r.id });
+                if (!j.ok) { roomsMsg(j.message || '参加できませんでした。'); return; }
+                switchRoom(r.id, r.name, 'open');
+            });
+            li.appendChild(b);
+            if (r.desc) { var d = document.createElement('div'); d.className = 'hint'; d.textContent = r.desc; li.appendChild(d); }
+            ul.appendChild(li);
+        });
+    }
+    // 新しいDMが届いたら「部屋」に印をつける(1分ごとに確認)
+    var SEEN_KEY = 'wktChat.dmSeen';
+    function directIds(rs) { return rs.filter(function (r) { return r.type === 'direct'; }).map(function (r) { return r.id; }); }
+    var READ_KEY = 'wktChat.read';
+    function readMap() { try { return JSON.parse(LS.get(READ_KEY) || '{}') || {}; } catch (e) { return {}; } }
+    function markRead(room, id) { var m = readMap(); if (id > (m[room] || 0)) { m[room] = id; LS.set(READ_KEY, JSON.stringify(m)); } }
+    async function checkDm() {
+        if (screens.chat.hidden || (document.hidden && !notifying())) return;
+        var res = await api('GET', '/rooms');
+        if (!res.ok) return;
+        var old = []; try { old = JSON.parse(LS.get(SEEN_KEY) || '[]'); } catch (e) {}
+        var read = readMap();
+        notify(res.rooms, read);
+        if (directIds(res.rooms).some(function (id) { return old.indexOf(id) < 0; })) $('#roomsBtn').textContent = '部屋 ●新しいDM';
+        else $('#roomsBtn').textContent = res.rooms.some(function (r) { return r.id !== ROOM && r.last > (read[r.id] || 0); }) ? '部屋 ●未読' : '部屋';
+    }
+    setInterval(checkDm, 60000);
+    // 通知: 発言の中身は出さない(画面ロック中に他の人に見えるため)。全体チャットは数が多いので知らせない
+    var NOTIFY_KEY = 'wktChat.notify', told = null, TITLE = document.title;
+    function canNotify() { return 'Notification' in window && 'serviceWorker' in navigator; }
+    function notifying() { return canNotify() && LS.get(NOTIFY_KEY) === '1' && Notification.permission === 'granted'; }
+    async function notify(rs, read) {
+        var first = !told; told = told || {};
+        var news = rs.filter(function (r) {
+            if (r.type === 'main') return false;
+            var last = r.last || 0, isNew = !(r.id in told) ? r.type === 'direct' || last > (read[r.id] || 0) : last > told[r.id] && last > (read[r.id] || 0);
+            told[r.id] = last;
+            return isNew;
+        });
+        if (first || !document.hidden || !notifying() || !news.length) return;
+        document.title = '● ' + TITLE;
+        try {
+            var reg = await navigator.serviceWorker.ready;
+            news.forEach(function (r) { reg.showNotification('わかめトーク', { body: '「' + r.name + '」に新しい発言があります', tag: r.id }); });
+        } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) document.title = TITLE; });
+    function startSw() { if (canNotify()) navigator.serviceWorker.register('/chat/sw.js', { scope: '/chat' }).catch(function () {}); }
+    $('#notifyOn').checked = notifying(); if (notifying()) startSw();
+    if (!canNotify()) { $('#notifyOn').disabled = true; $('#notifyOn').parentNode.appendChild(document.createTextNode(' ※このブラウザでは使えません')); }
+    $('#notifyOn').addEventListener('change', async function () {
+        if (!this.checked) { LS.del(NOTIFY_KEY); return; }
+        if (await Notification.requestPermission() !== 'granted') { this.checked = false; roomsMsg('通知が許可されていません。ブラウザの設定を確認してください。'); return; }
+        LS.set(NOTIFY_KEY, '1'); startSw(); checkDm();
+    });
+    $('#dmOff').addEventListener('change', async function () {
+        var res = await api('POST', '/rooms/dm/setting', { off: this.checked });
+        if (!res.ok) { this.checked = !this.checked; roomsMsg(res.message || '変えられませんでした。'); }
+    });
     $('#roomsBtn').addEventListener('click', function () { show($('#roomsScreen'), true); loadRooms(); });
     $('#roomsClose').addEventListener('click', function () { show($('#roomsScreen'), false); });
     $('#makeDmBtn').addEventListener('click', async function () {
@@ -327,16 +425,25 @@
         if (!res.ok) { roomsMsg(res.message || '作れませんでした。'); return; }
         await loadRooms(); showInvite(res.invite);
     });
-    $('#makeGroupBtn').addEventListener('click', function () { show($('#makeGroupForm'), true); $('#groupNameInput').focus(); });
-    $('#groupCreateCancel').addEventListener('click', function () { show($('#makeGroupForm'), false); $('#groupNameInput').value = ''; });
+    var newType = 'group';
+    function openForm(type) {
+        newType = type;
+        show($('#openDesc'), type === 'open');
+        $('#groupNameLabel').textContent = type === 'open' ? 'オープンチャット名（誰でも参加できます）' : 'グループ名';
+        show($('#makeGroupForm'), true); $('#groupNameInput').focus();
+    }
+    $('#makeGroupBtn').addEventListener('click', function () { openForm('group'); });
+    $('#makeOpenBtn').addEventListener('click', function () { openForm('open'); });
+    $('#groupCreateCancel').addEventListener('click', function () { show($('#makeGroupForm'), false); show($('#openDesc'), false); $('#groupNameInput').value = ''; });
     $('#groupNameInput').setAttribute('maxlength', String(GROUP_NAME_MAX * 2));
     $('#groupCreateBtn').addEventListener('click', async function () {
         roomsMsg('');
         var name = $('#groupNameInput').value;
-        var res = await api('POST', '/rooms/create', { type: 'group', name: name });
+        var res = await api('POST', '/rooms/create', { type: newType, name: name, desc: $('#openDesc').value });
         if (!res.ok) { roomsMsg(res.message || '作れませんでした。'); return; }
-        $('#groupNameInput').value = ''; show($('#makeGroupForm'), false);
-        await loadRooms(); showInvite(res.invite);
+        $('#groupNameInput').value = ''; $('#openDesc').value = ''; show($('#openDesc'), false); show($('#makeGroupForm'), false);
+        await loadRooms();
+        if (res.invite) showInvite(res.invite); else switchRoom(res.room.id, res.room.name, 'open', true);
     });
     $('#groupNameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) $('#groupCreateBtn').click(); });
     $('#joinCodeBtn').addEventListener('click', async function () {
@@ -370,12 +477,12 @@
         var small = document.createElement('small'); small.textContent = '#' + m.g; who.appendChild(small);
         var time = document.createElement('time'); time.textContent = fmt(m.t);
         var text = document.createElement('div'); text.className = 'text'; text.textContent = m.x;
-        li.appendChild(who); li.appendChild(time); li.appendChild(text);
-        if (m.g !== myTag) {
-            var more = document.createElement('button'); more.className = 'more'; more.type = 'button'; more.textContent = '⋯';
-            more.setAttribute('aria-label', 'この発言のメニュー'); more.setAttribute('aria-haspopup', 'true');
-            li.appendChild(more);
-        }
+        li.appendChild(who); li.appendChild(time);
+        if (m.re) { li.dataset.re = m.re; var q = document.createElement('div'); q.className = 'quote hint'; li.appendChild(q); }
+        li.appendChild(text);
+        var more = document.createElement('button'); more.className = 'more'; more.type = 'button'; more.textContent = '⋯';
+        more.setAttribute('aria-label', 'この発言のメニュー'); more.setAttribute('aria-haspopup', 'true');
+        li.appendChild(more);
         if (muted[m.g]) li.hidden = true;
         list.appendChild(li);
     }
@@ -393,11 +500,25 @@
         var btn = e.target.closest('.more'); if (!btn) return;
         var li = btn.closest('li'); var already = openMenu && openMenu.parentNode === li; closeMenu(); if (already) return;
         var menu = document.createElement('div'); menu.className = 'menu'; menu.setAttribute('role', 'menu');
+        var item = function (label, fn) { var x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.setAttribute('role', 'menuitem'); x.addEventListener('click', fn); menu.appendChild(x); };
+        var reply = function () {
+            closeMenu(); replyId = Number(li.dataset.id);
+            $('#replyTo').textContent = '↪ ' + li.dataset.name + ' さんへの返信'; show($('#replyBar'), true); $('#text').focus();
+        };
+        if (li.classList.contains('mine')) {
+            item('返信する', reply);
+            item('取り消す', async function () {
+                closeMenu();
+                var res = await api('POST', '/unsend', { room: ROOM, id: Number(li.dataset.id) });
+                if (res.ok) { idle = 0; schedule(0); } else toast(res.message || '取り消せませんでした。');
+            });
+            li.appendChild(menu); openMenu = menu; return;
+        }
         var rep = document.createElement('button'); rep.type = 'button'; rep.textContent = '通報する'; rep.setAttribute('role', 'menuitem');
         var mu = document.createElement('button'); mu.type = 'button'; mu.textContent = 'この人を非表示にする'; mu.setAttribute('role', 'menuitem');
         var armed = false, armTimer = 0;
         rep.addEventListener('click', async function () {
-            if (!armed) { armed = true; rep.textContent = 'もう一度押すと通報します'; armTimer = setTimeout(function () { armed = false; rep.textContent = '通報する'; }, 4000); return; }
+            if (!armed) { armed = true; rep.textContent = 'もう一度押すと通報します' + (ROOM_TYPE === 'direct' ? '（この発言が管理人に届きます）' : ''); armTimer = setTimeout(function () { armed = false; rep.textContent = '通報する'; }, 4000); return; }
             clearTimeout(armTimer); closeMenu();
             var r = await api('POST', '/report', { room: ROOM, id: Number(li.dataset.id) });
             if (r.ok) toast(r.duplicate ? 'すでに通報ずみです。' : r.reviewed ? '管理人が確認ずみの発言です。' : '通報しました。ありがとう。');
@@ -407,8 +528,60 @@
             muted[li.dataset.tag] = li.dataset.name; LS.set(MUTE_KEY, JSON.stringify(muted)); closeMenu(); applyMutes(); renderMuted();
             toast(li.dataset.name + ' さんを非表示にしました。');
         });
-        menu.appendChild(rep); menu.appendChild(mu); li.appendChild(menu); openMenu = menu;
+        menu.appendChild(rep); menu.appendChild(mu);
+        item('返信する', reply);
+        REACT.forEach(function (e, i) {
+            var x = document.createElement('button'); x.type = 'button'; x.textContent = e; x.setAttribute('role', 'menuitem'); x.setAttribute('aria-label', e + ' でリアクション');
+            x.addEventListener('click', function () { closeMenu(); react(Number(li.dataset.id), i); });
+            menu.appendChild(x);
+        });
+        if (ROOM_MINE && (ROOM_TYPE === 'group' || ROOM_TYPE === 'open')) {
+            var out = document.createElement('button'); out.type = 'button'; out.textContent = 'この部屋から追い出す'; out.setAttribute('role', 'menuitem');
+            out.addEventListener('click', async function () {
+                if (!window.confirm(li.dataset.name + ' さんを追い出しますか？ 元に戻せません。')) return;
+                closeMenu();
+                var res = await api('POST', '/rooms/kick', { room: ROOM, id: Number(li.dataset.id) });
+                toast(res.ok ? '追い出しました。' : res.message || '追い出せませんでした。');
+            });
+            menu.appendChild(out);
+        }
+        if (ROOM_TYPE !== 'direct' && ROOM_TYPE !== 'dm') {
+            var dm = document.createElement('button'); dm.type = 'button'; dm.textContent = 'DMを送る'; dm.setAttribute('role', 'menuitem');
+            dm.addEventListener('click', async function () {
+                closeMenu();
+                var res = await api('POST', '/rooms/dm', { room: ROOM, id: Number(li.dataset.id) });
+                if (res.ok) switchRoom(res.room.id, res.room.name, 'direct'); else toast(res.message || 'DMを送れませんでした。');
+            });
+            menu.appendChild(dm);
+        } li.appendChild(menu); openMenu = menu;
     });
+    async function react(id, kind) {
+        var res = await api('POST', '/react', { room: ROOM, id: id, kind: kind });
+        if (res.ok) { idle = 0; schedule(0); } else toast(res.message || 'できませんでした。');
+    }
+    function renderReactions(re) {
+        Array.prototype.forEach.call(list.children, function (li) {
+            var old = li.querySelector('.reacts'); if (old) old.remove();
+            var counts = re[li.dataset.id]; if (!counts) return;
+            var box = document.createElement('div'); box.className = 'reacts chips';
+            counts.forEach(function (n, i) {
+                if (!n) return;
+                var c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = REACT[i] + ' ' + n;
+                c.addEventListener('click', function () { react(Number(li.dataset.id), i); });
+                box.appendChild(c);
+            });
+            li.appendChild(box);
+        });
+    }
+    var replyId = 0;
+    function clearReply() { replyId = 0; show($('#replyBar'), false); }
+    $('#replyCancel').addEventListener('click', clearReply);
+    function renderQuotes() {
+        Array.prototype.forEach.call(list.querySelectorAll('li[data-re]'), function (li) {
+            var to = list.querySelector('li[data-id="' + li.dataset.re + '"]');
+            li.querySelector('.quote').textContent = to && !to.hidden ? '↪ ' + to.dataset.name + ': ' + Array.from(to.querySelector('.text').textContent).slice(0, 30).join('') : '↪ （元の発言は表示できません）';
+        });
+    }
     function applyMutes() { Array.prototype.forEach.call(list.children, function (li) { li.hidden = Boolean(muted[li.dataset.tag]); }); }
     function renderMuted() {
         var chips = $('#chips'); chips.textContent = '';
@@ -461,6 +634,7 @@
         busy = false;
         if (!polling) return;
         if (r.status === 401) { showJoin('もう一度、名前を決めて入ってください。'); return; }
+        if (!r.ok && (r.code === 'not-member' || r.code === 'no-room') && ROOM !== 'main') { toast('この部屋には、もう入れません。'); switchRoom('main', ROOM_NAME_MAIN, 'main'); return; }
         if (!r.ok) {
             failures++;
             if (r.code === 'closed') { showScreen('closed'); return; }
@@ -478,6 +652,9 @@
         var added = 0, mineNew = false;
         r.msgs.forEach(function (m) { if (!seen.has(m.id)) { addMessage(m); added++; if (m.g === myTag) mineNew = true; } if (m.id > after) after = m.id; });
         trimList();
+        renderReactions(r.re || {});
+        renderQuotes();
+        markRead(ROOM, after);
         if (added) { if (stick || mineNew || list.children.length === added) toBottom(); else show($('#newer'), true); }
         cfg = r.cfg; banUntil = r.ban ? r.ban.until : 0;
         renderState();
@@ -501,7 +678,8 @@
         if (!text || sending || sendBtn.disabled) return;
         if (confirmed && pendingText !== text) confirmed = false; // 書き直したあとは、あらためて確認を通す
         sending = true; sendBtn.disabled = true; sendErr.textContent = '';
-        var r = await api('POST', '/send', { room: ROOM, text: text, confirmed: confirmed === true });
+        var r = await api('POST', '/send', { room: ROOM, text: text, confirmed: confirmed === true, re: replyId || undefined });
+        if (r.ok) clearReply();
         sending = false;
         if (r.ok) { ta.value = ''; updateCount(); show(nudge, false); pendingText = null; startCooldown(Math.max(2, cfg.slow || 0, cfg.auto ? 10 : 0)); idle = 0; schedule(0); return; }
         if (r.code === 'nudge') { pendingText = text; show(nudge, true); renderState(); return; }

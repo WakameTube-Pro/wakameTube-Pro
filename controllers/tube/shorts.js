@@ -5,6 +5,7 @@ const router = express.Router();
 const shorts = require("../../server/shorts.js");
 const embed = require("./youtube.js");
 const { isVideoId } = require("../../server/safe-id.js");
+const playbackPrefs = require("../../server/playback-prefs.js");
 
 router.get("/api/feed", async (req, res) => {
     const from = isVideoId(req.query.from) ? req.query.from : "";
@@ -27,6 +28,16 @@ router.get("/api/search", async (req, res) => {
 router.get("/api/info/:id", async (req, res) => {
     if (!isVideoId(req.params.id)) return res.status(400).json({});
     res.json(await shorts.meta(req.params.id));
+});
+
+// サーバーから取得して再生するときの、動画(と音声)のURL
+router.get("/api/stream/:id", async (req, res) => {
+    if (!isVideoId(req.params.id)) return res.status(400).json({});
+    const names = String(req.query.skip || "").split(",").filter(Boolean).slice(0, 10);
+    const { order } = playbackPrefs.fromRequest(req); // 動画ページの「サーバーの優先順位」と同じ
+    const result = await shorts.stream(req.params.id, order, String(req.query.first || ""), names);
+    res.set("Cache-Control", "private, no-store");
+    res.status(result.video ? 200 : 502).json(result);
 });
 
 router.get(["/", "/:id"], async (req, res) => {

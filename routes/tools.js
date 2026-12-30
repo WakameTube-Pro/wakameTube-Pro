@@ -26,6 +26,8 @@ router.use("/tool/ai/api", (err, req, res, next) => {
 });
 
 // Utopia Proxy (SSRF対策付きHTTPプロキシ)
+// 中継先のスクリプトがこのサイトの権限で動くので、最初は止めてある。使うなら環境変数 UTOPIA_PROXY=on
+router.use("/pro/utopia", (req, res, next) => (process.env.UTOPIA_PROXY === "on" ? next() : res.status(404).type("text/plain; charset=utf-8").send("Utopia Proxy は、安全のため停止しています。")));
 router.use("/pro/utopia", require("../server/utopia.js").router);
 router.get("/pro/utopia", (req, res) => res.render("tools/pro/utopia"));
 
