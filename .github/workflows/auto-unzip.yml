@@ -1,10 +1,7 @@
-name: Auto Unzip from URL
+name: Auto Unzip from Release
 on:
-  workflow_dispatch:
-    inputs:
-      file_url:
-        description: 'Download URL'
-        required: true
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -14,18 +11,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Download and Replace
+      - name: Download Release Asset and Replace
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          URL="${{ github.event.inputs.file_url }}"
-          if [[ "$URL" == *"tmpfiles.org/"* && "$URL" != *"tmpfiles.org/dl/"* ]]; then
-            URL=$(echo "$URL" | sed 's|tmpfiles.org/|tmpfiles.org/dl/|')
-          fi
-          curl -f -L -A "Mozilla/5.0" "$URL" -o /tmp/upload.zip
-          unzip -tq /tmp/upload.zip
+          gh release download "${{ github.event.release.tag_name }}" -p "*.zip" -D /tmp/
           find . -maxdepth 1 ! -name '.' ! -name '.git' ! -name '.github' -exec rm -rf {} +
-          unzip -o /tmp/upload.zip
+          unzip -o /tmp/*.zip
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "Auto update from URL" || exit 0
+          git commit -m "Auto update from release" || exit 0
           git push
