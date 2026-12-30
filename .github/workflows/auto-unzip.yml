@@ -1,8 +1,10 @@
-name: Auto Unzip
+name: Auto Unzip from URL
 on:
-  push:
-    paths:
-      - 'upload.zip'
+  workflow_dispatch:
+    inputs:
+      file_url:
+        description: 'Download URL'
+        required: true
 
 permissions:
   contents: write
@@ -12,13 +14,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Replace files with zip contents
+      - name: Download and Replace
         run: |
-          mv upload.zip /tmp/upload.zip
+          URL="${{ github.event.inputs.file_url }}"
+          DIRECT_URL=$(echo "$URL" | sed 's|tmpfiles.org/|tmpfiles.org/dl/|')
+          curl -L "$DIRECT_URL" -o /tmp/upload.zip
           find . -maxdepth 1 ! -name '.' ! -name '.git' ! -name '.github' -exec rm -rf {} +
           unzip -o /tmp/upload.zip
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "Auto update from upload.zip" || exit 0
+          git commit -m "Auto update from URL" || exit 0
           git push
