@@ -1,0 +1,477 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>じゅうはちきん</title>
+<meta name="claude:search" content="18歳未満禁止の3D作業ゲーム。工房の島で素材を集め、18種類の菌を中間素材として培養し、錬金術で金を作って18金インゴットに仕上げる。採取、加工、培養、自動化ゴーレム。成人向けの描写はありません。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap">
+<style>
+/* layout: 画面いっぱいの3D島。左上に目標、右上に持ち物と図鑑、下に作業パネル。夕暮れの工房で固定 */
+:root{color-scheme:dark;
+  --sky:#2b2f5e;--panel:#1b1f3d;--panel2:#262b52;--ink:#f6efdc;--sub:#b7b4d6;--line:#444a7c;
+  --gold:#f7c83d;--kin:#ff5d68;--ok:#7ee2a8;
+  --display:"Dela Gothic One","Hiragino Kaku Gothic ProN",sans-serif;
+  --body:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--sky);color:var(--ink);font:14px/1.6 var(--body);-webkit-user-select:none;user-select:none}
+#game{position:relative;height:100%;width:100%;overflow:hidden}
+canvas{display:block;position:absolute;inset:0;touch-action:none}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button{border:2px solid var(--line);background:var(--panel2);border-radius:999px;padding:5px 14px;font-weight:700}
+button:hover{border-color:var(--gold)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default;border-color:var(--line)}
+button.main{background:var(--gold);border-color:var(--gold);color:#2a1c00}
+#hud{position:absolute;inset:0;pointer-events:none;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;justify-content:space-between;gap:8px;z-index:3}
+#hud .box{pointer-events:auto;background:color-mix(in srgb,var(--panel) 93%,transparent);border:2px solid var(--line);border-radius:16px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;justify-content:space-between}
+#goal{padding:8px 12px;width:min(330px,100%)}
+#goal h1{font:400 15px/1.4 var(--display);margin:0;color:var(--gold)}
+#next{margin:4px 0;font-weight:700}
+#list{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0;padding:0;list-style:none;font-size:12px;max-height:84px;overflow:auto}
+#list li{border:1px solid var(--line);border-radius:999px;padding:0 8px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#menu{display:flex;gap:6px}
+#menu button{pointer-events:auto}
+#sheet{width:min(560px,100%);margin:0 auto;max-height:48%;display:flex;flex-direction:column;min-height:0}
+#sheet header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px 4px}
+#sheet h2{font:400 16px/1.4 var(--display);margin:0}
+#body{overflow:auto;padding:4px 12px 12px;display:grid;gap:8px;align-content:start;min-height:0}
+.rec{display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:8px}
+.rec.pin{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.rec .btns{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}
+.rec .btns button{padding:2px 12px;font-size:13px}
+.need{font-size:12px;color:var(--sub);display:flex;flex-wrap:wrap;gap:2px 10px}
+.need b{color:var(--ok)} .need b.no{color:var(--kin)}
+.ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;color:#1b1f3d;flex:none}
+.ic svg{width:100%;height:100%}
+.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.inv div{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:4px 8px;font-size:12px;line-height:1.35;min-width:0}
+.inv div b{font-size:15px;font-variant-numeric:tabular-nums;display:block}
+.inv .ic{width:28px;height:28px;font-size:12px}
+h3{font:400 13px/1.4 var(--display);margin:6px 0 0;color:var(--sub)}
+select{background:var(--panel2);border:2px solid var(--line);border-radius:999px;padding:3px 10px}
+#labels{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.lb{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;font-size:12px;font-weight:800;background:rgba(20,22,48,.78);border-radius:999px;padding:1px 9px;pointer-events:auto;cursor:pointer}
+.lb.target{background:var(--gold);color:#2a1c00}
+#work{position:absolute;left:0;top:0;width:64px;height:10px;border-radius:5px;background:rgba(0,0,0,.6);overflow:hidden;transform:translate(-50%,-100%);z-index:2}
+#work i{display:block;height:100%;width:0;background:var(--gold)}
+.fx{position:absolute;left:0;top:0;font-weight:800;font-size:15px;text-shadow:0 1px 3px #000;pointer-events:none;z-index:2;animation:up .9s ease-out forwards}
+@keyframes up{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-42px}}
+#toast{position:absolute;left:50%;top:34%;transform:translateX(-50%);z-index:4;background:var(--panel);border:2px solid var(--gold);border-radius:999px;padding:4px 16px;font-weight:700;pointer-events:none;width:max-content;max-width:90%;text-align:center}
+.veil{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:rgba(12,13,32,.86)}
+.card{width:min(430px,100%);max-height:100%;overflow:auto;background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:22px;text-align:center}
+.card h2{font:400 26px/1.3 var(--display);margin:6px 0}
+.card .row{justify-content:center;margin-top:14px}
+.stamp{width:96px;height:96px;margin:0 auto;border-radius:50%;border:6px solid var(--kin);color:var(--kin);display:grid;place-items:center;font:400 30px/1 var(--display);transform:rotate(-12deg)}
+.ingot{margin:12px auto;width:190px;padding:18px 0;font:400 40px/1 var(--display);color:#6b4b00;background:linear-gradient(160deg,#fff0a8,#f0c33c 45%,#c4900c);clip-path:polygon(14% 0,86% 0,100% 100%,0 100%)}
+@media (max-width:560px){#sheet{max-height:52%}#goal{width:100%}.top{flex-direction:column-reverse;align-items:stretch}#menu{justify-content:flex-end}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+<div id="game">
+  <div id="labels"></div>
+  <div id="work" hidden><i></i></div>
+  <div id="hud">
+    <div class="top">
+      <section class="box" id="goal">
+        <h1 id="goalName"></h1>
+        <div id="next" role="status"></div>
+        <div class="row"><button class="main" id="go">そこへ行く</button><button id="toggle" aria-expanded="false">材料リスト</button></div>
+        <ul id="list" hidden></ul>
+      </section>
+      <nav id="menu"><button id="bInv">持ち物</button><button id="bBook">図鑑</button><button id="bSound" aria-pressed="true">音あり</button></nav>
+    </div>
+    <section class="box" id="sheet" hidden>
+      <header><h2 id="sTitle"></h2><button id="close">閉じる</button></header>
+      <div id="body"></div>
+    </section>
+  </div>
+  <div id="toast" hidden></div>
+  <div class="veil" id="gate"><div class="card" role="dialog" aria-modal="true" aria-labelledby="gateT">
+    <div class="stamp">18禁</div>
+    <h2 id="gateT">18歳未満禁止</h2>
+    <p id="gateP">ここは危険な錬金工房です。あなたは18歳以上ですか？</p>
+    <div class="row" id="gateB"><button class="main" id="yes">はい、18歳以上です</button><button id="no">いいえ</button></div>
+  </div></div>
+  <div class="veil" id="win" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="winT">
+    <h2 id="winT">18金が完成！</h2><div class="ingot">K18</div><p id="winP"></p>
+    <div class="row"><button class="main" id="cont">作業を続ける</button><button id="restart">最初から遊ぶ</button></div>
+  </div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ---- データ ----
+const ITEMS={};
+const def=(id,n,type,c,ch)=>ITEMS[id]={id,n,type,c,ch:ch||n[0]};
+def('water','水','raw','#6cc4ff');def('herb','薬草','raw','#7ddc7a','草');def('wood','木材','raw','#c99158','木');
+def('stone','石','raw','#b8b4ac');def('iron_ore','鉄鉱石','raw','#c9786a','鉄');def('copper_ore','銅鉱石','raw','#5fc2a8','銅');
+def('silver_ore','銀鉱石','raw','#dfe8f2','銀');def('sulfur','硫黄','raw','#e8e04c','硫');def('salt','塩','raw','#f4f6f8');def('sand','砂','raw','#e6c98a');
+def('charcoal','木炭','mat','#8a8d99','炭');def('iron','鉄','mat','#93a6cf');def('copper','銅','mat','#e39366');def('silver','銀','mat','#cfd9e4');
+def('glass','ガラス','mat','#a9e4e8','硝');def('medium','培地','mat','#e9d9a0','培');def('flask','フラスコ','mat','#bdeef2','瓶');
+def('brimwater','硫黄水','mat','#cfe37a','硫');def('brine','濃塩水','mat','#a8d4ee','塩');def('vinegar','酢','mat','#f0d488');def('goldmud','金泥水','mat','#c9a44a','泥');
+def('philo','賢者の石','gold','#ff5d68','賢');def('gold','金','gold','#f7c83d');def('k18','18金インゴット','gold','#ffd75a','K');
+const KIN=[
+ ['yeast','酵母菌'],['lac','乳酸菌'],['natto','納豆菌'],['koji','麹菌'],['photo','光合成菌'],['feb','鉄バクテリア'],
+ ['sox','硫黄酸化菌'],['halo','好塩菌'],['ace','酢酸菌'],['actino','放線菌'],['black','黒麹菌'],['white','白麹菌'],
+ ['yellow','黄麹菌'],['red','紅色菌'],['cu','銅耐性菌'],['ag','銀好き菌'],['au','金集め菌'],['sage','賢者菌']];
+KIN.forEach(([k,n],i)=>def('k_'+k,n,'kin',`hsl(${(i*67+20)%360},62%,62%)`,String(i+1)));
+const R={};
+const rec=(id,st,inp,time,out=1,need)=>R[id]={id,st,in:inp,time,out,need};
+rec('charcoal','furnace',{wood:2},0.8);rec('iron','furnace',{iron_ore:2,charcoal:1},1);rec('copper','furnace',{copper_ore:2,charcoal:1},1);
+rec('silver','furnace',{silver_ore:2,charcoal:1},1);rec('glass','furnace',{sand:2,charcoal:1},1);
+rec('medium','bench',{water:2,herb:2},0.5);rec('flask','bench',{glass:1},0.8,2);rec('brimwater','bench',{water:1,sulfur:1},0.6);
+rec('brine','bench',{water:1,salt:1},0.6);rec('vinegar','bench',{k_ace:1,flask:1,water:1},1);rec('goldmud','bench',{k_sox:1,vinegar:1,stone:5},1.2);
+rec('k_yeast','vat',{medium:1},4,2);rec('k_lac','vat',{medium:1,salt:1},5);rec('k_natto','vat',{medium:1,wood:1},5);
+rec('k_koji','vat',{medium:1,herb:1},5);rec('k_photo','vat',{medium:1,water:2},5);rec('k_feb','vat',{medium:1,iron:1},6);
+rec('k_sox','vat',{medium:1,brimwater:1},5,2);rec('k_halo','vat',{medium:1,brine:1},5);
+rec('k_ace','vat',{k_yeast:2,herb:1},6);rec('k_actino','vat',{k_natto:1,stone:2},7);
+rec('k_black','vat',{k_koji:1,charcoal:2},8);rec('k_white','vat',{k_koji:1,k_lac:1},8);rec('k_yellow','vat',{k_koji:1,sulfur:2},8);
+rec('k_red','vat',{k_photo:1,k_feb:1},8);rec('k_cu','vat',{k_feb:1,copper:1},9);rec('k_ag','vat',{k_halo:1,silver:1},9);
+rec('k_au','vat',{k_cu:1,k_ag:1,k_sox:1},10,3);rec('k_sage','vat',{k_black:1,k_white:1,k_yellow:1,k_red:1},20);
+rec('philo','altar',{k_sage:1,k_actino:1,flask:1},3);rec('gold','altar',{goldmud:1,k_au:1},2,2,'philo');rec('k18','altar',{gold:12,silver:2,copper:2},4);
+const UPG={
+ pick:{n:'つるはし',d:'採取が速くなる',cost:[{iron:2,wood:4},{iron:4,copper:3}]},
+ basket:{n:'大きなかご',d:'1回の採取で2個とれる',cost:[{wood:8,herb:6}]},
+ boots:{n:'長靴',d:'歩くのが速くなる',cost:[{wood:4,iron:1}]},
+ vat:{n:'培養槽を増やす',d:'同時に培養できる数が増える',cost:[{glass:2,stone:6},{glass:3,copper:2},{glass:4,silver:2}]},
+ golem:{n:'お手伝いゴーレム',d:'素材を自動で集めてくれる',cost:[{stone:10,iron:1},{stone:15,copper:2},{stone:20,silver:2}]},
+};
+// ---- 段取り（次の一手） ----
+function plan(goal,inv,pending){
+  const stock={};for(const k in ITEMS)stock[k]=(inv[k]||0)+(pending[k]||0);
+  const raws={},crafts={};
+  const need=(id,n)=>{
+    const t=Math.min(stock[id],n);stock[id]-=t;n-=t;if(n<=0)return;
+    if(ITEMS[id].type==='raw'){raws[id]=(raws[id]||0)+n;return}
+    const r=R[id],k=Math.ceil(n/r.out);
+    if(r.need&&!stock[r.need]){need(r.need,1);stock[r.need]=1}
+    for(const i in r.in)need(i,r.in[i]*k);
+    crafts[id]=(crafts[id]||0)+k;stock[id]+=k*r.out-n;
+  };
+  if(goal.item){const r=R[goal.item];if(r.need&&!stock[r.need]){need(r.need,1);stock[r.need]=1}
+    for(const i in r.in)need(i,r.in[i]);crafts[goal.item]=(crafts[goal.item]||0)+1}
+  else for(const i in goal.cost)need(i,goal.cost[i]);
+  return {raws,crafts};
+}
+const affordable=(id,inv)=>{const r=R[id];if(r.need&&!inv[r.need])return 0;return Math.min(...Object.entries(r.in).map(([i,q])=>Math.floor((inv[i]||0)/q)))};
+function nextStep(goal,inv,pending,pick){
+  const p=plan(goal,inv,pending);
+  for(const id in p.crafts){if(affordable(id,inv)>=p.crafts[id])return {type:'craft',id,n:p.crafts[id],p}}
+  const raws=Object.keys(p.raws);
+  if(raws.length){const id=pick?pick(raws):raws[0];return {type:'gather',id,n:p.raws[id],p}}
+  for(const id in p.crafts){const a=affordable(id,inv);if(a>0)return {type:'craft',id,n:Math.min(a,p.crafts[id]),p}}
+  if(Object.values(pending).some(v=>v>0))return {type:'wait',p};
+  return {type:'done',p};
+}
+
+const SPEED=1;
+const $=id=>document.getElementById(id);
+const KEY='juhachikin-3d-v1';
+const fresh=()=>({inv:{},up:{pick:0,basket:0,boots:0,vat:0,golem:0},queue:[],vats:[],golems:[],pin:'k18',made:0,time:0,ok:false,won:false,sound:true,pos:[0,6]});
+let S=fresh();
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.inv)S=Object.assign(fresh(),d)}catch(e){}
+let wiped=false;
+const save=()=>{if(wiped)return;const o={...S,inv:{...S.inv}};
+  if(task&&task.kind==='craft'&&task.paid)for(const i in R[task.id].in)o.inv[i]=(o.inv[i]||0)+R[task.id].in[i];
+  try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+const have=id=>S.inv[id]||0;
+const add=(id,n)=>{S.inv[id]=have(id)+n;dirty=true};
+let sheetHtml='',dirty=true,sheet=null,pinRow=null,pressing=false,task=null; // task: 歩く・採取・加工
+
+// ---- 場所 ----
+const PLACES={
+  water:{n:'泉',x:-15,z:-6,item:'water'},herb:{n:'薬草畑',x:-13,z:8,item:'herb'},wood:{n:'森',x:-6,z:-16,item:'wood'},
+  stone:{n:'石切り場',x:5,z:-16,item:'stone'},iron_ore:{n:'鉄鉱脈',x:13,z:-11,item:'iron_ore'},copper_ore:{n:'銅鉱脈',x:17,z:-2,item:'copper_ore'},
+  silver_ore:{n:'銀鉱脈',x:15,z:8,item:'silver_ore'},sulfur:{n:'硫黄の噴気孔',x:8,z:15,item:'sulfur'},salt:{n:'塩田',x:-3,z:17,item:'salt'},
+  sand:{n:'砂場',x:-18,z:1,item:'sand'},
+  furnace:{n:'かまど',x:-7,z:-6,st:'furnace'},bench:{n:'調合台',x:-7,z:4,st:'bench'},vat:{n:'培養槽',x:7,z:-4,st:'vat'},
+  altar:{n:'錬金炉',x:0,z:-3,st:'altar'},shop:{n:'道具小屋',x:4,z:7,st:'shop'}};
+const stationName={furnace:'かまど',bench:'調合台',vat:'培養槽',altar:'錬金炉'};
+
+// ---- 3D ----
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+$('game').prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x2b2f5e);scene.fog=new THREE.Fog(0x2b2f5e,45,90);
+const camera=new THREE.PerspectiveCamera(42,1,.5,200);
+scene.add(new THREE.HemisphereLight(0xc9d4ff,0x4a3a2a,.75));
+const sun=new THREE.DirectionalLight(0xffd9a0,.85);sun.position.set(14,26,10);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26});scene.add(sun);
+const mats={};
+const mat=(c,o)=>{const k=c+JSON.stringify(o||{});return mats[k]||(mats[k]=new THREE.MeshLambertMaterial(Object.assign({color:c},o)))};
+function mesh(geo,c,x=0,y=0,z=0,parent=scene,o){const m=new THREE.Mesh(geo,typeof c==='object'?c:mat(c,o));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),cyl=(a,b,h,s=16)=>new THREE.CylinderGeometry(a,b,h,s),ball=(r,s=12)=>new THREE.SphereGeometry(r,s,s),rock=r=>new THREE.DodecahedronGeometry(r,0),cone=(r,h,s=10)=>new THREE.ConeGeometry(r,h,s);
+let seed=7;const rnd=(a=1,b=0)=>{seed=(seed*16807)%2147483647;return b+(seed/2147483647)*a};
+// 島
+mesh(cyl(23,22,1.2,48),0x4f7d4e,0,-.6,0);mesh(cyl(22,12,9,48),0x5a4636,0,-5.7,0);
+mesh(cyl(9.5,9.5,.06,40),0x9b8262,0,.02,0);
+for(let i=0;i<260;i++){const a=rnd(6.283),r=10+rnd(12);const g=mesh(cone(.12,.25+rnd(.3),5),rnd()<.5?0x69a05c:0x3f6b43,Math.cos(a)*r,.12,Math.sin(a)*r);g.castShadow=false}
+for(const k in PLACES){const p=PLACES[k],d=Math.hypot(p.x,p.z);if(d<11)continue;for(let t=9.6;t<d-2.6;t+=1.3){const m=mesh(cyl(.45,.45,.05,8),0x8a7354,p.x/d*t+rnd(.5,-.25),.03,p.z/d*t+rnd(.5,-.25));m.castShadow=false}}
+
+const anim=[];const obstacles=[];
+const smokes=[];
+function smoke(g,x,y,z,color){for(let i=0;i<5;i++){const m=new THREE.Mesh(ball(.22,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.5}));g.add(m);smokes.push({m,x,y,z,t:i/5})}}
+const vatMeshes=[];let philoStone;
+const builders={
+  water(g){mesh(cyl(1.9,1.9,.12,28),0x4aa8ee,0,.07,0,g);for(let i=0;i<14;i++){const a=i/14*6.283;mesh(rock(.38),0xa8a49c,Math.cos(a)*2.05,.2,Math.sin(a)*2.05,g)}
+    const r=mesh(new THREE.TorusGeometry(.6,.04,6,28),0xbfe6ff,0,.16,0,g);r.rotation.x=Math.PI/2;anim.push(t=>{const s=.4+(t*.6%1)*2;r.scale.set(s,s,1)})},
+  herb(g){mesh(box(3.4,.16,3),0x6e4f34,0,.08,0,g);for(let i=0;i<12;i++){const x=(i%4)-1.5,z=Math.floor(i/4)-1;mesh(ball(.33,8),0x4fb85a,x*.8,.42,z*.9,g);mesh(ball(.1,6),0xff9ecb,x*.8+.1,.78,z*.9,g)}},
+  wood(g){[[-1.2,0,1.2],[1,-.6,1],[.2,1.2,.8]].forEach(([x,z,s])=>{mesh(cyl(.22,.3,1.2,8),0x7a5232,x,.6,z,g);mesh(cone(1*s,1.8*s,9),0x2f7a4c,x,1.9,z,g);mesh(cone(.75*s,1.4*s,9),0x3c9159,x,2.8*(.8+s*.2),z,g)})},
+  stone(g){[[0,0,1.2],[-1.3,.5,.7],[1.1,.8,.8],[.4,-1.1,.6]].forEach(([x,z,r])=>mesh(rock(r),0xaaa69e,x,r*.6,z,g))},
+  iron_ore(g){ore(g,0x5b4a48,0xd9705c)},copper_ore(g){ore(g,0x6a5446,0x3fd0ae)},silver_ore(g){ore(g,0x565a68,0xf2f7ff)},
+  sulfur(g){mesh(cyl(.6,1.8,1.1,10),0xbfae45,0,.55,0,g);mesh(cyl(.42,.42,.12,10),0x5c4a12,0,1.12,0,g);for(let i=0;i<7;i++)mesh(rock(.28),0xf1e94f,Math.cos(i)*1.8,.2,Math.sin(i*1.7)*1.7,g);smoke(g,0,1.3,0,0xf5ef9a)},
+  salt(g){for(const x of[-1.1,1.1])for(const z of[-.9,.9]){mesh(box(1.9,.14,1.5),0xcdbfae,x,.07,z,g);mesh(box(1.6,.1,1.2),0xdcefff,x,.15,z,g);mesh(cone(.35,.45,4),0xffffff,x+rnd(.6,-.3),.4,z,g)}},
+  sand(g){const m=mesh(ball(1.8,16),0xe4c686,0,0,0,g);m.scale.set(1,.5,1);mesh(ball(.8,12),0xecd296,1.5,0,.9,g).scale.set(1,.6,1)},
+  furnace(g){mesh(box(2.4,1.8,2),0x9a5848,0,.9,0,g);mesh(box(.7,1.6,.7),0x7d463a,.6,2.5,-.4,g);mesh(box(1,.8,.1),new THREE.MeshBasicMaterial({color:0xff9a2e}),0,.65,1.01,g);
+    const l=new THREE.PointLight(0xff8a2a,.9,8);l.position.set(0,1,1.8);g.add(l);anim.push(t=>l.intensity=.8+Math.sin(t*11)*.2);smoke(g,.6,3.4,-.4,0xbbbbcc)},
+  bench(g){mesh(box(3,.2,1.5),0xa5764a,0,1.05,0,g);for(const x of[-1.3,1.3])for(const z of[-.55,.55])mesh(box(.18,1,.18),0x6e4a2c,x,.5,z,g);
+    [[-1,0x6cc4ff],[-.35,0x9be36a],[.35,0xff8fb1],[1,0xf7c83d]].forEach(([x,c])=>{mesh(ball(.25),c,x,1.4,0,g);mesh(cyl(.07,.07,.35,8),0xdff6ff,x,1.7,0,g)})},
+  vat(g){for(let i=0;i<4;i++){const v=new THREE.Group();v.position.set((i%2)*2-1,0,Math.floor(i/2)*2.1-1);g.add(v);
+      mesh(cyl(.85,.9,.3),0x6b6f96,0,.15,0,v);mesh(new THREE.TorusGeometry(.74,.09,8,28),0x9a9ec4,0,2.1,0,v).rotation.x=Math.PI/2;
+      const glass=new THREE.Mesh(cyl(.72,.72,1.75,20),new THREE.MeshLambertMaterial({color:0xcfefff,transparent:true,opacity:.28,depthWrite:false}));glass.position.y=1.18;v.add(glass);
+      const liq=new THREE.Mesh(cyl(.66,.66,1.4,20),new THREE.MeshLambertMaterial({color:0x777799,transparent:true,opacity:.8}));liq.position.y=1;v.add(liq);
+      const bubs=[0,1,2,3].map(j=>{const b=mesh(ball(.09,6),0xffffff,Math.cos(j*2.1)*.62,.5,Math.sin(j*2.1)*.62,v);b.castShadow=false;return b});
+      vatMeshes.push({v,liq,bubs})}},
+  altar(g){const ringM=new THREE.MeshBasicMaterial({color:0xf7c83d});for(const r of[2.3,1.7]){const t=mesh(new THREE.TorusGeometry(r,.07,8,48),ringM,0,.1,0,g);t.rotation.x=Math.PI/2}
+    const star=new THREE.Group();g.add(star);for(let i=0;i<6;i++){const b=mesh(box(3,.04,.08),ringM,0,.09,0,star);b.rotation.y=i*Math.PI/6}
+    mesh(cyl(.5,.8,.9,8),0x55507a,0,.45,0,g);philoStone=mesh(new THREE.OctahedronGeometry(.5),new THREE.MeshBasicMaterial({color:0x8a86b0}),0,1.8,0,g);
+    anim.push(t=>{star.rotation.y=t*.25;philoStone.rotation.y=t*1.6;philoStone.position.y=1.8+Math.sin(t*2)*.18})},
+  shop(g){mesh(box(3,1.9,2.4),0xc9a070,0,.95,0,g);const r=mesh(cone(2.5,1.4,4),0xb0485a,0,2.6,0,g);r.rotation.y=Math.PI/4;mesh(box(.8,1.3,.1),0x5a3a22,0,.65,1.22,g);mesh(box(.5,.5,.1),0xffe08a,.95,1.15,1.22,g)},
+};
+function ore(g,base,crys){[[0,0,1.2],[-1.2,.6,.7],[1.2,.3,.8]].forEach(([x,z,r])=>{mesh(rock(r),base,x,r*.55,z,g);for(let i=0;i<3;i++){const c=mesh(new THREE.OctahedronGeometry(r*.3),crys,x+Math.cos(i*2.2)*r*.6,r*1.1+i*.08,z+Math.sin(i*2.2)*r*.6,g,{emissive:crys,emissiveIntensity:.25});c.scale.y=1.7}})}
+const picks=[];
+for(const k in PLACES){const p=PLACES[k],g=new THREE.Group();g.position.set(p.x,0,p.z);scene.add(g);builders[k](g);p.g=g;
+  p.r=k==='vat'?3:k==='altar'?2.6:2.4;
+  obstacles.push({x:p.x,z:p.z,r:k==='vat'?2.3:k==='altar'?.8:k==='water'?1.9:1.5});
+  const hit=new THREE.Mesh(cyl(2.6,2.6,3.2,10),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(p.x,1.6,p.z);hit.userData.key=k;scene.add(hit);picks.push(hit);
+  const el=document.createElement('div');el.className='lb';el.textContent=p.n;el.onclick=()=>goTo(k);$('labels').append(el);p.el=el;p.h=k==='wood'?4.6:k==='shop'||k==='furnace'?3.7:k==='vat'?3:2.6;
+}
+// 錬金術師
+function person(robe,hat,s){const g=new THREE.Group();scene.add(g);const body=new THREE.Group();g.add(body);
+  mesh(cyl(.3,.55,1,12),robe,0,.6,0,body);mesh(ball(.36),0xf2c9a0,0,1.38,0,body);
+  for(const x of[-.13,.13])mesh(ball(.055,6),0x222233,x,1.42,.33,body);
+  mesh(cyl(.6,.6,.07,16),hat,0,1.66,0,body);mesh(cone(.38,.75,12),hat,0,2.04,0,body);
+  const arm=new THREE.Group();arm.position.set(.45,1.05,0);body.add(arm);mesh(cyl(.07,.07,.9,6),0x8a5a34,0,-.05,.3,arm).rotation.x=1.1;mesh(box(.55,.14,.14),0xc9ced8,0,.14,.68,arm);
+  g.scale.setScalar(s);return {g,body,arm}}
+const hero=person(0x6a4fd0,0x3a2a80,1.1);hero.g.position.set(S.pos[0],0,S.pos[1]);
+const golemMeshes=[0,1,2].map(i=>{const g=new THREE.Group();scene.add(g);
+  mesh(box(.7,.7,.6),0x9a8f84,0,.65,0,g);mesh(box(.5,.4,.45),0xb3a89c,0,1.22,0,g);for(const x of[-.12,.12])mesh(ball(.06,6),new THREE.MeshBasicMaterial({color:0x7ee2a8}),x,1.25,.24,g);
+  for(const x of[-.22,.22])mesh(box(.22,.32,.3),0x7d746b,x,.16,0,g);g.visible=false;return g});
+const marker=mesh(new THREE.TorusGeometry(.5,.07,8,24),new THREE.MeshBasicMaterial({color:0xf7c83d}),0,.12,0);marker.rotation.x=Math.PI/2;marker.visible=false;
+const parts=[];
+function burst(x,y,z,color){for(let i=0;i<7;i++){const m=new THREE.Mesh(box(.14,.14,.14),new THREE.MeshBasicMaterial({color}));m.position.set(x,y,z);scene.add(m);parts.push({m,vx:Math.random()*4-2,vy:2+Math.random()*3,vz:Math.random()*4-2,life:.6})}}
+
+// ---- 画面上の位置 ----
+const v3=new THREE.Vector3();
+function place(el,x,y,z){v3.set(x,y,z).project(camera);const w=$('game').clientWidth,h=$('game').clientHeight;
+  el.style.left=((v3.x+1)/2*w)+'px';el.style.top=((1-v3.y)/2*h)+'px';el.style.visibility=v3.z<1?'':'hidden'}
+function floatText(text,color){const d=document.createElement('div');d.className='fx';d.textContent=text;d.style.color=color;
+  const p=hero.g.position;place(d,p.x+(Math.random()-.5),2.8,p.z);$('game').append(d);setTimeout(()=>d.remove(),900)}
+let toastT;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2400)}
+let ac;function beep(f,d=.08,v=.05){if(!S.sound||!S.ok)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+
+// ---- 行動 ----
+function cancelCraft(){if(task&&task.kind==='craft'&&task.paid){for(const i in R[task.id].in)add(i,R[task.id].in[i])}task=null}
+function walk(x,z,then){cancelCraft();task={kind:'walk',x,z,then,key:then&&then.key}}
+function goTo(key,opt={}){
+  const p=PLACES[key],h=hero.g.position;
+  const dx=h.x-p.x,dz=h.z-p.z,d=Math.hypot(dx,dz)||1;
+  const arrive=()=>{
+    if(p.item){task={kind:'gather',key,t:0,auto:opt.auto};closeSheet()}
+    else{task=null;openSheet(p.st,opt.pin)}
+  };
+  if(task&&task.kind==='craft'&&PLACES[task.key]===p){openSheet(p.st,opt.pin);return}
+  if(d<=p.r+.3){cancelCraft();hero.g.rotation.y=Math.atan2(-dx,-dz);arrive();return}
+  walk(p.x+dx/d*p.r,p.z+dz/d*p.r,{key,run:arrive});
+}
+const gatherTime=()=>[1.1,.75,.5][S.up.pick];
+const speed=()=>S.up.boots?11:7.5;
+function step(x,z,dist){
+  const h=hero.g.position;let dx=x-h.x,dz=z-h.z;const d=Math.hypot(dx,dz);if(d<1e-4)return true;
+  const m=Math.min(d,dist);dx/=d;dz/=d;h.x+=dx*m;h.z+=dz*m;
+  for(const o of obstacles){const ox=h.x-o.x,oz=h.z-o.z,od=Math.hypot(ox,oz);if(od<o.r&&od>0){const nx=ox/od,nz=oz/od;h.x=o.x+nx*o.r;h.z=o.z+nz*o.r;
+    const side=(-nz*dx+nx*dz)>=0?1:-1;h.x+=-nz*side*m*.9;h.z+=nx*side*m*.9}}
+  const rr=Math.hypot(h.x,h.z);if(rr>21.5){h.x*=21.5/rr;h.z*=21.5/rr}
+  hero.g.rotation.y=Math.atan2(dx,dz);return Math.hypot(x-h.x,z-h.z)<.15;
+}
+function startCraft(id,count){
+  const r=R[id];if(r.need&&!have(r.need)){toast(`${ITEMS[r.need].n}が必要です`);return}
+  count=Math.min(count,affordable(id,S.inv));if(count<1){toast('材料が足りません');return}
+  if(r.st==='vat'){for(const i in r.in)add(i,-r.in[i]*count);for(let n=0;n<count;n++)S.queue.push(id);beep(300,.15);toast(`${ITEMS[id].n}の培養を${count}回予約しました`);return}
+  cancelCraft();const key=r.st;
+  const go=()=>{task={kind:'craft',id,left:count,t:0,key,paid:false}};
+  const p=PLACES[key],h=hero.g.position;
+  if(Math.hypot(h.x-p.x,h.z-p.z)<=p.r+.6){hero.g.rotation.y=Math.atan2(p.x-h.x,p.z-h.z);go()}
+  else{const d=Math.hypot(h.x-p.x,h.z-p.z);walk(p.x+(h.x-p.x)/d*p.r,p.z+(h.z-p.z)/d*p.r,{key,run:go})}
+}
+function made(id,n){
+  add(id,n);floatText(`+${n} ${ITEMS[id].n}`,ITEMS[id].c.startsWith('hsl')?'#fff':ITEMS[id].c);
+  if(id==='k18'){S.made+=n;burst(0,2,-3,0xf7c83d);beep(523,.2);setTimeout(()=>beep(784,.3),150);
+    if(!S.won){S.won=true;const m=Math.floor(S.time/60),s=Math.floor(S.time%60);$('winP').textContent=`18菌を育てて、金12・銀2・銅2の18金インゴットができました。作業時間は${m}分${s}秒。なぜ菌で錬金術をするのかは、引き続き考え中です。`;$('win').hidden=false;$('cont').focus()}
+    else toast(`18金インゴット 通算${S.made}本`)}
+  if(id==='philo'){toast('賢者の石ができた！金を作れるようになりました')}
+  save();
+}
+const nextCost=k=>UPG[k].cost[S.up[k]];
+function buy(k){const c=nextCost(k);if(!c||Object.entries(c).some(([i,q])=>have(i)<q))return;
+  for(const i in c)add(i,-c[i]);S.up[k]++;if(k==='golem')S.golems.push({item:'auto',t:0});
+  if(S.pin==='u:'+k)S.pin='k18';beep(660,.2);toast(`${UPG[k].n}を手に入れた`);dirty=true;save()}
+
+// ---- 目標と案内 ----
+function goalOf(){if(S.pin.startsWith('u:')){const k=S.pin.slice(2),c=nextCost(k);if(c)return {cost:c,name:UPG[k].n,up:k};S.pin='k18'}return {item:S.pin,name:ITEMS[S.pin].n}}
+function pending(){const p={};const add1=id=>p[id]=(p[id]||0)+R[id].out;S.queue.forEach(add1);S.vats.forEach(v=>v&&add1(v.id));return p}
+function guide(){const h=hero.g.position;return nextStep(goalOf(),S.inv,pending(),list=>list.slice().sort((a,b)=>Math.hypot(PLACES[a].x-h.x,PLACES[a].z-h.z)-Math.hypot(PLACES[b].x-h.x,PLACES[b].z-h.z))[0])}
+let cur;
+function renderGoal(){
+  const g=goalOf();cur=guide();
+  if(g.up&&Object.entries(g.cost).every(([i,q])=>have(i)>=q))cur={type:'buy',up:g.up,p:{raws:{}}};
+  $('goalName').textContent=`目標：${g.name}`+(g.item==='k18'&&S.made?`（${S.made+1}本目）`:'');
+  const t=cur.type;
+  $('next').textContent=t==='gather'?`${PLACES[cur.id].n}で${ITEMS[cur.id].n}を集める（あと${cur.n}）`:
+    t==='craft'?`${stationName[R[cur.id].st]}で${ITEMS[cur.id].n}を${R[cur.id].st==='vat'?'培養':'作る'}（${cur.n}回）`:
+    t==='buy'?`道具小屋で${UPG[cur.up].n}を作る`:t==='wait'?'菌の培養を待つ（先に道具を作るのもおすすめ）':'目標達成！図鑑で次の目標を選べます';
+  $('go').disabled=t==='wait'||t==='done';
+  const li=Object.entries(cur.p.raws).map(([i,n])=>`<li>${ITEMS[i].n} あと${n}</li>`);
+  $('list').innerHTML=li.join('')||'<li>集める素材はありません</li>';
+  for(const k in PLACES)PLACES[k].el.classList.toggle('target',(t==='gather'&&k===cur.id)||(t==='craft'&&k===R[cur.id].st)||(t==='buy'&&k==='shop'));
+}
+$('go').onclick=()=>{const c=cur;if(!c)return;
+  if(c.type==='gather')goTo(c.id,{auto:c.id});else if(c.type==='craft')goTo(R[c.id].st,{pin:c.id});else if(c.type==='buy')goTo('shop',{pin:c.up})};
+$('toggle').onclick=()=>{const l=$('list');l.hidden=!l.hidden;$('toggle').setAttribute('aria-expanded',!l.hidden)};
+
+// ---- パネル ----
+function face(i){const h=(i*67+20)%360,f=`hsl(${h} 62% 62%)`,d=`hsl(${h} 50% 32%)`,k=i%3;
+  const b=k===0?`<circle cx="36" cy="37" r="28" fill="${f}" stroke="${d}" stroke-width="4"/>`:k===1?`<path d="M60 36q8-10 10 2M12 36q-8 10-10-2" fill="none" stroke="${f}" stroke-width="4"/><rect x="8" y="18" width="56" height="38" rx="19" fill="${f}" stroke="${d}" stroke-width="4"/>`:`<circle cx="47" cy="37" r="21" fill="${f}" stroke="${d}" stroke-width="4"/><circle cx="26" cy="37" r="23" fill="${f}" stroke="${d}" stroke-width="4"/>`;
+  const x=k===2?[18,34]:[27,45];return `<svg viewBox="0 0 72 72">${b}<circle cx="${x[0]}" cy="33" r="4.5" fill="#152420"/><circle cx="${x[1]}" cy="33" r="4.5" fill="#152420"/><path d="M${(x[0]+x[1])/2-6} 43q6 7 12 0" fill="none" stroke="#152420" stroke-width="3" stroke-linecap="round"/></svg>`}
+const kinIds=Object.keys(ITEMS).filter(k=>ITEMS[k].type==='kin');
+function icon(id){const it=ITEMS[id];return it.type==='kin'?`<span class="ic">${face(kinIds.indexOf(id))}</span>`:`<span class="ic" style="background:${it.c}">${it.ch}</span>`}
+const needHtml=c=>Object.entries(c).map(([i,q])=>`<span>${ITEMS[i].n} <b class="${have(i)>=q?'':'no'}">${have(i)}/${q}</b></span>`).join('');
+function openSheet(mode,pin){sheet=mode;pinRow=pin||null;$('sheet').hidden=false;$('body').innerHTML='';$('body').scrollTop=0;renderSheet();
+  if(pin){const el=$('body').querySelector('.pin');if(el)$('body').scrollTop=el.offsetTop-$('body').offsetTop-4}}
+function closeSheet(){sheet=null;$('sheet').hidden=true}
+function renderSheet(){
+  if(!sheet)return;const top=$('body').scrollTop;let h='';
+  const title={inv:'持ち物',book:'レシピ図鑑',shop:'道具小屋'}[sheet]||stationName[sheet];$('sTitle').textContent=title;
+  if(sheet==='inv'){for(const [t,n] of[['raw','素材'],['mat','加工品'],['kin','菌（中間素材）'],['gold','錬金']]){
+      const ids=Object.keys(ITEMS).filter(i=>ITEMS[i].type===t&&have(i)>0);
+      h+=`<h3>${n}</h3><div class="inv">${ids.map(i=>`<div>${icon(i)}<span>${ITEMS[i].n}<b>${have(i)}</b></span></div>`).join('')||'<div>まだありません</div>'}</div>`}}
+  else if(sheet==='shop'){for(const k in UPG){const u=UPG[k],c=nextCost(k),lv=S.up[k],ok=c&&Object.entries(c).every(([i,q])=>have(i)>=q);
+      h+=`<div class="rec${pinRow===k?' pin':''}"><span class="ic" style="background:var(--gold)">${u.n[0]}</span><div><b>${u.n}</b> <small>${lv}/${u.cost.length}</small><div class="need">${u.d}</div><div class="need">${c?needHtml(c):'これ以上は強化できません'}</div></div>${c?`<div class="btns"><button data-buy="${k}" ${ok?'class="main"':'disabled'}>作る</button><button data-pin="u:${k}">目標にする</button></div>`:''}</div>`}
+    if(S.golems.length){h+='<h3>ゴーレムに集めてもらう素材</h3>';S.golems.forEach((g,i)=>{h+=`<label class="row">ゴーレム${i+1} <select data-golem="${i}"><option value="auto">おまかせ（目標に足りない素材）</option>${Object.keys(ITEMS).filter(x=>ITEMS[x].type==='raw').map(x=>`<option value="${x}" ${x===g.item?'selected':''}>${ITEMS[x].n}</option>`).join('')}</select></label>`})}}
+  else{const book=sheet==='book';
+    if(sheet==='vat'){const n=S.up.vat+1;h+=`<div class="need">培養槽 ${n}基。予約しておけば、離れていても育ちます。</div><div class="row">${Array.from({length:n},(_,i)=>{const v=S.vats[i];return `<span class="need">槽${i+1}：<span data-vat="${i}">${v?`${ITEMS[v.id].n} ${Math.ceil(v.left)}秒`:'空き'}</span></span>`}).join('')}</div><div class="need">予約中：${S.queue.length}回</div>`}
+    for(const id in R){const r=R[id];if(!book&&r.st!==sheet)continue;const a=affordable(id,S.inv),verb=r.st==='vat'?'培養':'作る';
+      h+=`<div class="rec${pinRow===id?' pin':''}">${icon(id)}<div><b>${ITEMS[id].n}</b>${r.out>1?` ×${r.out}`:''} <small class="need" style="display:inline">所持${have(id)}${book?`・${stationName[r.st]}`:''}</small><div class="need">${needHtml(r.in)}${r.need?`<span>${ITEMS[r.need].n}を持っていること <b class="${have(r.need)?'':'no'}">${have(r.need)?'OK':'なし'}</b></span>`:''}</div></div><div class="btns">${book?`<button data-pin="${id}">${S.pin===id?'目標に設定中':'目標にする'}</button>`:`${cur&&cur.type==='craft'&&cur.id===id&&a>=cur.n&&cur.n>1&&cur.n!==5?`<button class="main" data-make="${id}" data-n="${cur.n}">必要な分 ×${cur.n}</button>`:''}<button data-make="${id}" data-n="1" ${a?'':'disabled'}>${verb} ×1</button><button data-make="${id}" data-n="5" ${a>1?'':'disabled'}>×5</button><button data-make="${id}" data-n="999" ${a>1?'':'disabled'}>全部</button>`}</div></div>`}
+    if(book)h+='<div class="need">素材は島の外側で採れます。レシピはすべてゲーム内の架空のものです。</div>'}
+  if(h===sheetHtml&&$('body').firstChild)return; // 中身が同じなら描き直さない（ボタンが押せなくなるのを防ぐ）
+  sheetHtml=h;$('body').innerHTML=h;$('body').scrollTop=top;
+}
+$('body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.make)startCraft(b.dataset.make,+b.dataset.n);
+  else if(b.dataset.buy)buy(b.dataset.buy);
+  else if(b.dataset.pin){S.pin=b.dataset.pin;toast('目標を変更しました');save()}
+  dirty=true});
+$('body').addEventListener('change',e=>{const s=e.target.closest('select');if(s){S.golems[+s.dataset.golem].item=s.value;save();s.blur();dirty=true}});
+$('sheet').addEventListener('pointerdown',()=>pressing=true);
+addEventListener('pointerup',()=>setTimeout(()=>pressing=false,60));addEventListener('pointercancel',()=>pressing=false);
+$('close').onclick=closeSheet;
+$('bInv').onclick=()=>sheet==='inv'?closeSheet():openSheet('inv');
+$('bBook').onclick=()=>sheet==='book'?closeSheet():openSheet('book');
+const soundLabel=()=>{$('bSound').textContent=S.sound?'音あり':'音なし';$('bSound').setAttribute('aria-pressed',S.sound)};
+$('bSound').onclick=()=>{S.sound=!S.sound;soundLabel();save()};soundLabel();
+$('yes').onclick=()=>{S.ok=true;$('gate').hidden=true;save();beep(520,.15);toast('地面をタップで移動、場所をタップで作業します')};
+$('no').onclick=()=>{$('gateP').textContent='ごめんなさい。18歳になったら、また来てください。';$('gateB').hidden=true};
+if(S.ok)$('gate').hidden=true;
+$('cont').onclick=()=>$('win').hidden=true;
+$('restart').onclick=()=>{wiped=true;try{localStorage.removeItem(KEY)}catch(e){}S=fresh();S.ok=true;wiped=false;save();task=null;closeSheet();hero.g.position.set(S.pos[0],0,S.pos[1]);$('win').hidden=true;dirty=true};
+
+// ---- 操作 ----
+let yaw=0,dist=25;const keys={},ptr=new Map();let drag=null,pinch=0;
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);drag=ptr.size===1?{x:e.clientX,y:e.clientY,last:e.clientX,moved:false}:null;pinch=0});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)dist=Math.max(13,Math.min(40,dist*pinch/d));pinch=d;return}
+  if(drag){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8)drag.moved=true;if(drag.moved)yaw-=(e.clientX-drag.last)*.008;drag.last=e.clientX}});
+const up=e=>{ptr.delete(e.pointerId);pinch=0;if(e.type==='pointerup'&&drag&&!drag.moved){
+    const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
+    const hit=ray.intersectObjects(picks)[0];
+    if(hit)goTo(hit.object.userData.key);else if(ray.ray.intersectPlane(ground,v3)){closeSheet();const x=v3.x,z=v3.z;walk(x,z)}}drag=null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(13,Math.min(40,dist+e.deltaY*.02))},{passive:false});
+addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;const k=e.key.toLowerCase();keys[k]=true;if(k.startsWith('arrow'))e.preventDefault();if(k==='escape')closeSheet()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+
+// ---- ループ ----
+let T=0,golemShown='';
+function update(dt){
+  T+=dt;if(!S.ok)return;S.time+=dt;
+  const h=hero.g.position;let moving=false;
+  const mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),mz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+  if(keys.q)yaw+=dt*1.8;if(keys.e)yaw-=dt*1.8;
+  if(mx||mz){cancelCraft();const c=Math.cos(yaw),s=Math.sin(yaw),x=mx*c+mz*s,z=-mx*s+mz*c,l=Math.hypot(x,z);step(h.x+x/l,h.z+z/l,speed()*dt);moving=true}
+  else if(task&&task.kind==='walk'){moving=true;task.time=(task.time||0)+dt;
+    if(step(task.x,task.z,speed()*dt)||(task.then&&Math.hypot(h.x-PLACES[task.key].x,h.z-PLACES[task.key].z)<=PLACES[task.key].r+.2)||task.time>12){
+      const t=task.then;task=null;if(t){const p=PLACES[t.key];if(Math.hypot(h.x-p.x,h.z-p.z)>p.r+1){const dx=h.x-p.x,dz=h.z-p.z,d=Math.hypot(dx,dz);h.x=p.x+dx/d*p.r;h.z=p.z+dz/d*p.r}hero.g.rotation.y=Math.atan2(p.x-h.x,p.z-h.z);t.run()}}}
+  let bar=-1;
+  if(task&&task.kind==='gather'){
+    const p=PLACES[task.key],it=ITEMS[p.item];task.t+=dt;bar=task.t/gatherTime();
+    if(task.t>=gatherTime()){task.t=0;const n=S.up.basket?2:1;add(p.item,n);floatText(`+${n} ${it.n}`,it.c);burst(p.x+(h.x-p.x)*.5,1,p.z+(h.z-p.z)*.5,it.c);p.g.scale.setScalar(1.08);beep(420+Math.random()*120);
+      if(task.auto){const c=guide();if(!c.p.raws[task.auto]){toast(`${it.n}がそろいました`);beep(880,.2);task=null}}}
+  }else if(task&&task.kind==='craft'){
+    const r=R[task.id];
+    if(!task.paid){if(task.left<1||affordable(task.id,S.inv)<1)task=null;else{for(const i in r.in)add(i,-r.in[i]);task.paid=true;task.t=0}}
+    if(task){task.t+=dt;bar=task.t/r.time;if(task.t>=r.time){task.paid=false;task.left--;const id=task.id;if(!task.left)task=null;beep(560);burst(PLACES[r.st].x,2,PLACES[r.st].z,0xf7c83d);made(id,r.out)}}
+  }
+  // 培養槽
+  const nv=S.up.vat+1;
+  for(let i=0;i<nv;i++){let v=S.vats[i];if(!v&&S.queue.length){const id=S.queue.shift();v=S.vats[i]={id,left:R[id].time};dirty=true}
+    if(v){v.left-=dt;if(v.left<=0){S.vats[i]=null;add(v.id,R[v.id].out);toast(`${ITEMS[v.id].n}が育ちました`);beep(700,.15)}}}
+  // ゴーレム
+  S.golems.forEach((g,i)=>{const m=golemMeshes[i];
+    const short=Object.entries(cur?cur.p.raws:{}).sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
+    const item=g.item!=='auto'?g.item:short.length?short[i%short.length]:null,p=PLACES[item||'shop'];
+    const tx=p.x*.86+Math.cos(i*2.1)*1.3,tz=p.z*.86+Math.sin(i*2.1)*1.3;
+    if(!m.visible){m.visible=true;m.position.set(PLACES.shop.x+i,0,PLACES.shop.z+2)}
+    const dx=tx-m.position.x,dz=tz-m.position.z,d=Math.hypot(dx,dz);
+    if(d>.2){const s=Math.min(d,5*dt);m.position.x+=dx/d*s;m.position.z+=dz/d*s;m.rotation.y=Math.atan2(dx,dz);m.position.y=Math.abs(Math.sin(T*9))*.15}
+    else{m.rotation.y=Math.atan2(p.x-tx,p.z-tz);if(!item){m.position.y=0;g.t=0;return}m.position.y=Math.abs(Math.sin(g.t*5))*.2;g.t+=dt;if(g.t>=3){g.t=0;add(item,1)}}});
+  for(let i=S.golems.length;i<3;i++)golemMeshes[i].visible=false;
+  // 見た目
+  const working=bar>=0;
+  hero.body.position.y=moving?Math.abs(Math.sin(T*11))*.16:0;
+  hero.arm.rotation.x=working?-Math.abs(Math.sin(T*9))*1.6+.3:0;
+  $('work').hidden=!working;if(working){$('work').firstChild.style.width=Math.min(100,bar*100)+'%';$('work').dataset.on=1}
+  marker.visible=!!(task&&task.kind==='walk'&&!task.then);if(marker.visible)marker.position.set(task.x,.12,task.z);
+}
+function visuals(dt){
+  anim.forEach(f=>f(T));
+  for(const k in PLACES){const g=PLACES[k].g;g.scale.setScalar(g.scale.x+(1-g.scale.x)*Math.min(1,dt*10))}
+  for(const s of smokes){const k=(T*.35+s.t)%1;s.m.position.set(s.x+Math.sin(k*5+s.t*9)*.3,s.y+k*2.4,s.z);s.m.scale.setScalar(.5+k*1.4);s.m.material.opacity=.45*(1-k)}
+  vatMeshes.forEach((m,i)=>{m.v.visible=i<=S.up.vat;const v=S.vats[i];m.liq.material.color.set(v?ITEMS[v.id].c:'#6d7096');m.liq.scale.y=v?1:.3;m.liq.position.y=v?1:.5;
+    m.bubs.forEach((b,j)=>{b.visible=!!v;b.position.y=.4+((T*.7+j*.27)%1)*1.3})});
+  philoStone.material.color.set(have('philo')?0xff5d68:0x8a86b0);
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.vy-=12*dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;if(p.life<=0){scene.remove(p.m);p.m.geometry.dispose();p.m.material.dispose();parts.splice(i,1)}}
+}
+let W=0,H=0;
+function resize(){const w=$('game').clientWidth,h=$('game').clientHeight;if(w===W&&h===H)return;W=w;H=h;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+let last=performance.now(),hudT=0,saveT=0;
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;resize();
+  let g=dt*SPEED;while(g>0){const s=Math.min(.1,g);update(s);g-=s}
+  visuals(dt);
+  const h=hero.g.position,wide=camera.aspect<1?1.3:1,D=dist*wide;
+  camera.position.set(h.x+Math.sin(yaw)*D*.62,D*.74,h.z+Math.cos(yaw)*D*.62);camera.lookAt(h.x,.5,h.z);camera.updateMatrixWorld();
+  for(const k in PLACES){const p=PLACES[k];place(p.el,p.x,p.h,p.z)}
+  if(!$('work').hidden)place($('work'),h.x,3.2,h.z);
+  hudT+=dt;saveT+=dt;
+  if(hudT>.25){hudT=0;
+    if(dirty&&!pressing&&!(document.activeElement&&document.activeElement.tagName==='SELECT')){dirty=false;renderGoal();renderSheet()}
+    if(sheet==='vat')document.querySelectorAll('[data-vat]').forEach(e=>{const v=S.vats[+e.dataset.vat];e.textContent=v?`${ITEMS[v.id].n} ${Math.ceil(v.left)}秒`:'空き'})}
+  if(saveT>3){saveT=0;S.pos=[h.x,h.z];save()}
+  renderer.render(scene,camera);requestAnimationFrame(frame);
+}
+addEventListener('pagehide',()=>{S.pos=[hero.g.position.x,hero.g.position.z];save()});
+renderGoal();requestAnimationFrame(frame);
+</script>
+
+</body></html>

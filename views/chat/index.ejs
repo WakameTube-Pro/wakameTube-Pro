@@ -15,6 +15,17 @@
         :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
         button, input, textarea { font: inherit; color: inherit; }
         .bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; padding-top: calc(8px + env(safe-area-inset-top, 0px)); background: var(--panel); border-bottom: 1px solid var(--line); }
+        .roomli { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
+        .roomrow { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+        .avatar { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; background: var(--panel); border: 1px solid var(--line); }
+        .roomrow .info { flex: 1; min-width: 0; }
+        .roomrow b, .roomrow small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .roomrow small { opacity: .7; }
+        .when { flex: none; align-self: flex-start; }
+        .unread { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #06c755; }
+        .acts { flex-basis: 100%; display: flex; justify-content: flex-end; gap: 8px; padding-bottom: 8px; }
+        .acts[hidden] { display: none; }
+        #roomsScreen summary { padding: 14px 0; cursor: pointer; font-weight: bold; border-bottom: 1px solid var(--line); }
         .bar h1 { margin: 0; font-size: 1rem; flex: 1; }
         .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 14px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; }
         .btn:hover:not(:disabled) { background: var(--accent2); }
@@ -63,9 +74,9 @@
 <body data-closed="<%= closed || '' %>" data-max="<%= limits.maxChars %>" data-name-max="<%= limits.nameMax %>" data-group-name-max="<%= limits.groupNameMax %>">
 
 <header class="bar">
-    <a class="btn ghost small" href="/">← 戻る</a>
-    <h1>💬 チャット <span class="hint" id="roomTitle">（<%= roomName %>）</span></h1>
-    <button id="roomsBtn" class="btn ghost small" type="button" hidden>部屋</button>
+    <a id="homeLink" class="btn ghost small" href="/">← 戻る</a>
+    <button id="roomsBtn" class="btn ghost small" type="button" hidden>‹ 一覧</button>
+    <h1>💬 <span id="roomTitle"><%= roomName %></span></h1>
     <button id="rulesBtn" class="btn ghost small" type="button">ルール</button>
 </header>
 <div id="notice" class="notice" hidden></div>
@@ -95,6 +106,7 @@
             <span>ルールを読んで、守ります。</span>
         </label>
         <button id="joinBtn" class="btn" type="button" disabled>入室する</button>
+            <div style="margin-top:12px"><a href="/chat/admin" class="btn ghost small">🛡️ 管理者になる</a></div>
         <p id="joinErr" class="err" role="alert"></p>
     </div>
 </section>
@@ -140,16 +152,14 @@
 </section>
 
 <!-- 部屋(全体チャット・DM・グループ)の一覧 -->
-<section id="roomsScreen" class="screen" hidden style="position:fixed;inset:0;background:var(--bg);z-index:30">
-    <div class="card" style="max-width:480px">
-        <h2>部屋</h2>
-        <p class="hint">全体チャットのほかに、許可した人と2人だけの「個別」、発言の「⋯」から誰にでも送れる「DM」、、名前を決めた「グループ」、誰でも参加できる「オープン」を作れます。管理人は、全体チャット・グループ・オープンは見られますが、個別とDMは見られません（DMで通報した発言だけは届きます）。DMを抜けると、その相手からは届かなくなります。</p>
-        <label class="hint" style="display:block;margin-bottom:8px"><input id="dmOff" type="checkbox"> DMを受け付けない</label>
-        <label class="hint" style="display:block;margin-bottom:8px"><input id="soundOn" type="checkbox"> 着信音を鳴らす</label>
-        <label class="hint" style="display:block;margin-bottom:8px"><input id="notifyOn" type="checkbox"> 通知する（このページを開いたまま、別の画面を見ている間）</label>
-        <div id="blockList" class="chips" style="margin-bottom:8px"></div>
-        <ul id="roomList" style="list-style:none;margin:0 0 12px;padding:0"></ul>
-
+<section id="roomsScreen" class="screen" hidden style="padding:0;position:fixed;inset:0;background:var(--bg);z-index:30">
+    <header class="bar"><a class="btn ghost small" href="/">← 戻る</a><h1>トーク</h1></header>
+    <div style="max-width:560px;margin:0 auto;padding:0 12px 24px">
+        <p id="roomsErr" class="err" role="alert"></p>
+        <ul id="roomList" style="list-style:none;margin:0;padding:0"></ul>
+        <details><summary>＋ 部屋を作る・参加する</summary>
+        <h3 style="margin:20px 0 8px;padding-top:12px;border-top:1px solid var(--line);font-size:1rem">新しい部屋を作る</h3>
+        <p class="hint"><b>グループ</b>: 名前を決めて、招待した人と話す<br><b>個別</b>: 許可した人と2人だけ<br><b>オープン</b>: 誰でも参加できる<br>（DMは、発言の「⋯」から送れます）</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
             <button id="makeGroupBtn" class="btn small ghost" type="button">＋ グループを作る</button>
             <button id="makeDmBtn" class="btn small ghost" type="button">＋ 個別を作る</button>
@@ -161,7 +171,7 @@
             <p style="margin:8px 0 0"><button id="groupCreateBtn" class="btn small" type="button">作る</button> <button id="groupCreateCancel" class="btn small ghost" type="button">やめる</button></p>
         </div>
         <input id="openDesc" class="field" type="text" maxlength="60" autocomplete="off" placeholder="部屋の説明（なくてもOK・60文字まで）" aria-label="部屋の説明" hidden style="margin-bottom:10px">
-        <p id="roomsErr" class="err" role="alert"></p>
+        
 
         <div id="inviteBox" hidden style="margin:10px 0;padding:10px;border:1px dashed var(--line);border-radius:8px">
             <div class="hint">招待コード（知り合いに送って、下の欄に入れてもらってください。1回使うと消えます）</div>
@@ -171,17 +181,25 @@
             </div>
         </div>
 
-        <p class="hint" style="margin-bottom:0">🌐 オープンチャット（誰でも参加できます）</p>
+        <h3 style="margin:20px 0 8px;padding-top:12px;border-top:1px solid var(--line);font-size:1rem">🌐 オープンに参加する</h3>
         <input id="openSearch" class="field" type="search" placeholder="オープンを検索" aria-label="オープンを検索">
         <ul id="openList" style="list-style:none;margin:0 0 12px;padding:0"></ul>
 
-        <label for="joinCodeInput" class="hint">招待コードで参加する</label>
+        <h3 style="margin:20px 0 8px;padding-top:12px;border-top:1px solid var(--line);font-size:1rem">招待コードで参加する</h3>
         <div style="display:flex;gap:8px">
-            <input id="joinCodeInput" class="field" type="text" autocomplete="off" placeholder="招待コード">
+            <input id="joinCodeInput" aria-label="招待コード" class="field" type="text" autocomplete="off" placeholder="招待コード">
             <button id="joinCodeBtn" class="btn small" type="button">参加</button>
         </div>
 
-        <p style="margin-top:14px"><button id="roomsClose" class="btn ghost" type="button">閉じる</button></p>
+        </details>
+        <details><summary>⚙ 設定</summary>
+        <p><a href="/chat/admin" class="btn ghost small">🛡️ 管理者になる</a></p>
+        <label class="hint" style="display:block;margin-bottom:8px"><input id="dmOff" type="checkbox"> DMを受け付けない</label>
+        <label class="hint" style="display:block;margin-bottom:8px"><input id="soundOn" type="checkbox"> 着信音を鳴らす</label>
+        <label class="hint" style="display:block;margin-bottom:8px"><input id="notifyOn" type="checkbox"> 通知する（このページを開いたまま、別の画面を見ている間）</label>
+        <div id="blockList" class="chips" style="margin-bottom:8px"></div>
+        <p class="hint">管理人は、全体チャット・グループ・オープンは見られますが、個別とDMは見られません（DMで通報した発言だけは届きます）。DMを抜けると、その相手からは届かなくなります。</p>
+        </details>
     </div>
 </section>
 
@@ -222,9 +240,9 @@
 
     // ---- 画面の切り替え ----
     var screens = { closed: $('#closedScreen'), join: $('#joinScreen'), chat: $('#chat') };
-    function setRoomTitle(name) { $('#roomTitle').textContent = '（' + name + '）'; }
+    function setRoomTitle(name) { $('#roomTitle').textContent = name; }
     function showScreen(name) {
-        show($('#roomsBtn'), name === 'chat'); // 入室前は、部屋の画面を開けない
+        show($('#roomsBtn'), name === 'chat'); show($('#homeLink'), name !== 'chat'); // 入室前は、部屋の画面を開けない
         Object.keys(screens).forEach(function (k) { show(screens[k], k === name); });
         if (name !== 'chat') stopPolling(); 
     }
@@ -263,8 +281,7 @@
         list.textContent = ''; seen = new Set(); after = 0; clearedAt = null; restoredAt = null; failures = 0;
         showScreen('chat');
         renderMuted();
-        startPolling();
-        checkDm();
+        openHome();
     }
     function switchRoom(id, name, type, mine) {
         if (id === ROOM) { show($('#roomsScreen'), false); return; }
@@ -274,25 +291,43 @@
         list.textContent = ''; seen = new Set(); after = 0; clearedAt = null; restoredAt = null; failures = 0;
         show($('#roomsScreen'), false);
         show($('#newer'), false);
+        $('#roomsBtn').textContent = '‹ 一覧';
         startPolling();
+        checkDm();
     }
 
     // ---- 部屋(全体チャット・DM・グループ)の一覧・作成・参加 ----
     var roomsErr = $('#roomsErr'), inviteBox = $('#inviteBox');
-    function roomsMsg(m) { roomsErr.textContent = m || ''; }
+    function roomsMsg(m) { roomsErr.textContent = m || ''; if (m) roomsErr.scrollIntoView({ block: 'nearest' }); }
     function showInvite(code) {
         $('#inviteCode').textContent = code;
         show(inviteBox, true);
+        inviteBox.closest('details').open = true;
+        inviteBox.scrollIntoView({ block: 'nearest' });
+    }
+    function when(t) { // 今日は時刻、それより前は日付
+        var d = new Date(t), now = new Date();
+        return d.toDateString() === now.toDateString() ? d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : (d.getMonth() + 1) + '/' + d.getDate();
     }
     function roomRow(r) {
-        var li = document.createElement('li');
-        li.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)';
-        var label = document.createElement('button'); label.type = 'button'; label.className = 'btn ghost small';
-        label.style.cssText = 'flex:1;justify-content:flex-start;text-align:left';
-        var icon = r.type === 'main' ? '📣 ' : r.type === 'dm' ? '🤝 個別: ' : r.type === 'direct' ? '👤 DM: ' : r.type === 'open' ? '🌐 ' : '👥 ';
-        label.textContent = (r.id !== ROOM && r.last > (readMap()[r.id] || 0) ? '● ' : '') + icon + r.name + (r.id === ROOM ? '（いまの部屋）' : '');
+        var li = document.createElement('li'); li.className = 'roomli';
+        function el(tag, cls, text) { var e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; }
+        var label = el('button', 'roomrow'); label.type = 'button';
+        var info = el('span', 'info');
+        var kind = { main: '全体チャット', dm: '個別', direct: 'DM', open: 'オープン' }[r.type] || 'グループ';
+        var p = r.preview && !muted[r.preview.g] ? r.preview : null;
+        info.append(el('b', '', r.name + (r.memberCount && r.type !== 'dm' && r.type !== 'direct' ? ' (' + r.memberCount + ')' : '')), el('small', p ? 'preview' : '', p ? (r.type === 'dm' || r.type === 'direct' ? '' : p.n + ': ') + p.x : kind));
+        label.append(el('span', 'avatar', { main: '📣', dm: '🤝', direct: '👤', open: '🌐' }[r.type] || '👥'), info);
+        if (p) label.appendChild(el('small', 'when', when(p.t)));
+        if (r.id !== ROOM && r.last > (readMap()[r.id] || 0)) { var dot = el('span', 'unread'); dot.setAttribute('aria-label', '未読'); label.appendChild(dot); }
         label.addEventListener('click', function () { switchRoom(r.id, r.name, r.type, r.mine); });
         li.appendChild(label);
+        var acts = el('div', 'acts'); acts.hidden = true;
+        if (r.type !== 'main') {
+            var more = el('button', 'btn ghost small', '⋯'); more.type = 'button'; more.setAttribute('aria-label', r.name + 'の操作');
+            more.addEventListener('click', function () { acts.hidden = !acts.hidden; });
+            li.append(more, acts);
+        }
         if (r.type !== 'main') {
             if (r.type === 'group') {
                 var rename = document.createElement('button'); rename.type = 'button'; rename.className = 'btn ghost small'; rename.textContent = '名前';
@@ -304,13 +339,13 @@
                     if (r.id === ROOM) { ROOM_NAME = res.room.name; setRoomTitle(res.room.name); }
                     loadRooms();
                 });
-                li.appendChild(rename);
+                acts.appendChild(rename);
                 var inv = document.createElement('button'); inv.type = 'button'; inv.className = 'btn ghost small'; inv.textContent = '招待';
                 inv.addEventListener('click', async function () {
                     var res = await api('POST', '/rooms/invite', { room: r.id });
                     if (res.ok) showInvite(res.code); else roomsMsg(res.message || '招待コードを作れませんでした。');
                 });
-                li.appendChild(inv);
+                acts.appendChild(inv);
             }
             var leave = document.createElement('button'); leave.type = 'button'; leave.className = 'btn ghost small'; leave.textContent = '抜ける';
             leave.addEventListener('click', async function () {
@@ -319,19 +354,22 @@
                 if (r.id === ROOM) switchRoom('main', ROOM_NAME_MAIN, 'main');
                 loadRooms();
             });
-            li.appendChild(leave);
+            acts.appendChild(leave);
         }
         return li;
     }
     var ROOM_NAME_MAIN = ROOM_NAME; // 「ひろば」= 最初の部屋名。抜けたあとに戻る先
+    function drawRooms(rs) { var ul = $('#roomList'); ul.textContent = ''; rs.forEach(function (r) { ul.appendChild(roomRow(r)); }); }
+    // トーク一覧(チャットを開いた最初の画面)。どの部屋も開いていないので ROOM は空
+    function openHome() { stopPolling(); clearReply(); ROOM = ''; show($('#roomsScreen'), true); loadRooms(); }
     async function loadRooms() {
         roomsMsg(''); show(inviteBox, false);
         var res = await api('GET', '/rooms');
         var ul = $('#roomList'); ul.textContent = '';
         if (!res.ok) { roomsMsg(res.message || '部屋の一覧を読み込めませんでした。'); return []; }
-        res.rooms.forEach(function (r) { ul.appendChild(roomRow(r)); });
+        drawRooms(res.rooms);
         $('#dmOff').checked = res.dmOff;
-        LS.set(SEEN_KEY, JSON.stringify(directIds(res.rooms))); $('#roomsBtn').textContent = '部屋';
+        LS.set(SEEN_KEY, JSON.stringify(directIds(res.rooms))); $('#roomsBtn').textContent = '‹ 一覧';
         var bl = $('#blockList'); bl.textContent = '';
         res.blocked.forEach(function (x) {
             var c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = 'ブロック中: ' + x.name + '#' + x.tag + ' ✕';
@@ -382,8 +420,9 @@
         var old = []; try { old = JSON.parse(LS.get(SEEN_KEY) || '[]'); } catch (e) {}
         var read = readMap();
         notify(res.rooms, read);
-        if (directIds(res.rooms).some(function (id) { return old.indexOf(id) < 0; })) $('#roomsBtn').textContent = '部屋 ●新しいDM';
-        else $('#roomsBtn').textContent = res.rooms.some(function (r) { return r.id !== ROOM && r.last > (read[r.id] || 0); }) ? '部屋 ●未読' : '部屋';
+        if (!ROOM) drawRooms(res.rooms);
+        if (directIds(res.rooms).some(function (id) { return old.indexOf(id) < 0; })) $('#roomsBtn').textContent = '‹ 一覧 ●新しいDM';
+        else $('#roomsBtn').textContent = res.rooms.some(function (r) { return r.id !== ROOM && r.last > (read[r.id] || 0); }) ? '‹ 一覧 ●未読' : '‹ 一覧';
     }
     setInterval(checkDm, 60000);
     // 着信音: 音のファイルは使わず、短い2音を作る。ブラウザは操作のあとでないと音を出せないので、最初のタップで準備する
@@ -439,9 +478,8 @@
         var res = await api('POST', '/rooms/dm/setting', { off: this.checked });
         if (!res.ok) { this.checked = !this.checked; roomsMsg(res.message || '変えられませんでした。'); }
     });
-    $('#roomsBtn').addEventListener('click', function () { show($('#roomsScreen'), true); loadRooms(); });
-    $('#roomsClose').addEventListener('click', function () { show($('#roomsScreen'), false); });
-    $('#makeDmBtn').addEventListener('click', async function () {
+    $('#roomsBtn').addEventListener('click', openHome);
+        $('#makeDmBtn').addEventListener('click', async function () {
         roomsMsg('');
         var res = await api('POST', '/rooms/create', { type: 'dm' });
         if (!res.ok) { roomsMsg(res.message || '作れませんでした。'); return; }

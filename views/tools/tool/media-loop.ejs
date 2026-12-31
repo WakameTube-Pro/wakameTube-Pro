@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>複数メディア ループ プレイヤー</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background-color: #1e1e1e;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .file-input-wrapper {
+            margin-bottom: 20px;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .custom-file-upload {
+            border: 2px dashed #444;
+            display: inline-block;
+            padding: 20px;
+            cursor: pointer;
+            border-radius: 8px;
+            width: 80%;
+            transition: border-color 0.3s;
+        }
+        .custom-file-upload:hover {
+            border-color: #00adb5;
+        }
+        .transport-controls {
+            margin: 12px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .transport-controls button, .playlist-controls button {
+            min-width: 74px;
+        }
+        .transport-controls button.selected {
+            background: #006d73;
+            border-color: #00adb5;
+        }
+        #nowPlaying {
+            color: #bbb;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+            margin: 10px 0;
+        }
+        .playlist-controls {
+            margin: 15px 0;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            align-items: center;
+        }
+        select, button {
+            background-color: #333;
+            color: white;
+            border: 1px solid #555;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #444;
+        }
+        .media-container {
+            margin-top: 20px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #151515;
+            border-radius: 6px;
+            padding: 10px;
+        }
+        video, audio {
+            width: 100%;
+            max-height: 400px;
+            outline: none;
+        }
+        .global-settings {
+            margin-top: 18px;
+            padding: 16px;
+            background: #202020;
+            border: 1px solid #383838;
+            border-radius: 8px;
+            text-align: left;
+        }
+        .setting-row {
+            display: grid;
+            grid-template-columns: 110px minmax(100px, 1fr) 82px auto;
+            align-items: center;
+            gap: 10px;
+            margin: 12px 0;
+        }
+        .setting-row input[type="range"] {
+            width: 100%;
+            accent-color: #00adb5;
+            cursor: pointer;
+        }
+        .setting-row input[type="number"] {
+            box-sizing: border-box;
+            width: 82px;
+            background: #151515;
+            color: white;
+            border: 1px solid #555;
+            border-radius: 4px;
+            padding: 7px;
+        }
+        .setting-value {
+            color: #00d3dc;
+            font-variant-numeric: tabular-nums;
+            min-width: 58px;
+            text-align: right;
+        }
+        .setting-help {
+            color: #aaa;
+            font-size: 12px;
+            margin: 4px 0 0 120px;
+        }
+        .playlist-wrapper {
+            margin-top: 25px;
+            text-align: left;
+        }
+        @media (max-width: 560px) {
+            .setting-row {
+                grid-template-columns: 1fr 75px;
+            }
+            .setting-row input[type="range"] {
+                grid-column: 1 / -1;
+                grid-row: 2;
+            }
+            .setting-help {
+                margin-left: 0;
+            }
+        }
+        .playlist-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+        }
+        .playlist {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .playlist li {
+            padding: 10px;
+            background-color: #252525;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.2s;
+        }
+        .playlist li:hover {
+            background-color: #333;
+        }
+        .playlist li.active {
+            background-color: #00adb5;
+            color: #121212;
+            font-weight: bold;
+        }
+        .remove-btn {
+            background: none;
+            border: none;
+            color: #ff5555;
+            cursor: pointer;
+            font-weight: bold;
+            padding: 0 5px;
+        }
+        .remove-btn:hover {
+            color: #ff3333;
+            background: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>複数メディア ループ プレイヤー</h1>
+    
+    <div class="file-input-wrapper">
+        <label class="custom-file-upload">
+            <input type="file" id="fileInput" accept="audio/mp3, audio/mpeg, video/mp4" multiple>
+            ファイルを選択またはドラッグ＆ドロップ（複数可）<br>(MP3, MP4)
+        </label>
+    </div>
+
+    <div class="playlist-controls">
+        <label for="loopMode">ループモード:</label>
+        <select id="loopMode">
+            <option value="all">リスト全体をループ</option>
+            <option value="single">1曲を単体ループ</option>
+        </select>
+        <button id="clearBtn">リストをクリア</button>
+    </div>
+
+    <div class="transport-controls">
+        <button id="prevBtn" title="前の曲 (←)">⏮ 前へ</button>
+        <button id="nextBtn" title="次の曲 (→)">次へ ⏭</button>
+        <button id="shuffleBtn" aria-pressed="false">シャッフル OFF</button>
+    </div>
+    <div id="nowPlaying">再生するファイルがありません</div>
+
+    <div id="mediaContainer" class="media-container">
+        <!-- 再生中のプレイヤーがここに動的に入ります -->
+    </div>
+    
+    <section class="global-settings" aria-label="全体設定">
+        <div class="playlist-title">全体設定</div>
+        <div class="setting-row">
+            <label for="volumeRange">全体の音量</label>
+            <input id="volumeRange" type="range" min="0" max="2000" step="0.1" value="100">
+            <input id="volumeNumber" type="number" min="0" max="2000" step="0.1" value="100" aria-label="音量（%）">
+            <span class="setting-value" id="volumeValue">100.0%</span>
+        </div>
+        <p class="setting-help">0～2000%を0.1%刻みで調整できます。100%を超える音量はWeb Audio APIで増幅します。音割れやスピーカー・聴覚への負担に注意してください。まず小さい音量から調整してください。</p>
+        <div class="setting-row">
+            <label for="speedRange">再生速度</label>
+            <input id="speedRange" type="range" min="0.25" max="128" step="0.01" value="1">
+            <input id="speedNumber" type="number" min="0.25" max="128" step="0.01" value="1" aria-label="再生速度">
+            <span class="setting-value" id="speedValue">1.00倍</span>
+        </div>
+        <p class="setting-help">0.25～128.00倍を0.01倍刻みで指定できます。高倍率はブラウザーによって再生できない場合があります。</p>
+    </section>
+
+    <div class="playlist-wrapper">
+        <div class="playlist-title">プレイリスト</div>
+        <ul id="playlist" class="playlist"></ul>
+    </div>
+</div>
+<script>
+    const fileInput = document.getElementById('fileInput');
+    const mediaContainer = document.getElementById('mediaContainer');
+    const playlistElement = document.getElementById('playlist');
+    const loopModeSelect = document.getElementById('loopMode');
+    const clearBtn = document.getElementById('clearBtn');
+    const volumeRange = document.getElementById('volumeRange');
+    const volumeNumber = document.getElementById('volumeNumber');
+    const volumeValue = document.getElementById('volumeValue');
+    const speedRange = document.getElementById('speedRange');
+    const speedNumber = document.getElementById('speedNumber');
+    const speedValue = document.getElementById('speedValue');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const nowPlaying = document.getElementById('nowPlaying');
+
+    // 100%超の音量はGainNodeで増幅する。
+    let globalVolume = 1;
+    let globalSpeed = 1;
+    let audioContext = null;
+    let currentGainNode = null;
+    let currentSourceNode = null;
+    let shuffleEnabled = false;
+    let lastPlayedIndex = -1;
+
+    let playlist = [];
+    let currentIndex = 0;
+
+    // ファイル選択時の処理
+    fileInput.addEventListener('change', function(e) {
+        addFiles(e.target.files);
+    });
+
+    // リストにファイルを追加する関数
+    function addFiles(files) {
+        if (!files || files.length === 0) return;
+
+        const isFirstLoad = playlist.length === 0;
+
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            if (file.type.includes('video') || file.type.includes('audio')) {
+                playlist.push({
+                    name: file.name,
+                    url: URL.createObjectURL(file),
+                    type: file.type
+                });
+            }
+        }
+
+        renderPlaylist();
+
+        // 最初に追加したときは自動で1曲目を再生
+        if (isFirstLoad && playlist.length > 0) {
+            playTrack(0);
+        }
+    }
+
+    // プレイリストのUI描画
+    function renderPlaylist() {
+        playlistElement.innerHTML = '';
+        playlist.forEach((track, index) => {
+            const li = document.createElement('li');
+            if (index === currentIndex && playlist.length > 0 && mediaContainer.innerHTML !== '') {
+                li.classList.add('active');
+            }
+            
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = `${index + 1}. ${track.name}`;
+            nameSpan.style.flex = "1";
+            nameSpan.style.overflow = "hidden";
+            nameSpan.style.textOverflow = "ellipsis";
+            nameSpan.style.whiteSpace = "nowrap";
+            
+            // クリックでその曲を再生
+            nameSpan.addEventListener('click', () => playTrack(index));
+
+            // 削除ボタン
+            const removeBtn = document.createElement('button');
+            removeBtn.innerHTML = '&times;';
+            removeBtn.className = 'remove-btn';
+            removeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                removeTrack(index);
+            });
+
+            li.appendChild(nameSpan);
+            li.appendChild(removeBtn);
+            playlistElement.appendChild(li);
+        });
+    }
+
+    // 指定したインデックスのトラックを再生
+    function playTrack(index) {
+        if (playlist.length === 0) return;
+        
+        // 範囲外チェック（基本はループ）
+        if (index >= playlist.length) index = 0;
+        if (index < 0) index = playlist.length - 1;
+
+        lastPlayedIndex = currentIndex;
+        currentIndex = index;
+        const track = playlist[currentIndex];
+
+        // 既存のプレイヤーをリセット
+        mediaContainer.innerHTML = '';
+
+        let mediaElement;
+        if (track.type.includes('video')) {
+            mediaElement = document.createElement('video');
+        } else {
+            mediaElement = document.createElement('audio');
+        }
+
+        mediaElement.src = track.url;
+        mediaElement.controls = true;
+        mediaElement.autoplay = true;
+
+        // Web Audio APIの出力経路を作成。MediaElementSourceは要素ごとに一度だけ作る。
+        try {
+            if (!audioContext) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioContext = new AudioContextClass();
+            }
+            if (audioContext) {
+                currentSourceNode = audioContext.createMediaElementSource(mediaElement);
+                currentGainNode = audioContext.createGain();
+                currentSourceNode.connect(currentGainNode);
+                currentGainNode.connect(audioContext.destination);
+            }
+        } catch (error) {
+            console.warn('音量増幅を初期化できませんでした。通常音量で再生します。', error);
+            currentGainNode = null;
+            currentSourceNode = null;
+        }
+
+        mediaElement.addEventListener('play', () => {
+            if (audioContext && audioContext.state === 'suspended') audioContext.resume();
+        });
+
+        // 全体設定を新しいプレイヤーにも適用
+        applyGlobalSettings(mediaElement);
+
+        // モード設定の初期反映
+        setElementLoopMode(mediaElement);
+
+        // 再生が終了したときのイベント処理
+        mediaElement.addEventListener('ended', function() {
+            const mode = loopModeSelect.value;
+            if (mode === 'all') {
+                // リスト全体ループ：次の曲へ進む
+                playTrack(getNextIndex());
+            }
+            // 'single' の場合はHTML5標準のloop属性が処理するためここには来ません
+        });
+
+        mediaContainer.appendChild(mediaElement);
+        nowPlaying.textContent = `再生中: ${track.name}`;
+        renderPlaylist();
+    }
+
+
+    function getNextIndex() {
+        if (playlist.length <= 1) return currentIndex;
+        if (!shuffleEnabled) return (currentIndex + 1) % playlist.length;
+        let next;
+        do {
+            next = Math.floor(Math.random() * playlist.length);
+        } while (next === currentIndex);
+        return next;
+    }
+
+    function playPrevious() {
+        if (!playlist.length) return;
+        if (shuffleEnabled && lastPlayedIndex >= 0) {
+            playTrack(lastPlayedIndex);
+        } else {
+            playTrack((currentIndex - 1 + playlist.length) % playlist.length);
+        }
+    }
+
+    prevBtn.addEventListener('click', playPrevious);
+    nextBtn.addEventListener('click', () => {
+        if (playlist.length) playTrack(getNextIndex());
+    });
+    shuffleBtn.addEventListener('click', () => {
+        shuffleEnabled = !shuffleEnabled;
+        shuffleBtn.textContent = `シャッフル ${shuffleEnabled ? 'ON' : 'OFF'}`;
+        shuffleBtn.classList.toggle('selected', shuffleEnabled);
+        shuffleBtn.setAttribute('aria-pressed', String(shuffleEnabled));
+    });
+
+    // キーボード操作。入力欄を操作中は誤作動させない。
+    document.addEventListener('keydown', (event) => {
+        if (event.target.matches('input, textarea, select')) return;
+        if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            if (playlist.length) playTrack(getNextIndex());
+        } else if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            playPrevious();
+        }
+    });
+
+    // 音量・再生速度を現在のメディアに反映
+    function applyGlobalSettings(element) {
+        if (!element) return;
+        // HTMLMediaElement.volumeは0～1に制限されるため、増幅はGainNode側で行う。
+        element.volume = currentGainNode ? 1 : Math.min(1, globalVolume);
+        if (currentGainNode) currentGainNode.gain.value = globalVolume;
+        try { element.playbackRate = globalSpeed; } catch (error) { console.warn("この再生速度はブラウザーで対応していません", error); }
+        try { element.defaultPlaybackRate = globalSpeed; } catch (error) { console.warn("標準再生速度を設定できません", error); }
+    }
+
+    function updateVolume(value) {
+        const parsed = Number(value);
+        if (!Number.isFinite(parsed)) return;
+        globalVolume = Math.min(2000, Math.max(0, parsed)) / 100;
+        const display = (globalVolume * 100).toFixed(1);
+        volumeRange.value = display;
+        volumeNumber.value = display;
+        volumeValue.textContent = display + '%';
+        applyGlobalSettings(mediaContainer.querySelector('video, audio'));
+    }
+
+    function updateSpeed(value) {
+        const parsed = Number(value);
+        if (!Number.isFinite(parsed)) return;
+        globalSpeed = Math.min(128, Math.max(0.25, parsed));
+        const display = globalSpeed.toFixed(2);
+        speedRange.value = display;
+        speedNumber.value = display;
+        speedValue.textContent = display + '倍';
+        applyGlobalSettings(mediaContainer.querySelector('video, audio'));
+    }
+
+    volumeRange.addEventListener('input', e => updateVolume(e.target.value));
+    volumeNumber.addEventListener('change', e => updateVolume(e.target.value));
+    speedRange.addEventListener('input', e => updateSpeed(e.target.value));
+    speedNumber.addEventListener('change', e => updateSpeed(e.target.value));
+
+    // ループモードの設定を適用する関数
+    function setElementLoopMode(element) {
+        if (!element) return;
+        const mode = loopModeSelect.value;
+        if (mode === 'single') {
+            element.loop = true;  // 単体ループ有効
+        } else {
+            element.loop = false; // 全体ループ時はendedイベントで制御するため無効化
+        }
+    }
+
+    // ループモードが途中で切り替わったときの処理
+    loopModeSelect.addEventListener('change', () => {
+        const currentMedia = mediaContainer.querySelector('video, audio');
+        if (currentMedia) {
+            setElementLoopMode(currentMedia);
+        }
+    });
+
+    // 特定のトラックを削除
+    function removeTrack(index) {
+        // メモリリーク防止のためURLを解放
+        URL.revokeObjectURL(playlist[index].url);
+        playlist.splice(index, 1);
+
+        if (playlist.length === 0) {
+            mediaContainer.innerHTML = '';
+            currentIndex = 0;
+            nowPlaying.textContent = '再生するファイルがありません';
+        } else if (index === currentIndex) {
+            // 再生中の曲が消されたら次の曲、なければ0番目を再生
+            if (currentIndex >= playlist.length) {
+                currentIndex = 0;
+            }
+            playTrack(currentIndex);
+        } else if (index < currentIndex) {
+            // 再生中より前の曲が消されたらインデックスを調整
+            currentIndex--;
+        }
+        renderPlaylist();
+    }
+
+    // リストのクリア
+    clearBtn.addEventListener('click', () => {
+        playlist.forEach(track => URL.revokeObjectURL(track.url));
+        playlist = [];
+        currentIndex = 0;
+        mediaContainer.innerHTML = '';
+        nowPlaying.textContent = '再生するファイルがありません';
+        renderPlaylist();
+        fileInput.value = '';
+    });
+
+    // ドラッグ＆ドロップ対応
+    const dropZone = document.querySelector('.custom-file-upload');
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => { e.preventDefault(); dropZone.style.borderColor = '#00adb5'; }, false);
+    });
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => { e.preventDefault(); dropZone.style.borderColor = '#444'; }, false);
+    });
+    dropZone.addEventListener('drop', (e) => {
+        addFiles(e.dataTransfer.files);
+    });
+</script>
+
+</body>
+</html>

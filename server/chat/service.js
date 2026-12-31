@@ -705,6 +705,13 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
         const blocks = await ex({ op: "smembers", key: K.block(me.uk) });
         const names = await exec(blocks.map((uk) => ({ op: "get", key: K.u(uk) })));
         const blocked = blocks.map((uk, i) => ({ tag: tagOf(uk), name: (parse(names[i]) || {}).name || "(不明)" }));
+      // 一覧に出す「最後の発言」。非表示の発言と、ブロックした相手の発言は出さない
+      const recent = await exec(all.flatMap((v) => [{ op: "range", key: K.msgs(v.id), n: 5 }, { op: "smembers", key: K.hid(v.id) }]));
+      all.forEach((v, i) => {
+        const hid = new Set(recent[i * 2 + 1].map(String));
+        const m = recent[i * 2].map(parse).find((x) => x && !hid.has(String(x.id)) && !blocks.includes(x.uk));
+        if (m) v.preview = { t: m.t, g: m.g, n: m.n, x: String(m.x).slice(0, 60) };
+      });
         const dmOff = Boolean(await ex({ op: "get", key: K.nodm(me.uk) }));
         return { ok: true, dmOff, blocked, rooms: all };
     }

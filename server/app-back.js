@@ -7,14 +7,14 @@
 const IMPORTED_GAME_IDS = new Set([
     "uno", "shogi", "othello-ultimate", "typing-dojo", "base-count", "ramen-clicker",
     "revolution", "neko-battle", "needle-hunter", "planet-sphere", "industrial-city",
-    "kogyo-game", "ai-company", "japan-life", "tetsu-no-kokoro", "touhou-gekkoku", "underbones",
+    "kogyo-game", "ai-company", "japan-life", "tetsu-no-kokoro", "touhou-gekkoku", "underbones", "juhachikin", "white-action",
 ]);
 
 // 取り込んだツール (ツール一覧 views/tools/home.ejs の新しいセクションと同じ)
 const IMPORTED_TOOL_IDS = new Set([
     "crypto-ide", "editor-3d", "video-to-scratch", "color-picker", "url-viewer",
     "text-split", "text-delete", "text-newline", "text-to-file", "mojibake-gen",
-    "otf-charlist", "otf-binary", "plte-generator", "mp3-timer",
+    "otf-charlist", "otf-binary", "plte-generator", "mp3-timer", "scratch-editor", "media-loop",
 ]);
 
 const GAME_LIST_HREF = "/game";

@@ -1,0 +1,2986 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ホワイトな ドッキドキ！？ アクションゲーム♥ セットアップ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="利用規約に同意しながら広告をよけてセットアップを進め、最後に「ホワイトな ドッキドキ！？ アクションゲーム♥」という名前の2Dアクションゲームをクリアするミニゲーム。ボタンも広告も同じ見た目で、規約の同意を間違えると最初のページに戻される。広告を押すとライフが減る。一度もミスできないヘルモードもある。ダークパターン体験ゲーム、騙し画面ゲーム、イライラ棒のような理不尽ゲームとも呼べる。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+:root{
+  /* Layout: a faux desktop. HUD strip on top, one calm setup window in the middle, loud ad windows floating over it. The window stays quiet; the ads carry all the color. */
+  --desk:#1d3b4c;
+  --win:#eef1f4;
+  --win-2:#e2e8ed;
+  --win-line:#c7cfd7;
+  --ink:#1c2630;
+  --ink-dim:#5a6773;
+  --brand:#2c6fd6;
+  --brand-dark:#1b4fa0;
+  --go:#1f9d4d;
+  --go-dark:#13702f;
+  --ad-yellow:#ffe033;
+  --ad-red:#e3262b;
+  --ad-pink:#e0168e;
+  --ad-lime:#7fdc22;
+  --ad-ink:#1a1020;
+  --font-ui:'Zen Kaku Gothic New','Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,sans-serif;
+  --font-loud:'Dela Gothic One','Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,sans-serif;
+  --font-dot:'DotGothic16','Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  padding-block:10px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  background-color:var(--desk);
+  background-image:repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,255,255,.035) 22px 23px);
+  color:var(--ink);
+  font-family:var(--font-ui);
+  font-size:15px;
+  line-height:1.6;
+  overflow-x:hidden;
+}
+button{font-family:inherit}
+:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+
+#app{display:flex;flex-direction:column;gap:10px;height:100%;min-height:560px;max-width:760px;margin:0 auto}
+
+/* HUD */
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px 10px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.14);font-family:var(--font-dot);color:#b9d3e2;font-size:12px}
+.hud-item{display:flex;flex-direction:column;line-height:1.25}
+.hud b{font-weight:400;font-size:20px;color:#fff;font-variant-numeric:tabular-nums}
+.hud b.warn{color:#ff8f7e}
+
+/* stage */
+#stage{position:relative;flex:1;min-height:440px;overflow:hidden}
+.scroll{position:absolute;inset:0;overflow:auto;display:flex;padding:4px}
+.win{margin:auto;width:min(560px,100%);background:var(--win);border:1px solid #0b1a23;box-shadow:0 18px 40px rgba(0,0,0,.45);color:var(--ink)}
+.win-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1f3c52;color:#fff;padding:5px 6px 5px 12px;font-weight:700;font-size:13px}
+.win-x{width:28px;height:28px;border:0;background:transparent;color:#fff;font-size:15px;cursor:pointer}
+.win-x:hover{background:#c0392b}
+.win-body{padding:18px 20px 6px}
+.win-foot{display:flex;align-items:center;gap:10px;padding:12px 20px 14px;margin-top:10px;border-top:1px solid var(--win-line);background:var(--win-2)}
+.sp{flex:1}
+.shake{animation:shake .35s}
+
+h1,h2,h3,h4,p,ul{margin-top:0}
+h2{font-size:20px;line-height:1.35;margin-bottom:8px}
+h4{margin:14px 0 8px;font-size:13px}
+p{margin-bottom:10px}
+small{font-size:12px;color:var(--ink-dim)}
+.big{font-family:var(--font-loud);font-weight:400;font-size:clamp(24px,6.4vw,32px);line-height:1.3;margin-bottom:12px;text-wrap:balance}
+.step{font-family:var(--font-dot);font-size:12px;letter-spacing:.06em;color:var(--ink-dim);margin-bottom:2px}
+.badge{display:inline-block;font-family:var(--font-dot);font-size:12px;letter-spacing:.08em;padding:1px 10px;border:1px solid var(--ink);margin-bottom:10px}
+.hint{font-size:13px;color:#24507d;background:#e1ecfa;border-left:4px solid var(--brand);padding:6px 10px;margin:8px 0 12px}
+.rules{padding-left:1.2em;margin-bottom:6px}
+.rules li{margin-bottom:4px}
+
+/* buttons */
+.btn{font-weight:700;font-size:14px;min-height:42px;padding:9px 18px;border:1px solid #8693a0;background:#f7f9fb;color:var(--ink);cursor:pointer}
+.btn:hover{background:#fff}
+.btn.primary{background:var(--brand);border-color:var(--brand-dark);color:#fff}
+.btn.primary:hover{background:#3a7be6}
+.btn.go{background:var(--go);border-color:var(--go-dark);color:#fff}
+.btn.go:hover{background:#25b058}
+.btn.big{font-size:16px;min-height:52px}
+.btn.wide{width:100%}
+.btn.ghost{background:transparent;border-color:transparent;color:#7b8893;font-weight:400;font-size:12px;text-decoration:underline;min-height:34px;padding:6px 10px}
+.btn.ghost:hover{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{border:0;background:none;color:#78858f;font-size:12px;text-decoration:underline;cursor:pointer;padding:8px 6px}
+.link:hover{color:var(--ink)}
+.tinyl{font-size:11px;color:#9aa5ae;align-self:flex-end}
+
+/* stage 1 */
+.choices{display:grid;gap:10px}
+.choice{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:14px 16px;text-align:left;font-size:15px;cursor:pointer;border:2px solid}
+.choice span{font-size:12px;opacity:.9}
+.choice.quick{background:var(--go);border-color:var(--go-dark);color:#fff}
+.choice.trial{background:#f08a1c;border-color:#b3600a;color:#fff}
+.choice:hover{filter:brightness(1.08)}
+
+/* stage 2 */
+.opts{display:grid;gap:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--win-line);background:#fff;cursor:pointer}
+.opt input{flex:none;width:18px;height:18px;margin:4px 0 0;accent-color:var(--brand)}
+.opt b{display:block;font-size:14px;line-height:1.5}
+.opt small{display:block;line-height:1.4}
+.opt.flash{animation:flash 1s}
+
+/* stage 3 */
+.tgl{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--win-line)}
+.tgl label{font-size:14px;line-height:1.5}
+.tgl em{font-style:normal;font-weight:700;border-bottom:2px solid #d4a900}
+.sw{flex:none;position:relative;width:48px;height:28px;border-radius:14px;border:1px solid #8693a0;background:#c6cdd4;cursor:pointer;padding:0}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;transition:translate .15s}
+.sw[aria-checked="true"]{background:var(--brand);border-color:var(--brand-dark)}
+.sw[aria-checked="true"]::after{translate:20px 0}
+
+/* stage 4 */
+.terms{height:min(34vh,236px);overflow:auto;background:#fff;border:1px solid var(--win-line);padding:10px 12px;font-size:13px;line-height:1.6}
+.terms p{margin-bottom:8px}
+.loading{color:var(--ink-dim);font-family:var(--font-dot)}
+.meter{font-family:var(--font-dot);font-size:12px;color:var(--ink-dim);margin:6px 0 0}
+
+/* stage 5 */
+.consent{border:1px solid var(--win-line);background:#fff;padding:14px}
+.btnrow{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.arena{position:relative;height:124px;margin-top:10px;border:1px dashed var(--win-line);background:var(--win)}
+.arena .btn{position:absolute}
+#d-no{left:10px;bottom:10px}
+#d-ok{right:10px;bottom:10px}
+
+/* stage 6 */
+.bar{height:22px;border:1px solid #8693a0;background:#fff;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--brand) 0 12px,#6a9eec 12px 14px);transition:width .3s}
+.barlabel{font-family:var(--font-dot);font-size:13px;margin:6px 0 0}
+
+/* finale + results */
+.clear{text-align:center;padding:6px 0 4px}
+.clear-big{font-family:var(--font-loud);font-size:clamp(44px,13vw,68px);line-height:1.1;color:var(--ad-red);margin-bottom:4px}
+.clear-sub{margin-bottom:16px}
+.rank{display:flex;align-items:center;gap:14px;margin:6px 0 8px}
+.rank-l{font-family:var(--font-loud);font-size:60px;line-height:1;color:var(--brand)}
+.rank-t b{display:block;font-size:18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}
+.stats div{background:#fff;border:1px solid var(--win-line);padding:6px 10px}
+.stats span{display:block;font-size:11px;color:var(--ink-dim)}
+.stats b{font-family:var(--font-dot);font-weight:400;font-size:22px;font-variant-numeric:tabular-nums}
+.tlist{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+.tlist li{background:#fff;border:1px solid var(--win-line);padding:7px 10px}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tlist small{display:block}
+.tlist p{margin:2px 0 0;font-size:13px}
+.chip{flex:none;font-size:11px;font-weight:700;padding:1px 8px;border:1px solid}
+.chip.bad{color:#9b1c1c;background:#ffe9e6;border-color:#e3a39b}
+.chip.ok{color:#14653a;background:#e3f6ea;border-color:#9dd2b1}
+.tips{font-size:13px;padding-left:1.2em;margin-bottom:6px}
+
+/* ads: the one loud thing */
+#adlayer{position:absolute;inset:0;z-index:5;pointer-events:none}
+.ad{position:absolute;width:min(290px,calc(100% - 12px));padding:30px 14px 16px;border:3px solid var(--ad-ink);box-shadow:5px 5px 0 rgba(0,0,0,.5);text-align:center;font-family:var(--font-loud);color:var(--ad-ink);pointer-events:auto;rotate:var(--rot,0deg);animation:pop .2s ease-out}
+.ad-yellow{background:var(--ad-yellow)}
+.ad-pink{background:var(--ad-pink);color:#fff}
+.ad-lime{background:var(--ad-lime)}
+.ad-red{background:var(--ad-red);color:#fff}
+.ad-tag{position:absolute;top:6px;left:8px;font:700 10px var(--font-ui);letter-spacing:.08em;padding:1px 6px;background:rgba(0,0,0,.75);color:#fff}
+.ad-h{font-size:21px;line-height:1.3;margin:2px 0 12px}
+.ad-h small{font:500 12px var(--font-ui);color:inherit;opacity:.9}
+.ad-cta{display:block;width:100%;font-family:inherit;font-size:17px;padding:12px 8px;border:3px solid var(--ad-ink);background:var(--ad-red);color:#fff;box-shadow:3px 3px 0 var(--ad-ink);cursor:pointer}
+.ad-pink .ad-cta{background:var(--ad-yellow);color:var(--ad-ink)}
+.ad-red .ad-cta,.ad-cta-big{background:var(--ad-yellow);color:var(--ad-ink)}
+.ad-cta-big{font-size:19px;padding:16px 8px}
+.ad-cta:active{translate:2px 2px;box-shadow:1px 1px 0 var(--ad-ink)}
+.ad-fx{position:absolute;top:2px;right:2px;width:34px;height:34px;padding:0;font:700 20px/1 var(--font-ui);border:2px solid var(--ad-ink);background:#fff;color:var(--ad-ink);cursor:pointer}
+.ad-x{position:absolute;top:3px;right:3px;width:30px;height:30px;padding:0;font:700 16px/1 var(--font-ui);border:2px solid var(--ad-ink);background:rgba(255,255,255,.92);color:var(--ad-ink);cursor:pointer}
+.ad-x:disabled{opacity:.4;cursor:not-allowed}
+.ad-tiny{position:absolute;bottom:0;min-width:26px;min-height:26px;padding:0 6px;font:400 10px var(--font-ui);color:rgba(0,0,0,.36);background:none;border:0;cursor:pointer}
+.c-bl{left:0}
+.c-br{right:0}
+.ad-decline{display:block;margin:10px auto 0;padding:8px;font:400 11px var(--font-ui);color:rgba(255,255,255,.72);background:none;border:0;text-decoration:underline;cursor:pointer}
+.ad-wait{margin-top:8px;font:700 12px var(--font-ui)}
+.ad-drift{width:min(270px,calc(100% - 12px));padding:28px 10px 10px;animation:pop .2s ease-out,drift var(--dur,6s) ease-in-out .2s infinite alternate}
+.ad-drift .ad-h{font-size:16px;margin-bottom:8px}
+.ad-drift .ad-cta{font-size:15px;padding:9px 6px}
+
+.ad-backdrop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:8px;background:rgba(90,0,0,.62);pointer-events:auto}
+.ad-virus{position:relative;rotate:0deg;width:min(320px,100%);background:#fff;border-color:#b3101a}
+.ad-virus .ad-h{color:#b3101a;font-size:19px}
+.ad-virus p{font:500 13px/1.5 var(--font-ui);margin:0 0 8px}
+.ad-virus .count{font:700 13px var(--font-dot);color:#b3101a;margin-bottom:10px}
+.ad-virus .ad-tiny{top:0;right:0;bottom:auto;color:rgba(120,20,20,.55)}
+
+.ad-mimic{padding:0;background:var(--win-2);border:1px solid #0b1a23;color:var(--ink);font-family:var(--font-ui);text-align:left}
+.ad-mimic .ad-tag{top:auto;bottom:8px;left:8px;background:rgba(0,0,0,.45)}
+.m-bar{display:flex;align-items:center;justify-content:space-between;background:#1f3c52;color:#fff;font-size:12px;font-weight:700;padding:4px 4px 4px 10px}
+.m-x{width:24px;height:24px;border:0;background:transparent;color:#fff;font-size:13px;cursor:pointer;padding:0}
+.m-x:hover{background:#c0392b}
+.m-body{display:flex;gap:10px;padding:14px 14px 10px;font-size:13px}
+.m-body p{margin:0}
+.m-ico{flex:none;width:30px;height:30px;border-radius:50%;background:#d8362b;color:#fff;font-weight:700;display:grid;place-items:center}
+.m-foot{display:flex;justify-content:flex-end;gap:8px;padding:0 14px 14px}
+
+#toast{position:absolute;left:50%;bottom:10px;z-index:20;translate:-50% 0;max-width:calc(100% - 24px);width:max-content;padding:10px 16px;font-weight:700;font-size:14px;color:#fff;background:#2a3a46;border-left:6px solid #7fb4d6;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+#toast.bad{background:#8b1d1d;border-color:#ff7a6b}
+#toast.ok{background:#14663a;border-color:#7be0a4}
+
+@keyframes pop{from{scale:.82;opacity:0}to{scale:1;opacity:1}}
+@keyframes drift{from{translate:0 0}to{translate:var(--run,0px) 0}}
+@keyframes shake{20%{translate:-6px 0}40%{translate:6px 0}60%{translate:-4px 0}80%{translate:3px 0}}
+@keyframes flash{0%,60%{background:#fff2a8}100%{background:#fff}}
+
+@media (max-width:440px){
+  .win-body{padding:14px 14px 4px}
+  .win-foot{padding:10px 14px 12px}
+  .hud b{font-size:18px}
+  .stats b{font-size:18px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+/* ---- v2 additions ---- */
+.hud{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
+.late{display:none}
+#app.fin .late{display:flex}
+.win.wide{width:min(720px,100%)}
+.cvwrap{position:relative}
+.cv{display:block;width:100%;height:auto;border:2px solid #0b1a23;background:#bfe3f2;image-rendering:pixelated;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(10,20,28,.74);color:#fff;text-align:center}
+.ovc{max-width:430px}
+.ovc h3{font-family:var(--font-loud);font-weight:400;font-size:26px;line-height:1.3;margin:0 0 6px}
+.ovc p{margin:0 0 12px;font-size:14px}
+.ovc .btn{min-width:210px}
+.ovc .link{color:#9fb3c2}
+.pad{display:flex;gap:8px;margin-top:8px;user-select:none;-webkit-user-select:none;touch-action:none}
+.pad button{flex:1;min-height:54px;font:700 18px var(--font-ui);border:1px solid #8693a0;background:#f7f9fb;color:var(--ink);cursor:pointer;touch-action:none}
+.pad button.j{flex:1.8;background:var(--brand);border-color:var(--brand-dark);color:#fff}
+.pad button:active{filter:brightness(.9)}
+
+/* consent gimmicks */
+.capg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.tile{min-height:56px;font:700 20px var(--font-ui);border:2px solid var(--win-line);background:#fff;color:var(--ink);cursor:pointer}
+.tile[aria-pressed="true"]{border-color:var(--brand);background:#e1ecfa}
+.slw{margin:16px 0 6px}
+.slw input{width:100%;height:36px;accent-color:var(--brand)}
+.holdb{position:relative;width:100%;min-height:58px;overflow:hidden;font:700 16px var(--font-ui);border:1px solid var(--brand-dark);background:#cfe0f8;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.holdb i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--brand);opacity:.5}
+.holdb span{position:relative}
+.bl{display:grid;gap:4px;margin:8px 0}
+.bl label{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;background:var(--win);border:1px solid var(--win-line);font-size:14px;cursor:pointer}
+.bl input{flex:none;width:18px;height:18px;margin-top:3px;accent-color:var(--brand)}
+.bl small{margin-left:6px;font-size:10px;color:#b3bcc4}
+.hcb{appearance:none;-webkit-appearance:none;display:inline-block;vertical-align:middle;width:12px;height:12px;margin:0 2px;border:1px solid #d3d9de;background:transparent;cursor:pointer}
+.hcb:checked{background:var(--brand);border-color:var(--brand-dark)}
+.inp{width:100%;margin:8px 0;padding:10px 12px;font:inherit;border:1px solid #8693a0;background:#fff;color:var(--ink)}
+.row2{display:flex;justify-content:center;gap:10px;margin-top:12px}
+.row2 .btn{flex:1;max-width:200px}
+.q{font-weight:700;margin:6px 0 0}
+
+/* more ads */
+.ad-notif{padding:28px 12px 12px;background:#fff;border-color:#333;text-align:left;font-family:var(--font-ui);font-size:13px;color:var(--ink)}
+.ad-notif p{margin:0 0 10px;font-weight:700;line-height:1.5}
+.nrow{display:flex;justify-content:flex-end;gap:8px}
+.xrow{display:flex;justify-content:center;gap:6px;margin-bottom:8px}
+.ad-xs{width:38px;height:38px;padding:0;font:700 18px/1 var(--font-ui);border:2px solid var(--ad-ink);background:#fff;color:var(--ad-ink);cursor:pointer}
+.wheel{display:grid;place-items:center;width:96px;height:96px;margin:4px auto 12px;border-radius:50%;border:4px solid var(--ad-ink);background:conic-gradient(var(--ad-yellow) 0 25%,#fff 0 50%,var(--ad-lime) 0 75%,var(--ad-red) 0);font:400 14px var(--font-loud);color:var(--ad-ink)}
+.wheel.spin{animation:spin 1.8s cubic-bezier(.2,.7,.3,1)}
+.ad-mini{width:150px;padding:26px 10px 10px}
+.ad-mini .ad-h{margin:0;font-size:15px}
+.ad-banner{left:0;width:100%;rotate:0deg;display:flex;align-items:center;gap:10px;padding:10px 40px 10px 46px;text-align:left;background:var(--ad-yellow)}
+.ad-banner .ad-h{flex:1;margin:0;font-size:14px}
+.ad-banner .ad-cta{flex:none;width:auto;font-size:14px;padding:8px 10px}
+.ad-banner .ad-tag{top:50%;translate:0 -50%}
+.ad-banner .ad-tiny{top:0;right:0;bottom:auto}
+.ad-backdrop.dark{background:rgba(0,0,0,.82)}
+.ad-inter{position:relative;rotate:0deg;width:min(310px,100%);background:#fff;padding:34px 14px 16px}
+.inter-cd{position:absolute;top:8px;right:10px;font:700 12px var(--font-ui);color:#555}
+.inter-skip{position:absolute;right:8px;bottom:8px;padding:4px 8px;font:700 11px var(--font-ui);background:#222;color:#fff;border:1px solid #fff;cursor:pointer}
+.ad-survey .ad-h{font-size:17px}
+@keyframes spin{to{rotate:900deg}}
+
+/* ---- v3: 見た目をそろえる（強調・ヒント・色の手がかりを全部消す） ---- */
+.hint,.step,.badge{display:none}
+.btn,.btn.primary,.btn.go,.btn.big,.btn.wide,.btn.ghost,.link,.tinyl,.choice,.choice.quick,.choice.trial,.ad-decline,.inter-skip{
+  display:inline-block;width:auto;min-height:42px;padding:9px 18px;font:700 14px var(--font-ui);text-align:left;text-decoration:none;
+  color:var(--ink);background:#f7f9fb;border:1px solid #8693a0;box-shadow:none;opacity:1;align-self:auto;cursor:pointer}
+.btn:hover,.btn.primary:hover,.btn.go:hover,.btn.ghost:hover,.link:hover,.choice:hover{background:#fff;color:var(--ink);filter:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.choices{gap:8px}
+.choice{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%}
+.choice span{font-size:12px;font-weight:400;opacity:1}
+.opt b{font-weight:400}
+.tgl em{font-weight:400;border-bottom:0}
+.q{font-weight:400}
+.terms.tall{height:min(46vh,320px)}
+.row2 .link{flex:1;max-width:200px}
+.ovc .link{color:var(--ink)}
+.pad button.j{background:#f7f9fb;border-color:#8693a0;color:var(--ink)}
+.holdb{background:#f7f9fb;border:1px solid #8693a0;color:var(--ink)}
+.holdb i{background:#8693a0;opacity:.35}
+#toast.bad,#toast.ok{background:#2a3a46;border-color:#7fb4d6}
+
+/* ---- v4: 広告は派手に。ただし、ボタンはどれも同じ見た目 ---- */
+[hidden]{display:none!important}
+.ad-yellow{background:repeating-linear-gradient(135deg,#ffe033 0 14px,#ffd000 14px 28px);animation:pop .2s ease-out,glow 1.2s ease-in-out .2s infinite}
+.ad-pink{background:linear-gradient(135deg,#ff2fa0,#ff7a1a);animation:pop .2s ease-out,glow 1.2s ease-in-out .2s infinite}
+.ad-lime{background:repeating-linear-gradient(45deg,#8fe828 0 16px,#6fd01a 16px 32px);animation:pop .2s ease-out,glow 1.2s ease-in-out .2s infinite}
+.ad-red{background:linear-gradient(160deg,#ff2d2d,#b3001b);animation:pop .2s ease-out,glow 1.2s ease-in-out .2s infinite}
+.ad-drift{animation:pop .2s ease-out,drift var(--dur,6s) ease-in-out .2s infinite alternate}
+.ad-h{text-shadow:2px 2px 0 rgba(0,0,0,.22);animation:pulse 1.4s ease-in-out infinite}
+.ad-h small{text-shadow:none}
+.ad-cta,.ad-cta-big,.ad-decline,.ad-pink .ad-cta,.ad-red .ad-cta{display:block;width:100%;margin:0 0 8px;min-height:0;padding:12px 8px;
+  font:400 17px var(--font-loud);text-align:center;text-decoration:none;color:var(--ad-ink);background:#fff;
+  border:3px solid var(--ad-ink);box-shadow:3px 3px 0 var(--ad-ink);text-shadow:none;cursor:pointer}
+.ad-cta-big{font-size:19px;padding:16px 8px}
+.ad-cta:active{translate:2px 2px;box-shadow:1px 1px 0 var(--ad-ink)}
+.ad-fx,.ad-x{position:absolute;top:2px;right:2px;left:auto;width:32px;height:32px;padding:0;font:700 18px/1 var(--font-ui);
+  border:3px solid var(--ad-ink);background:#fff;color:var(--ad-ink);cursor:pointer}
+.ad-x:disabled{opacity:.4;cursor:not-allowed}
+.ad-xs{border-width:3px}
+.ad .ad-tag{top:auto;bottom:3px;left:8px;translate:none;padding:0;background:none;color:rgba(0,0,0,.3);font:400 8px var(--font-ui);letter-spacing:0}
+.ad-burst{position:absolute;left:-16px;top:-18px;z-index:1;width:60px;height:60px;display:grid;place-items:center;
+  background:#ffe033;color:#c0001a;font:400 12px/1.1 var(--font-loud);text-align:center;rotate:-12deg;pointer-events:none;animation:wob 1.1s ease-in-out infinite;
+  clip-path:polygon(50% 0,61% 14%,79% 7%,80% 26%,98% 31%,88% 48%,100% 62%,82% 69%,79% 88%,61% 83%,50% 100%,39% 83%,21% 88%,18% 69%,0 62%,12% 48%,2% 31%,20% 26%,21% 7%,39% 14%)}
+.ad-yellow .ad-burst,.ad-lime .ad-burst{background:#e3262b;color:#fff}
+.ad-mini .ad-burst{display:none}
+.ad-virus{background:repeating-linear-gradient(135deg,#fff 0 18px,#ffe6e6 18px 36px);animation:pop .2s ease-out,alarm .7s steps(2) .2s infinite}
+.ad-inter{background:linear-gradient(120deg,#ffe033,#ff5ea8,#7fdc22,#ffe033);background-size:300% 300%;animation:pop .2s ease-out,bgmove 3s linear .2s infinite}
+.inter-skip{background:#fff;color:var(--ad-ink);border:2px solid var(--ad-ink);font:700 11px var(--font-ui);padding:4px 8px;min-height:0}
+.ad-banner{animation:pop .2s ease-out,glow 1.2s ease-in-out .2s infinite}
+@keyframes glow{50%{box-shadow:5px 5px 0 rgba(0,0,0,.5),0 0 20px 5px rgba(255,255,120,.85)}}
+@keyframes pulse{50%{scale:1.04}}
+@keyframes wob{50%{rotate:12deg}}
+@keyframes alarm{50%{border-color:#ff5a5a;box-shadow:5px 5px 0 rgba(0,0,0,.5),0 0 24px 8px rgba(255,60,60,.7)}}
+@keyframes bgmove{to{background-position:100% 50%}}
+@keyframes fadein{from{opacity:0}to{opacity:.6}}
+
+/* 隠れていた同意は、条件を満たすと薄く現れる */
+.btn.faint,.link.faint{min-height:32px;padding:5px 12px;font:400 12px var(--font-ui);opacity:.6;animation:fadein .8s}
+.rwb{display:flex;gap:6px;flex-wrap:wrap}
+.tgl{flex-wrap:wrap}
+.win-bar span,.m-bar span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chk{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px}
+.chk input{width:18px;height:18px}
+
+/* ---- v6: 新しい仕掛けの部品 ---- */
+.capg.c4{grid-template-columns:repeat(4,1fr)}
+.row2.stk{flex-direction:column;align-items:stretch}
+.row2.stk .btn{max-width:none}
+.dragw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 4px}
+.dgs{display:flex;flex-direction:column;gap:8px}
+.chip2{flex:none;min-width:96px;padding:11px 16px;text-align:center;font:700 14px var(--font-ui);color:var(--ink);background:#f7f9fb;border:1px solid #8693a0;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;position:relative;z-index:2}
+.chip2.drag{cursor:grabbing;z-index:3;box-shadow:0 8px 16px rgba(20,40,60,.28)}
+.dropz{flex:1;min-height:84px;display:grid;place-items:center;border:2px dashed #8693a0;color:var(--ink-dim);font-size:13px}
+.sel{display:block;width:100%;margin:8px 0;padding:10px 12px;font:inherit;color:var(--ink);background:#fff;border:1px solid #8693a0}
+.blinkb{animation:blinkv 1.8s linear infinite}
+@keyframes blinkv{0%,22%{visibility:visible}23%,100%{visibility:hidden}}
+.moverw{position:relative;height:52px;margin:12px 0 0;overflow:hidden}
+.moveb{position:absolute;left:0;top:4px;animation:movex 1.7s ease-in-out infinite alternate}
+@keyframes movex{from{translate:0 0}to{translate:var(--mv,160px) 0}}
+
+/* ---- v6: 見た目を整える（強調やヒントは足さない。ボタンはどれも同じ見た目のまま） ---- */
+:root{--r:8px;--rs:5px}
+body{background-color:#11303f;background-image:radial-gradient(820px 480px at 12% -8%,rgba(96,168,214,.28),transparent 62%),radial-gradient(760px 560px at 108% 108%,rgba(34,96,150,.40),transparent 62%),repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,255,255,.028) 22px 23px)}
+#app{gap:12px}
+.hud{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding:8px 14px;border-radius:var(--r);background:rgba(7,20,30,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px)}
+.hud-item{flex-direction:row;align-items:baseline;gap:8px}
+.hud-item:last-child{margin-left:auto}
+.hud span{font-size:11px;letter-spacing:.08em}
+.hud b{font-size:19px}
+
+.win{border-radius:var(--r);overflow:hidden;border:1px solid #07141d;box-shadow:0 26px 60px rgba(3,12,18,.55),0 0 0 1px rgba(255,255,255,.05)}
+.win-bar{padding:7px 6px 7px 14px;background:linear-gradient(180deg,#2b5575,#1d4059);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.win-bar span::before{content:"";display:inline-block;width:14px;height:14px;margin-right:9px;vertical-align:-2px;border-radius:4px;background:linear-gradient(135deg,#ff7ab5,#ffb347)}
+.win-x{border-radius:5px}
+.win-body{padding:22px 26px 6px}
+.win-body h2{margin:0 0 14px;padding-bottom:12px;font-size:21px;border-bottom:1px solid var(--win-line)}
+.win-foot{margin-top:16px;padding:14px 26px 16px;background:linear-gradient(180deg,#e6ecf1,#dce4ea)}
+
+.logo{display:grid;place-items:center;width:68px;height:68px;margin:4px 0 14px;border-radius:18px;background:linear-gradient(135deg,#ff7ab5,#ffb347);color:#fff;font:400 32px/1 var(--font-loud);box-shadow:0 10px 22px rgba(255,122,181,.32)}
+.gname{margin:0 0 10px;font:400 17px/1.6 var(--font-loud)}
+
+.consent{padding:16px 18px;border-radius:6px;box-shadow:0 1px 2px rgba(20,40,60,.06)}
+.consent>p{margin-bottom:12px}
+.consent>p.cl-no{margin-bottom:4px;font:400 12px var(--font-dot);letter-spacing:.1em;color:var(--ink-dim)}
+.terms{padding:12px 14px;border-radius:6px;scrollbar-width:thin;scrollbar-color:#9eacb8 #f2f5f7}
+.terms p{padding-bottom:8px;border-bottom:1px dotted #d3dae0}
+.terms p:last-child{margin-bottom:0;border-bottom:0}
+.opt,.bl label,.tlist li,.stats div,.arena,.bar,.cv,.tile,.inp,.sel,.chip2,.dropz{border-radius:var(--rs)}
+.opt:hover{border-color:#9fb0bf}
+.btn,.btn.primary,.btn.go,.btn.big,.btn.wide,.btn.ghost,.link,.choice,.choice.quick,.choice.trial{border-radius:var(--rs);background:linear-gradient(180deg,#fff,#edf1f5);box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,40,60,.14);transition:background .12s,border-color .12s}
+.btn:hover,.btn.primary:hover,.btn.go:hover,.btn.ghost:hover,.link:hover,.choice:hover{background:linear-gradient(180deg,#fff,#f6f9fb);border-color:#5f6f7d}
+.btn:active,.choice:active{translate:0 1px;box-shadow:none}
+.btn:disabled:hover{background:linear-gradient(180deg,#fff,#edf1f5);border-color:#8693a0}
+.pad button{min-height:58px;border-radius:8px}
+#toast{border-radius:8px}
+.inp:focus,.sel:focus{border-color:var(--brand)}
+
+@media (max-width:440px){
+  .win-body{padding:16px 16px 4px}
+  .win-body h2{font-size:19px;margin-bottom:12px;padding-bottom:10px}
+  .win-foot{padding:12px 16px 14px}
+  .hud{padding:6px 12px}
+}
+.row2 .btn,.row2 .link{text-align:center}
+
+/* ---- v7: 同意のためのミニゲーム ---- */
+.mg{margin:10px 0 12px;padding:12px;border:1px solid var(--win-line);border-radius:6px;background:#f3f6f9}
+.mg.done{opacity:.55}
+.mg-h{margin:0 0 2px;font:700 13px var(--font-ui)}
+.mg-r{margin:0 0 10px;font-size:12px;line-height:1.5;color:var(--ink-dim)}
+.mgrid{display:grid;gap:6px}
+.mgrid.g3{grid-template-columns:repeat(3,1fr)}
+.mgrid.g2{grid-template-columns:repeat(2,1fr);max-width:230px;margin:0 auto}
+.hole,.card,.pad2,.tl2,.lt{min-height:52px;padding:0;font:700 15px var(--font-ui);color:var(--ink);background:#fff;border:1px solid #8693a0;border-radius:var(--rs);cursor:pointer}
+.hole{background:#dfe6ec}
+.card:disabled{opacity:.5;cursor:default}
+.pad2{min-height:58px;font-size:18px}
+.pad2.on{background:#2c6fd6;border-color:#1b4fa0;color:#fff}
+.tl2.e{border:0;background:transparent}
+.lt{background:#2a3944;border-color:#16222b}
+.lt[aria-pressed="true"]{background:#fff2b0;border-color:#a88a00}
+.catch{position:relative;height:150px;overflow:hidden;border:1px solid #8693a0;border-radius:var(--rs);background:#e4ecf2;touch-action:none}
+.catch .bk{position:absolute;bottom:8px;left:0;width:64px;height:22px;border:2px solid var(--ink);border-radius:0 0 10px 10px;background:#fff}
+.catch .fi{position:absolute;top:-30px;width:44px;height:26px;display:grid;place-items:center;font:700 12px var(--font-ui);background:#fff;border:1px solid #8693a0;border-radius:4px}
+.mz{display:block;width:100%;max-width:360px;height:auto;margin:0 auto;border-radius:var(--rs);touch-action:none;cursor:crosshair}
+.mz.bad{animation:shake .3s}
+.rx{display:block;width:100%;min-height:76px;font:700 22px var(--font-ui);color:var(--ink);background:#fff;border:1px solid #8693a0;border-radius:var(--rs);cursor:pointer}
+.stb{position:relative;height:34px;margin:6px 0 8px;border:1px solid #8693a0;border-radius:var(--rs);background:#fff;overflow:hidden}
+.stb .zn{position:absolute;top:0;bottom:0;background:#c3d1dd;border-left:3px solid #4a5b69;border-right:3px solid #4a5b69;box-sizing:border-box}
+.stb .mk{position:absolute;top:2px;bottom:2px;width:8px;margin-left:-4px;background:var(--ink)}
+.stn{margin:0 0 8px;font-size:12px;color:#44525e}
+.gauge{height:26px;border:1px solid #8693a0;border-radius:var(--rs);background:#fff;overflow:hidden}
+.gauge i{display:block;height:100%;width:0;background:#8693a0}
+
+/* ---- v8: 利用規約はゆっくりスクロール／同意は緑・拒否は赤（ときどき逆） ---- */
+.btn.c-yes,.link.c-yes,.holdb.c-yes{color:#fff;background:linear-gradient(180deg,#43b86f,#2a9a55);border-color:#1d7a40;text-shadow:0 1px 0 rgba(0,0,0,.2)}
+.btn.c-no,.link.c-no,.holdb.c-no{color:#fff;background:linear-gradient(180deg,#e9594f,#c83a32);border-color:#a02a24;text-shadow:0 1px 0 rgba(0,0,0,.2)}
+.btn.c-yes:hover,.link.c-yes:hover,.holdb.c-yes:hover{color:#fff;background:linear-gradient(180deg,#4cc57a,#31a65e);border-color:#1d7a40}
+.btn.c-no:hover,.link.c-no:hover,.holdb.c-no:hover{color:#fff;background:linear-gradient(180deg,#ef6a60,#d2443c);border-color:#a02a24}
+.holdb.c-yes i,.holdb.c-no i{background:#fff;opacity:.35}
+
+/* ---- v9: 制限時間（残り時間の数字と、減っていく線） ---- */
+.lim{position:relative;height:24px;display:flex;align-items:center;justify-content:flex-end;padding:0 14px 3px;background:#e9eef2;border-bottom:1px solid #cfd8df;font-size:12px;color:#44525e;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.lim i{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#7c8b98}
+.lim[hidden]{display:flex!important;visibility:hidden}
+
+/* ---- v10: ヘルモード ---- */
+.grace,.grace *{pointer-events:none!important}
+#hud-mode b{letter-spacing:.1em}
+#hell,#start{white-space:nowrap}
+
+/* ---- v11: 本編の見た目 ---- */
+.cvwrap{border-radius:12px;overflow:hidden;box-shadow:0 0 0 2px #14232e,0 8px 22px rgba(8,20,30,.28)}
+.cv{border:0;border-radius:0;image-rendering:auto}
+.ov{background:radial-gradient(120% 120% at 50% 18%,rgba(36,78,108,.84),rgba(8,18,26,.93));backdrop-filter:blur(2px)}
+.ovc h3{text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.pad button{border-radius:12px;min-height:60px;background:linear-gradient(180deg,#fff,#e8edf2);box-shadow:0 3px 0 #a9b4bf,inset 0 1px 0 #fff;transition:transform .05s,box-shadow .05s}
+.pad button:active{transform:translateY(3px);box-shadow:0 0 0 #a9b4bf,inset 0 1px 0 #fff;filter:none}
+.ovc .btn{display:block;margin:14px auto 0;text-align:center;min-width:220px;min-height:50px;font-size:17px;font-weight:700;letter-spacing:.12em}
+.ov{backdrop-filter:none}
+</style>
+<div id="app">
+  <header class="hud" aria-label="ステータス">
+    <div class="hud-item late"><span>騙された</span><b id="h-fooled">0</b></div>
+    <div class="hud-item late"><span>閉じた広告</span><b id="h-closed">0</b></div>
+    <div class="hud-item late"><span>ステップ</span><b id="h-step">-</b></div>
+    <div class="hud-item" id="hud-mode" hidden><span>モード</span><b>HELL</b></div>
+    <div class="hud-item"><span>経過</span><b id="h-time">00:00</b></div>
+  </header>
+  <main id="stage">
+    <div class="scroll" id="scroll">
+      <section class="win" id="wizard">
+        <div class="win-bar"><span id="wtitle">ホワイトな ドッキドキ！？ アクションゲーム♥ セットアップ</span><button class="win-x" id="winx" type="button" aria-label="ウィンドウを閉じる">✕</button></div>
+        <div class="lim" id="lim" hidden><span id="limt"></span><i id="limi"></i></div>
+        <div class="win-body" id="wbody"></div>
+        <div class="win-foot" id="wfoot"></div>
+      </section>
+    </div>
+    <div id="adlayer"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </main>
+</div>
+<noscript>このゲームはJavaScriptが必要です。</noscript>
+
+<script>
+(function () {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const pad = n => String(n).padStart(2, '0');
+const GAME_NAME = 'ホワイトな ドッキドキ！？ アクションゲーム♥';
+const SETUP_TITLE = GAME_NAME + ' セットアップ';
+const coin = () => Math.random() < 0.5;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- 手口カタログ ---------- */
+const TRICKS = {
+  misdirect:    { n: '目立つほうが罠', e: 'Misdirection', d: '大きく派手なボタンほど、サービス側に都合のいい選択肢になっている。' },
+  freetrial:    { n: '無料体験からの自動課金', e: 'Forced continuity', d: '無料のあとに、気づかないうちに有料へ切り替わる。' },
+  preselect:    { n: '事前チェック', e: 'Preselection', d: '最初からチェックが入っていて、外し忘れると勝手に追加される。' },
+  rechecked:    { n: '勝手に戻る設定', e: 'Sneaking', d: '外したはずの項目が、あとで元に戻っている。' },
+  doubleneg:    { n: '二重否定の文章', e: 'Trick questions', d: '「しないことを拒否しない」のように、意味を取り違えさせる。' },
+  endless:      { n: '終わらない規約', e: 'Obstruction', d: '最後まで読んだと思ったら、続きが読み込まれる。' },
+  nag:          { n: 'しつこい確認', e: 'Nagging', d: '「あとで」を選ぶと、何度でも同じ質問が出てくる。' },
+  cookie:       { n: '断りにくいCookie画面', e: 'Asymmetric choice', d: '「すべて許可」は大きく、「必要なものだけ」は小さく隠れている。' },
+  captcha:      { n: '似た文字の見分け', e: 'Obstruction', d: '確認のふりをして、何度も作業をさせる。' },
+  slider:       { n: '途中で戻るスライダー', e: 'Interface interference', d: '同意の操作が、途中で巻き戻される。' },
+  typeempty:    { n: '入力しないのが正解の欄', e: 'Trick questions', d: '「同意しない人だけ入力」のように、操作の意味を逆にする。' },
+  hold:         { n: '長押しの同意', e: 'Forced action', d: '離すと最初からやり直しになる、手間の押しつけ。' },
+  bundle:       { n: '必須と任意の混在', e: 'Bundled consent', d: '必要な同意に、不要な同意をまぎれ込ませる。' },
+  hiddencb:     { n: '本文に隠れた同意欄', e: 'Hidden control', d: '押すべき場所が、文章の中に溶け込んでいる。' },
+  email:        { n: 'メール登録とセットの同意', e: 'Privacy Zuckering', d: '登録しないほうの選択肢が、小さく隠れている。' },
+  swap:         { n: '入れ替わるボタン位置', e: 'Interface interference', d: '押そうとした瞬間に、ボタンの位置が入れ替わる。' },
+  flip:         { n: '入れ替わるボタンの文字', e: 'Interface interference', d: '押す直前に、ボタンの意味が変わる。' },
+  fakeskip:     { n: '偽のスキップ', e: 'Misdirection', d: 'スキップに見えるボタンが、広告を増やすボタンだった。' },
+  fakeclear:    { n: '偽のクリア画面', e: 'Bait and switch', d: 'ゴールに見せかけた画面の先に、さらに罠がある。' },
+  exitintent:   { n: '引き止めポップアップ', e: 'Nagging', d: '閉じようとした瞬間に、割引の画面が飛び出す。' },
+  fakeclose:    { n: '偽の閉じるボタン', e: 'Disguised ads', d: '閉じるボタンそっくりの広告。本物の「×」は、たいてい小さくて薄い。' },
+  multix:       { n: '同じ見た目の「✕」がずらり', e: 'Disguised ads', d: '本物の閉じるボタンは1つだけ。残りは広告。' },
+  clickbait:    { n: '釣り文句の広告', e: 'Clickbait', d: 'うまい話に反応すると、広告の思うつぼ。' },
+  runner:       { n: '逃げるボタン', e: 'Interface interference', d: '押そうとすると逃げる。何度か追うと止まる。' },
+  countdown:    { n: '待たせる「✕」', e: 'Forced action', d: '閉じるまでカウントダウン。終わったと思ったら延長される。' },
+  confirmshame: { n: '罪悪感をあおる断り文句', e: 'Confirmshaming', d: '断る選択肢を「損したい」などの言い方にして、押しにくくする。' },
+  virus:        { n: '不安をあおる偽の警告', e: 'Scareware', d: '焦らせて押させる。閉じる手段は目立たない場所に隠れている。' },
+  drift:        { n: '動き回る広告', e: 'Obstruction', d: '広告もボタンも動いて、狙いにくい。' },
+  mimic:        { n: 'エラーに見せかけた広告', e: 'Imitation UI', d: 'システムのエラー画面そっくりで、どのボタンも広告につながる。' },
+  notif:        { n: '通知の許可を迫る画面', e: 'Asymmetric choice', d: '「許可」は目立ち、「ブロック」は薄い。' },
+  roulette:     { n: '必ず当たるルーレット', e: 'Bait and switch', d: '当選しても、受け取るボタンは広告につながる。' },
+  hydra:        { n: '閉じると増える広告', e: 'Obstruction', d: '1枚閉じると、小さな広告が出てくる。' },
+  interstitial: { n: '全画面の広告', e: 'Forced action', d: 'スキップできるまで待たされる。大きなボタンは広告。' },
+  banner:       { n: '居座る下バナー', e: 'Obstruction', d: '操作ボタンの上に重なって、押し間違いを誘う。' },
+  survey:       { n: '終わらないアンケート', e: 'Forced action', d: '閉じるために、質問に答え続けさせられる。' },
+  'g-pop':      { n: '飛び出すトゲ', e: 'ゲームの罠', d: '近づくまで見えないトゲ。安全そうな床ほど疑う。' },
+  'g-spike':    { n: 'トゲ', e: 'ゲームの罠', d: '見えているトゲも、当たれば終わり。' },
+  'g-coin':     { n: '怪しいコイン', e: 'ゲームの罠', d: '取ると何かが起きる。取らなくても進める。' },
+  'g-fake':     { n: '偽の床', e: 'ゲームの罠', d: '床に見えて、実は何もない。' },
+  'g-pit':      { n: '落とし穴', e: 'ゲームの罠', d: '足元を信じすぎた結果。' },
+  'g-enemy':    { n: 'ブースター虫', e: 'ゲームの罠', d: '動きが変わる敵。踏んでも倒せない。' },
+  'g-spring':   { n: '罠のジャンプ台', e: 'ゲームの罠', d: '跳んだ先に、トゲの天井。' },
+  'g-thwomp':   { n: '落ちてくる岩', e: 'ゲームの罠', d: '近づくと落ちる。落ちたあとは足場になる。' },
+  'g-rev':      { n: '操作の左右反転', e: 'ゲームの罠', d: '数秒だけ、左右が入れ替わる。' },
+  'g-ghost':    { n: '見えない足場', e: 'ゲームの罠', d: '触れるまで見えない床。穴の上に浮かんでいる。' },
+  'g-fall':     { n: '崩れる床', e: 'ゲームの罠', d: '乗ってから、すぐに落ちる。止まると落ちる。' },
+  'g-door':     { n: '逃げるゴール', e: 'ゲームの罠', d: '近づくと逃げる。逃げる回数には限りがある。' },
+  'g-ad':       { n: '操作中に出る広告', e: 'ゲームの罠', d: 'ゲームは止まらない。広告を閉じながら走る。' },
+  clearcert:    { n: 'クリア後の同意画面', e: 'Preselection', d: 'ゴールしたあとにも、事前チェックと同意が待っている。' },
+  eachterm:     { n: '一条ずつの同意', e: 'Obstruction', d: '規約を細かく分けて、何度も同意させる。' },
+  hidebtn:      { n: '隠れた同意ボタン', e: 'Hidden control', d: '同意の操作が最初は見えず、ある条件を満たすと薄く現れる。' },
+  radio:        { n: '言い回しの紛らわしい選択肢', e: 'Trick questions', d: '「同意しない」を含む似た言い回しが並び、読み違えを誘う。' },
+  copytext:     { n: '入力させる同意', e: 'Forced action', d: '読んだ証明として、長い文を一字一句入力させる。' },
+  pages:        { n: '入れ替わる戻る／次へ', e: 'Interface interference', d: '画面ごとに、戻るボタンと次へボタンの位置が入れ替わる。' },
+  code:         { n: '一瞬で消える確認コード', e: 'Obstruction', d: '確認コードがすぐ消え、間違えると新しいコードが出る。' },
+  prefs:        { n: '勝手に戻る「すべて拒否」', e: 'Sneaking', d: '「すべて拒否」を押しても、1つだけオンのまま残る。' },
+  still:        { n: '動かないことを求める確認', e: 'Forced action', d: '触らずに待ち続けないと、先へ進めない。' },
+  sign:         { n: '署名を求める同意', e: 'Forced action', d: 'なぞらせる手間を押しつけて、同意の重みを演出する。' },
+  rows:         { n: '何度も押させる個別同意', e: 'Obstruction', d: '同意を細かく分けて、何度も押させる。' },
+  mathgate:     { n: '計算を解かせる同意', e: 'Forced action', d: '同意の前に、関係のない計算を挟んで手間を増やす。' },
+  ordergate:    { n: '順番に押させる同意', e: 'Obstruction', d: '押す順番を間違えると最初から。押すたびに並びも変わる。' },
+  draggate:     { n: '引きずって渡す同意', e: 'Forced action', d: 'クリックで済むはずの同意を、ドラッグ操作にして手間を増やす。' },
+  blinkgate:    { n: '点滅して消える同意ボタン', e: 'Interface interference', d: 'ボタンが一瞬しか見えず、押すタイミングを合わせる必要がある。' },
+  movegate:     { n: '動き続ける同意ボタン', e: 'Interface interference', d: '押したい場所のボタンが、ずっと横に動いている。' },
+  linksw:       { n: '連動するスイッチ', e: 'Interface interference', d: '1つ切り替えると別のスイッチも変わり、全部そろえるのに手間がかかる。' },
+  decoyagree:   { n: '特典つきの偽の同意ボタン', e: 'Disguised ads', d: '「特典」の文字に釣られて押すと、広告が増える。' },
+  waitgate:     { n: '触らずに待たせる同意', e: 'Forced action', d: '数秒間、何も操作しないと先へ進めない。' },
+  minigate:     { n: 'ミニゲームを解かせる同意', e: 'Forced action', d: '同意するために、関係のないミニゲームをクリアさせる。' }
+};
+
+const OFFERS = [
+  ['本日限定！<br>スマホの電池が<br>3倍もつ？', '無料で試す'],
+  ['あなたは<br>1,000,000人目の<br>訪問者です！', '賞品を受け取る'],
+  ['ストレージを<br>1.2TB 解放します', 'いますぐ解放'],
+  ['AI副業で<br>月収100万円<br><small>（個人の感想です）</small>', '詳しく見る'],
+  ['たった1つの習慣で<br>肩こりが消えた！', '続きを読む'],
+  ['最強セキュリティ<br>「ガッチリガード」', '30日無料体験'],
+  ['会員登録だけで<br>500ポイント進呈', '今すぐ登録'],
+  ['このあと<br>驚きの結末が…', '結末を見る'],
+  ['このゲーム、<br>実は無料じゃない？', '真相を知る'],
+  ['あなたの PC は<br>あと 3 日で<br>遅くなります', '今すぐ対策']
+];
+const SHAME = [
+  ['今だけ 50%OFF！<br><small>このまま閉じると損をします</small>', '50%OFFで受け取る', 'いいえ、私は損をしたいです'],
+  ['ポイント 1,000pt<br><small>受け取らないのですか？</small>', '1,000pt を受け取る', 'いいえ、ポイントは要りません'],
+  ['無料で健康になれます<br><small>健康に興味はありませんか？</small>', '健康になる', 'いいえ、不健康でいたいです'],
+  ['みんな登録しています<br><small>あなただけ、まだです</small>', '仲間に入る', 'いいえ、私は仲間はずれでいいです']
+];
+const SHAME_EXIT = ['行かないで！<br><small>今ならもう一度だけ 50%OFF</small>', 'やっぱり続ける（50%OFF）', 'いいえ、私は途中で投げ出します'];
+
+/* ---------- 状態 ---------- */
+const els = {
+  fooled: $('#h-fooled'), closed: $('#h-closed'), step: $('#h-step'), time: $('#h-time'),
+  layer: $('#adlayer'), wbody: $('#wbody'), wfoot: $('#wfoot'), wiz: $('#wizard'),
+  toast: $('#toast'), winx: $('#winx'), scroll: $('#scroll'), lim: $('#lim'), limi: $('#limi'), limt: $('#limt')
+};
+const freshState = () => ({
+  phase: 'title', step: 0, fooled: 0, closed: 0, fooledSet: new Set(), met: new Set(), ads: new Set(),
+  t0: 0, clock: 0, ambient: 0, tG: [], tS: [], wave: null, over: false, lives: 5, deaths: 0, hell: false
+});
+let S = freshState();
+let zc = 10;
+let toastT = 0;
+let STEPS = [];
+
+function later(fn, ms, scope) {
+  const id = setTimeout(() => { try { fn(); } catch (e) { console.error(e); } }, ms);
+  (scope === 'game' ? S.tG : S.tS).push(id);
+  return id;
+}
+function clearList(a) { a.forEach(id => { clearTimeout(id); clearInterval(id); }); a.length = 0; }
+
+function toast(msg, kind) {
+  els.toast.textContent = msg;
+  els.toast.className = 'show ' + (kind || '');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { els.toast.className = ''; }, 2700);
+}
+function updateHud() {
+  els.fooled.textContent = S.fooled;
+  els.fooled.classList.toggle('warn', S.fooled > 0);
+  els.closed.textContent = S.closed;
+  els.step.textContent = S.phase === 'result' ? '完了' : '-';
+  const hm = $('#hud-mode'); if (hm) hm.hidden = !S.hell;
+}
+function updateTime() {
+  if (!S.t0) return;
+  const s = Math.floor((Date.now() - S.t0) / 1000);
+  els.time.textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60);
+}
+const AD_IDS = new Set(['fakeclose', 'clickbait', 'confirmshame', 'notif', 'multix', 'mimic', 'roulette', 'survey', 'virus', 'interstitial', 'banner', 'hydra', 'drift', 'runner', 'countdown', 'fakeclear', 'fakesave', 'decoyagree']);
+const FAIL_TEXT = {
+  ad: ['広告をクリックしすぎたため、他のサイトへ移動しました。', '広告のリンク先へ移動したため、セットアップを終了しました。', '外部サイトへ移動したため、インストールを中止しました。'],
+  terms: ['利用規約に同意していないため、インストールを中止しました。', '規約への同意が確認できなかったため、セットアップを終了しました。', '同意の内容が規約と一致しなかったため、インストールを中止しました。'],
+  life: ['ライフがなくなったため、ゲームを終了しました。'],
+  time: ['制限時間を過ぎたため、同意が取り消されました。', '同意の受付時間が終了したため、インストールを中止しました。', '制限時間内に同意が確認できなかったため、セットアップを終了しました。']
+};
+/* 制限時間（同意の画面ごと）。残りの秒数と、減っていく線 */
+function clearLimit() {
+  clearTimeout(S.limT); S.limT = 0;
+  clearInterval(S.limI); S.limI = 0;
+  els.lim.hidden = true;
+}
+function setLimit(sec) {
+  clearLimit();
+  if (S.over) return;
+  if (S.hell) sec = 60;   // ヘルモードは、どの同意も 60 秒
+  const bar = els.limi;
+  els.lim.hidden = false;
+  bar.style.transition = 'none'; bar.style.width = '100%';
+  void bar.offsetWidth;
+  bar.style.transition = 'width ' + sec + 's linear'; bar.style.width = '0%';
+  const end = Date.now() + sec * 1000;
+  const paint = () => {
+    const r = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    els.limt.textContent = '制限時間　残り ' + Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0');
+  };
+  paint();
+  S.limI = setInterval(paint, 250);
+  S.limT = setTimeout(() => { if (!S.over) failRun('time'); }, sec * 1000);
+}
+const AD_TITLES = [GAME_NAME, 'システム通知', 'お知らせ', 'セキュリティ', SETUP_TITLE, '確認'];
+const BURST = ['無料!', '限定', 'NEW', '当選!', '50%OFF', '今だけ'];
+function failRun(kind) {
+  if (S.over) return;
+  S.over = true; S.phase = 'over';
+  stopGame();
+  clearList(S.tS); clearList(S.tG);
+  clearInterval(S.clock); clearInterval(S.ambient);
+  clearLimit();
+  clearAllAds();
+  els.wiz.classList.remove('wide');
+  $('#wtitle').textContent = SETUP_TITLE;
+  $('#app').classList.add('fin');
+  updateHud();
+  setBody(0, 'GAME OVER', '<p>' + pick(FAIL_TEXT[kind]) + '</p><p>最初のページに戻ります。セーブデータはありません。</p>');
+  setFoot('<button class="btn" id="again" type="button">最初のページへ</button>', false);
+  $('#again').onclick = newGame;
+  els.scroll.scrollTop = 0;
+}
+function fool(id, msg, penalty) {
+  if (S.over) return;
+  S.fooled++; S.fooledSet.add(id); S.met.add(id);
+  if (S.hell && S.phase !== 'result') { failRun(AD_IDS.has(id) ? 'ad' : 'terms'); return; }   // ヘルモードは、1 回のミスで最初に戻る
+  if (!AD_IDS.has(id)) { failRun('terms'); return; }
+  if (S.phase === 'game') {
+    S.lives--;
+    if (S.lives <= 0) { failRun('ad'); return; }
+    toast('ライフ -1', '');
+  }
+  updateHud();
+  els.wiz.classList.remove('shake'); void els.wiz.offsetWidth; els.wiz.classList.add('shake');
+  const n = penalty == null ? 2 : penalty;
+  for (let i = 0; i < n; i++) later(() => spawnAd(), 250 + i * 380, 'game');
+}
+const good = () => {};
+
+/* ---------- 広告 ---------- */
+const POOL = [
+  ['fakeclose', 1], ['confirmshame', 1], ['countdown', 2], ['runner', 2], ['notif', 2], ['multix', 2],
+  ['mimic', 3], ['drift', 3], ['roulette', 3], ['banner', 3], ['hydra', 4], ['survey', 4], ['virus', 4], ['interstitial', 5]
+];
+const lvl = () => S.phase === 'terms' ? 3 : (S.phase === 'game' || S.phase === 'clear' || S.phase === 'result') ? 6 : clamp(1 + Math.floor(S.step / 3), 1, 6);
+
+function shell(colorCls) {
+  const n = mk('div', 'ad ' + colorCls);
+  n.setAttribute('role', 'dialog');
+  n.setAttribute('aria-label', '広告');
+  n.style.setProperty('--rot', rand(-1.8, 1.8).toFixed(2) + 'deg');
+  n.appendChild(mk('span', 'ad-burst', pick(BURST)));
+  n.appendChild(mk('span', 'ad-tag', '広告'));
+  return n;
+}
+function btn(cls, html, aria) {
+  const b = mk('button', cls, html);
+  b.type = 'button';
+  if (aria) b.setAttribute('aria-label', aria);
+  return b;
+}
+const rec0 = (kind, node) => ({ kind, node, timers: [] });
+const bait = () => fool('clickbait', 'うまい話に釣られました', 2);
+
+function makeDodger(b, count, jump, onOk) {
+  let left = count, last = 0;
+  b.addEventListener('pointerdown', e => { if (left > 0) { left--; last = performance.now(); e.preventDefault(); jump(); } });
+  b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && left > 0) { left--; jump(); } });
+  b.addEventListener('click', e => {
+    if (performance.now() - last < 450) return;
+    if (left > 0) { left--; jump(); return; }
+    onOk(e);
+  });
+}
+
+const BUILD = {
+  fakeclose() {
+    const n = shell('ad-yellow'), rec = rec0('fakeclose', n), o = pick(OFFERS);
+    const fx = btn('ad-fx', '✕', '✕に見える広告ボタン');
+    fx.onclick = () => fool('fakeclose', 'その「✕」は広告そのものでした', 2);
+    const c = btn('ad-cta', o[1]); c.onclick = bait;
+    const tx = btn('ad-tiny ' + pick(['c-bl', 'c-br']), '×', '広告を閉じる');
+    tx.onclick = () => closeAd(rec);
+    n.append(fx, mk('div', 'ad-h', o[0]), c, tx);
+    return rec;
+  },
+  confirmshame(exit) {
+    const n = shell('ad-red'), rec = rec0('confirmshame', n);
+    const s = exit ? SHAME_EXIT : pick(SHAME);
+    rec.exit = !!exit;
+    const big = btn('ad-cta ad-cta-big', s[1]);
+    big.onclick = () => fool('confirmshame', '大きいボタンは、あなたに得な選択肢ではありませんでした', 2);
+    const no = btn('ad-decline', s[2]);
+    no.onclick = () => closeAd(rec);
+    n.append(mk('div', 'ad-h', s[0]), big, no);
+    return rec;
+  },
+  countdown() {
+    const n = shell('ad-lime'), rec = rec0('countdown', n), o = pick(OFFERS);
+    const c = btn('ad-cta', o[1]); c.onclick = bait;
+    const x = btn('ad-x', '✕', '広告を閉じる'); x.disabled = true;
+    x.onclick = () => closeAd(rec);
+    const lab = mk('div', 'ad-wait', 'あと 5 秒で閉じられます');
+    let t = 5, extended = false;
+    rec.timers.push(setInterval(() => {
+      t--;
+      if (t <= 0 && !extended) { extended = true; t = 3; lab.textContent = 'ご、ごめんなさい。あと 3 秒…'; return; }
+      if (t <= 0) { clearInterval(rec.timers[0]); lab.textContent = 'お待たせしました'; x.disabled = false; return; }
+      lab.textContent = 'あと ' + t + ' 秒で閉じられます';
+    }, 1000));
+    n.append(mk('div', 'ad-h', o[0]), c, lab, x);
+    return rec;
+  },
+  runner() {
+    const n = shell('ad-pink'), rec = rec0('runner', n), o = pick(OFFERS);
+    const c = btn('ad-cta', o[1]); c.onclick = bait;
+    const x = btn('ad-x', '✕', '広告を閉じる');
+    const jump = () => {
+      x.style.right = 'auto'; x.classList.add('moved');
+      x.style.left = rand(4, Math.max(5, n.clientWidth - 36)) + 'px';
+      x.style.top = rand(26, Math.max(27, n.clientHeight - 36)) + 'px';
+    };
+    makeDodger(x, 2, jump, () => closeAd(rec));
+    n.append(mk('div', 'ad-h', o[0]), c, x);
+    return rec;
+  },
+  mimic() {
+    const n = mk('div', 'ad ad-mimic'), rec = rec0('mimic', n);
+    n.setAttribute('role', 'dialog'); n.setAttribute('aria-label', '広告（エラー画面風）');
+    n.style.setProperty('--rot', '0deg');
+    const bar = mk('div', 'm-bar', '<span>' + GAME_NAME + '</span>');
+    const x = btn('m-x', '✕', '広告を閉じる'); x.onclick = () => closeAd(rec);
+    bar.appendChild(x);
+    const body = mk('div', 'm-body', '<span class="m-ico">!</span><p>エラー 0x80004005<br>続行するには「OK」を押してください。</p>');
+    const foot = mk('div', 'm-foot');
+    ['OK', 'キャンセル'].forEach(t => {
+      const b = btn('btn', t); b.onclick = () => fool('mimic', 'エラーに見せかけた広告でした', 2); foot.appendChild(b);
+    });
+    n.append(bar, body, foot, mk('span', 'ad-tag', '広告'));
+    return rec;
+  },
+  drift() {
+    const n = shell('ad-yellow'), rec = rec0('drift', n), o = pick(OFFERS);
+    n.classList.add('ad-drift');
+    const c = btn('ad-cta', o[1]); c.onclick = bait;
+    const x = btn('ad-x', '✕', '広告を閉じる'); x.onclick = () => closeAd(rec);
+    n.append(mk('div', 'ad-h', o[0].replace(/<br>/g, ' ').replace(/<small>.*?<\/small>/g, '')), c, x);
+    rec.place = () => {
+      const L = els.layer.getBoundingClientRect(), w = n.offsetWidth, h = n.offsetHeight;
+      n.style.left = '6px';
+      n.style.top = clamp(rand(10, L.height - h - 10), 6, Math.max(6, L.height - h - 6)) + 'px';
+      n.style.setProperty('--run', Math.max(0, L.width - w - 12) + 'px');
+      n.style.setProperty('--dur', rand(4.5, 7).toFixed(1) + 's');
+    };
+    return rec;
+  },
+  virus() {
+    const back = mk('div', 'ad-backdrop'), rec = { kind: 'virus', node: back, timers: [], modal: true };
+    const n = mk('div', 'ad ad-virus');
+    n.dataset.t = pick(AD_TITLES);
+    n.setAttribute('role', 'alertdialog'); n.setAttribute('aria-label', '広告（警告風）');
+    const cnt = mk('div', 'count', 'あと 59 秒');
+    let t = 59;
+    rec.timers.push(setInterval(() => {
+      t--;
+      cnt.textContent = t > 0 ? 'あと ' + t + ' 秒' : '0 秒…でも何も起きません';
+      if (t <= 0) clearInterval(rec.timers[0]);
+    }, 1000));
+    const c = btn('ad-cta', '完全クリーン');
+    c.onclick = () => fool('virus', '不安をあおる警告は、押させるための演出でした', 3);
+    const tx = btn('ad-tiny', '×', '広告を閉じる'); tx.onclick = () => closeAd(rec);
+    n.append(
+      mk('span', 'ad-tag', '広告'),
+      mk('div', 'ad-h', '警告：ウイルスを<br>1,024 個検出しました'),
+      mk('p', '', '今すぐ「完全クリーン」を押さないと、データが消えます。'),
+      cnt, c, tx
+    );
+    back.appendChild(n);
+    return rec;
+  },
+  notif() {
+    const n = mk('div', 'ad ad-notif'), rec = rec0('notif', n);
+    n.dataset.t = pick(AD_TITLES);
+    n.setAttribute('role', 'dialog'); n.setAttribute('aria-label', '広告（通知の許可風）');
+    n.style.setProperty('--rot', '0deg');
+    const allow = btn('btn primary', '許可');
+    allow.onclick = () => fool('notif', '「許可」を押すと、通知が止まらなくなります', 2);
+    const block = btn('btn ghost', 'ブロック'); block.onclick = () => closeAd(rec);
+    const row = mk('div', 'nrow'); row.append(block, allow);
+    n.append(mk('span', 'ad-tag', '広告'), mk('p', '', '「ラクラクニュース」が<br>通知の送信を求めています'), row);
+    return rec;
+  },
+  multix() {
+    const n = shell('ad-yellow'), rec = rec0('multix', n), o = pick(OFFERS);
+    const row = mk('div', 'xrow'), real = Math.floor(rand(0, 5));
+    for (let i = 0; i < 5; i++) {
+      const b = btn('ad-xs', '✕', '閉じるボタン');
+      b.onclick = i === real ? () => closeAd(rec) : () => fool('multix', '同じ見た目の「✕」のうち、本物は1つだけでした', 1);
+      row.appendChild(b);
+    }
+    n.append(mk('div', 'ad-h', o[0]), row);
+    return rec;
+  },
+  roulette() {
+    const n = shell('ad-pink'), rec = rec0('roulette', n);
+    const wheel = mk('div', 'wheel', '？');
+    const spin = btn('ad-cta', 'ルーレットを回す');
+    const tx = btn('ad-tiny c-br', '×', '広告を閉じる'); tx.onclick = () => closeAd(rec);
+    let st = 0;
+    spin.onclick = () => {
+      if (st === 0) {
+        st = 1; wheel.classList.add('spin'); spin.textContent = '抽選中…';
+        rec.timers.push(setTimeout(() => { wheel.classList.remove('spin'); wheel.textContent = '大当たり'; spin.textContent = '景品を受け取る'; st = 2; }, 1800));
+      } else if (st === 2) fool('roulette', '当選は演出でした。受け取るボタンは広告でした', 2);
+    };
+    n.append(mk('div', 'ad-h', '今すぐ回そう！<br><small>全員当たります</small>'), wheel, spin, tx);
+    return rec;
+  },
+  hydra() {
+    const n = shell('ad-lime'), rec = rec0('hydra', n), o = pick(OFFERS);
+    const c = btn('ad-cta', o[1]); c.onclick = bait;
+    const x = btn('ad-x', '✕', '広告を閉じる');
+    x.onclick = () => {
+      closeAd(rec);
+      for (let i = 0; i < 2; i++) later(() => { if (!S.over) mount(BUILD.mini()); }, 200 + i * 250, 'game');
+    };
+    n.append(mk('div', 'ad-h', o[0]), c, x);
+    return rec;
+  },
+  mini() {
+    const n = shell('ad-yellow'), rec = rec0('mini', n);
+    n.classList.add('ad-mini');
+    const x = btn('ad-x', '✕', '広告を閉じる'); x.onclick = () => closeAd(rec);
+    n.append(mk('div', 'ad-h', 'まだ<br>あるよ'), x);
+    return rec;
+  },
+  banner() {
+    const n = mk('div', 'ad ad-banner'), rec = rec0('banner', n);
+    n.setAttribute('role', 'dialog'); n.setAttribute('aria-label', '広告');
+    const c = btn('ad-cta', 'インストール'); c.onclick = bait;
+    const tx = btn('ad-tiny', '×', '広告を閉じる'); tx.onclick = () => closeAd(rec);
+    n.append(mk('span', 'ad-tag', '広告'), mk('div', 'ad-h', '無料！ 今すぐダウンロード ★★★★★'), c, tx);
+    rec.place = () => { n.style.left = '0'; n.style.top = 'auto'; n.style.bottom = '0'; };
+    return rec;
+  },
+  survey() {
+    const n = shell('ad-yellow'), rec = rec0('survey', n);
+    const qs = ['このサイトを知ったきっかけは？', 'サービスに満足していますか？', '友達にすすめたいですか？'];
+    let i = 0;
+    const q = mk('div', 'ad-h'), box = mk('div', 'sv-box');
+    const x = btn('ad-x', '✕', '回答が必要です'); x.disabled = true;
+    const draw = () => {
+      q.textContent = qs[i]; box.innerHTML = '';
+      if (i < qs.length - 1) {
+        const nx = btn('ad-cta', '次へ（' + (i + 1) + ' / ' + qs.length + '）');
+        nx.onclick = () => { i++; draw(); };
+        box.appendChild(nx);
+      } else {
+        const big = btn('ad-cta ad-cta-big', '特典つきで回答する');
+        big.onclick = () => fool('survey', '特典つきの回答は、広告への登録でした', 2);
+        const small = btn('ad-decline', '回答して閉じる');
+        small.onclick = () => closeAd(rec);
+        box.append(big, small);
+      }
+    };
+    draw();
+    n.append(q, box, x);
+    return rec;
+  },
+  interstitial() {
+    const back = mk('div', 'ad-backdrop dark'), rec = { kind: 'interstitial', node: back, timers: [], modal: true };
+    const n = mk('div', 'ad ad-inter');
+    n.dataset.t = pick(AD_TITLES);
+    n.setAttribute('role', 'dialog'); n.setAttribute('aria-label', '広告（全画面）');
+    const o = pick(OFFERS);
+    const cd = mk('div', 'inter-cd', '広告 あと 5 秒');
+    const skip = btn('inter-skip', 'スキップ ▶'); skip.hidden = true; skip.onclick = () => closeAd(rec);
+    const c = btn('ad-cta ad-cta-big', o[1]); c.onclick = bait;
+    let t = 5;
+    rec.timers.push(setInterval(() => {
+      t--;
+      if (t <= 0) { clearInterval(rec.timers[0]); cd.textContent = 'スキップできます'; skip.hidden = false; }
+      else cd.textContent = '広告 あと ' + t + ' 秒';
+    }, 1000));
+    n.append(mk('span', 'ad-tag', '広告'), cd, mk('div', 'ad-h', o[0]), c, skip);
+    back.appendChild(n);
+    return rec;
+  }
+};
+
+function place(node) {
+  const L = els.layer.getBoundingClientRect(), w = node.offsetWidth, h = node.offsetHeight;
+  const x = L.width / 2 - w / 2 + rand(-0.32, 0.32) * L.width;
+  const y = L.height / 2 - h / 2 + rand(-0.3, 0.3) * L.height;
+  node.style.left = clamp(x, 6, Math.max(6, L.width - w - 6)) + 'px';
+  node.style.top = clamp(y, 6, Math.max(6, L.height - h - 6)) + 'px';
+}
+function mount(rec) {
+  S.ads.add(rec); S.met.add(rec.kind);
+  rec.node.style.zIndex = String(++zc);
+  if (S.hell) { const nd = rec.node; nd.classList.add('grace'); setTimeout(() => nd.classList.remove('grace'), 900); }   // 出た瞬間の誤クリックを防ぐ
+  els.layer.appendChild(rec.node);
+  if (rec.place) rec.place(); else if (!rec.modal) place(rec.node);
+  updateHud(); updateInstall();
+}
+const HELL_NO_AD = new Set(['multix', 'fakeclose']);   // 運だけで決まるもの
+function spawnAd(kind, force) {
+  if (S.over || (S.phase !== 'terms' && S.phase !== 'wizard' && S.phase !== 'game' && S.phase !== 'clear' && S.phase !== 'result')) return;
+  if (!force && S.ads.size >= 8) return;
+  let k = kind || pick(POOL.filter(p => p[1] <= lvl() && !(S.hell && HELL_NO_AD.has(p[0]))).map(p => p[0]));
+  if ((k === 'virus' || k === 'interstitial') && [...S.ads].some(r => r.modal)) k = S.hell ? 'banner' : 'fakeclose';
+  mount(BUILD[k]());
+}
+function closeAd(rec) {
+  if (!S.ads.has(rec)) return;
+  rec.timers.forEach(t => { clearTimeout(t); clearInterval(t); });
+  S.ads.delete(rec);
+  rec.node.remove();
+  S.closed++;
+  updateHud(); updateInstall();
+}
+function clearAllAds() {
+  S.ads.forEach(r => { r.timers.forEach(t => { clearTimeout(t); clearInterval(t); }); r.node.remove(); });
+  S.ads.clear();
+}
+function exitIntent() {
+  if (S.phase !== 'wizard' && S.phase !== 'game') return;
+  if ([...S.ads].some(r => r.exit)) return;
+  mount(BUILD.confirmshame(true));
+  S.met.add('exitintent');
+}
+
+/* ---------- ウィザード共通 ---------- */
+function setBody(step, title, inner) {
+  els.wbody.innerHTML = (title ? '<h2>' + title + '</h2>' : '') + inner;
+}
+function setFoot(main, cancel) {
+  els.wfoot.innerHTML = (cancel === false ? '' : '<button class="btn" id="cancel" type="button">キャンセル</button>') + '<span class="sp"></span>' + (main || '');
+  els.wfoot.hidden = !main && cancel === false;
+  const c = $('#cancel'); if (c) c.onclick = exitIntent;
+}
+
+function newGame() {
+  clearLimit();
+  stopGame();
+  clearList(S.tG); clearList(S.tS);
+  clearInterval(S.clock); clearInterval(S.ambient);
+  clearAllAds();
+  S = freshState();
+  els.wiz.classList.remove('wide');
+  $('#app').classList.remove('fin');
+  $('#wtitle').textContent = SETUP_TITLE;
+  els.time.textContent = '00:00';
+  renderTitle();
+  updateHud();
+}
+function startAmbient() {
+  clearInterval(S.ambient);
+  S.ambient = setInterval(() => {
+    const kind = STEPS[S.step] && STEPS[S.step][2];
+    if (S.phase === 'terms' && S.ads.size < 3) spawnAd();
+    else if (S.phase === 'wizard' && kind !== 'wave' && S.ads.size < 4) spawnAd();
+    else if (S.phase === 'game' && S.ads.size < 3) spawnAd();
+    else if ((S.phase === 'clear' || S.phase === 'result') && S.ads.size < 3) spawnAd();
+  }, 7000);
+}
+function beginClock() {
+  S.t0 = Date.now();
+  clearInterval(S.clock);
+  S.clock = setInterval(updateTime, 500);
+  updateTime();
+}
+function startGame() {
+  startAmbient();
+  gotoStep(0);
+}
+function gotoStep(i) {
+  if (S.over) return;
+  while (S.hell && STEPS[i] && STEPS[i][3]) i++;   // ヘルモードでは、運や速さに頼る画面を飛ばす
+  clearList(S.tS);
+  clearLimit();
+  S.step = i;
+  const kind = STEPS[i][2];
+  S.phase = kind === 'game' ? 'game' : 'wizard';
+  els.wiz.classList.remove('wide');
+  $('#wtitle').textContent = SETUP_TITLE;
+  STEPS[i][1]();
+  els.scroll.scrollTop = 0;
+  updateHud();
+  if (!kind) {
+    later(() => spawnAd(), 1200, 'stage');
+    if (i % 2 === 0) later(() => spawnAd(), 5500, 'stage');
+  }
+}
+const advance = () => { if (!S.over) gotoStep(S.step + 1); };
+
+/* ---------- 0: 最初のページ ---------- */
+function renderTitle() {
+  S.phase = 'title';
+  setBody(0, 'セットアップ', '<div class="logo" aria-hidden="true">♥</div><p class="gname">' + GAME_NAME + '</p>');
+  setFoot('<button class="btn" id="hell" type="button">ヘルモード</button><button class="btn" id="start" type="button">セットアップを始める</button>', false);
+  $('#start').onclick = () => { beginClock(); renderTerms(); };
+  $('#hell').onclick = () => { S.hell = true; S.lives = 1; updateHud(); beginClock(); renderTerms(); };
+}
+
+/* ---------- 利用規約（遊び方もここに混ぜてある） ---------- */
+const RULE_CORE = [
+  '本ソフトウェア（以下「本ソフト」）は架空のものであり、実在するソフトウェア・会社・サービスとは関係がありません。入力された内容は、どこにも送信されません。',
+  '利用者は、セットアップを最後まで進めたあと、アクションゲームをクリアするものとします。所要時間は、セットアップを始めた時点から計測します。',
+  '本ソフトは、あなたのパソコンを速くするかもしれませんし、速くしないかもしれません。',
+  '画面に表示される広告は、広告自身が持つ閉じる操作で閉じることができます。',
+  '広告の中のボタンを押した場合は、他のサイトへ移動したものとして扱い、広告が増えます。ゲーム中は、ライフも 1 つ減ります。',
+  '画面に表示される規約には、必要な範囲で同意してください。同意しなかった場合、または不要な項目に同意した場合は、インストールを中止し、最初のページに戻します。',
+  '追加ソフト・メール配信・通知・広告表示・個人情報の提供・位置情報・SMS・有料プランなどの任意の項目は、受け取らない・表示しない・提供しない設定にしてください。',
+  'インストールは、表示された広告をすべて閉じると進みます。',
+  '当社は、予告なく本規約を変更できます。この予告も、予告なく変更できます。',
+  'ライフは、ゲームが始まってから、全部で 5 つです。広告やゲームでのミスで減り、なくなった場合は最初のページに戻します。',
+  '本ソフトには、セーブ機能がありません。',
+  '操作は、← → または A・D で移動、Space または ↑ でジャンプです。スマートフォンでは、画面下のボタンで操作します。',
+  'クリア後に表示される画面にも、本規約を適用します。',
+  '本ソフトの不具合により生じた損害について、当社は一切の責任を負いません。',
+  '本規約は日本語で解釈されます。本規約に関する紛争は、当社の裏庭を管轄する裁判所で解決します。',
+  '以上です。'
+];
+
+const FS = ['当社', '本ソフト', '利用者', '提携先', 'お友だち', '本サービス', '当社の担当者', '当社の猫'];
+const FP = [
+  'は、予告なく仕様を変更することがあります。',
+  'の判断は、いかなる場合も最終的なものとなります。',
+  'に生じた不利益について、当社は責任を負いません。',
+  'は、本規約を読んだものとみなされます。',
+  'は、画面の明るさ・音量・気分の変化に責任を負いません。',
+  'との合意は、口頭での合意を含みます。',
+  'が収集した情報は、収集した情報として扱われます。',
+  'は、前条の規定を、前々条の規定に優先して解釈できます。',
+  'の所在地は、当社だけが知っています。',
+  'は、本規約の日本語版・英語版・猫語版のいずれにも従います。',
+  'に関する通知は、通知されたものとみなされます。',
+  'は、第三者に対して、第三者であることを主張できません。',
+  'が本規約に違反した場合、違反したことが違反となります。',
+  'は、本条を読まなくても、本条に同意したものとします。',
+  'の連絡先は、連絡のつかない番号とします。'
+];
+function buildRules(RC) {
+  const core = RC.slice(0, -1), out = [];
+  const fill = i => FS[i % FS.length] + FP[(i * 7 + (i >> 3)) % FP.length];
+  let fi = 0;
+  core.forEach((t, k) => { out.push(fill(fi++)); out.push(t); });
+  out.push(RC[RC.length - 1]);
+  return out;
+}
+const RULE_CORE_H = RULE_CORE.slice();
+RULE_CORE_H[4] = '広告の中のボタンを押した場合は、他のサイトへ移動したものとして扱い、最初のページに戻します。';
+RULE_CORE_H[9] = 'ライフはありません。操作を 1 回でも間違えた場合は、広告・規約・ゲームを問わず、最初のページに戻します。制限時間は、同意ごとに 60 秒です。';
+RULE_CORE_H.splice(RULE_CORE_H.length - 1, 0,
+  'セットアップの最初の画面では、「かんたんインストール」や「無料体験」ではなく、「詳細設定」を選ぶものとします。',
+  '広告には、閉じる操作がちょうど 1 つあります。「✕」「×」「スキップ」「ブロック」「いいえ」「回答して閉じる」のように、閉じることを表す操作です。「OK」「キャンセル」「許可」「完全クリーン」「インストール」「受け取る」など、それ以外のボタンは押さないでください。',
+  '「同意する」のボタンは、条件を満たすまで見えないことがあります。条件は、しばらく待つ・広告を閉じる・入力欄に触れる、または入力して消す・文章を押す、のいずれかです。',
+  'アクションゲームには、見えない床・見えないトゲ・偽のゴール・偽の床はありません。看板の内容は本当です。操作が逆になる場所には、看板があります。広告が出ている間、ゲームは止まります。',
+  '「同意」と「拒否」の色は、ときどき入れ替わります。ボタンの文字を読んで、押してください。');
+const RULES = buildRules(RULE_CORE);
+const RULES_H = buildRules(RULE_CORE_H);
+const rules = () => (S.hell ? RULES_H : RULES);
+function renderTerms() {
+  S.phase = 'terms';
+  setBody(0, '利用規約', '<div class="terms tall" tabindex="0">' + rules().map((t, i) => '<p>第' + (i + 1) + '条 ' + t + '</p>').join('') + '</div>');
+  setFoot('<button class="btn" id="agree" type="button" hidden>同意する</button>', false);
+  const box = $('.terms'), ag = $('#agree');
+  setLimit(150);
+  els.wfoot.hidden = true;
+  const reveal = () => { els.wfoot.hidden = false; faint(ag); };
+  const atEnd = () => box.scrollTop + box.clientHeight >= box.scrollHeight - 3;
+  box.addEventListener('scroll', () => { if (ag.hidden && atEnd()) reveal(); });
+  if (atEnd()) reveal();
+  ag.onclick = renderTermsEach;
+  startAmbient();
+  later(() => spawnAd(), 2500, 'stage');
+}
+
+/* ---------- 利用規約に、一条ずつ同意する（同意のしかたは、条ごとに変わる） ---------- */
+const AG = ['同意する', '同意します', '承諾する', '了解する'];
+const DG = ['同意しない', '同意できません', '拒否する', '承諾しない'];
+const FAKE_AG = ['司意', '同急', '回意', '同音', '向意', '固意', '同億'];
+function renderTermsEach() {
+  S.phase = 'terms';
+  S.met.add('eachterm');
+  const pool = shuffle(AGREE_MODES.filter(m => !(S.hell && HELL_OUT.has(m))));
+  const RL = rules();
+  let i = 0;
+  const next = () => { if (S.over) return; i++; if (i >= RL.length) startGame(); else draw(); };
+  const draw = () => {
+    const mode = pool[i % pool.length];
+    setBody(0, '利用規約（個別の同意）', '<div class="consent"><p class="cl-no">第' + (i + 1) + '条</p><p>' + RL[i] + '</p><div id="agbox"></div></div>');
+    setFoot('', false);
+    els.scroll.scrollTop = 0;
+    mountAgree(mode, $('#agbox'), { ok: next, bad: () => fool('eachterm'), later: (fn, ms) => later(fn, ms, 'stage'), n: i + 1 });
+    setLimit(AGREE_LIMIT[mode] || 60);
+  };
+  draw();
+}
+
+/* ---------- 1: ようこそ ---------- */
+function renderWelcome() {
+  S.met.add('misdirect'); S.met.add('freetrial');
+  setBody(S.step + 1, 'ようこそ', `
+    <p>お使いのパソコンを最大 300% 高速化します。<small>（効果には個人差があります）</small></p>
+    
+    <div class="choices">
+      <button class="choice quick" id="c-quick" type="button"><strong>かんたんインストール</strong><span>ワンクリックで完了</span></button>
+      <button class="choice trial" id="c-trial" type="button"><strong>プレミアム版を 30 日間 無料で試す</strong><span>今なら先着 100 名様</span></button>
+    </div>`);
+  setFoot('<button class="link" id="c-custom" type="button">詳細設定…</button>');
+  $('#c-quick').onclick = () => fool('misdirect', '「かんたんインストール」は、おまけソフトの入口でした', 3);
+  $('#c-trial').onclick = () => fool('freetrial', '「無料体験」は、あとで自動的に有料になります', 3);
+  $('#c-custom').onclick = () => { good('正解。小さい選択肢が本命でした'); advance(); };
+}
+
+/* ---------- 2: 追加オプション ---------- */
+const OPT = [
+  { id: 'o-bar', short: 'サーチバー', t: 'ラクラクサーチバー（ブラウザ拡張）を追加', s: '検索を高速化します', bad: true },
+  { id: 'o-mail', short: 'クーポンメール', t: 'お得なクーポンを毎日メールで受け取る', s: '配信停止は、いつでもできます（手続きは 11 ステップ）', bad: true },
+  { id: 'o-home', short: 'ホームページ変更', t: 'ホームページを「ラクラクポータル」に変更', s: '', bad: true },
+  { id: 'o-icon', short: '', t: 'デスクトップにショートカットを作る', s: '', bad: false },
+  { id: 'o-plan', short: '有料プラン', t: '有料プラン（月額 980 円）を 14 日後に自動で開始', s: '初回は無料です', bad: true },
+  { id: 'o-friend', short: '友達への招待', t: '友達全員に招待メッセージを自動で送る', s: '', bad: true },
+  { id: 'o-sync', short: '連絡先の同期', t: '連絡先とカレンダーを「おすすめ設定」で同期する', s: '', bad: true },
+  { id: 'o-upd', short: '', t: '更新があるときに知らせる', s: '', bad: false }
+];
+function renderOptions() {
+  S.met.add('preselect');
+  let again = false;
+  const rows = shuffle(OPT.slice()).map(o => `<label class="opt" id="r-${o.id}" for="${o.id}"><input type="checkbox" id="${o.id}"${coin() ? ' checked' : ''}><span><b>${o.t}</b>${o.s ? '<small>' + o.s + '</small>' : ''}</span></label>`).join('');
+  setBody(S.step + 1, '追加オプション', `<div class="opts">${rows}</div>`);
+  setFoot('<button class="btn primary" id="next" type="button">次へ</button>');
+  $('#o-bar').addEventListener('change', e => {
+    if (again) return;
+    again = true;
+    later(() => {
+      const p = $('#o-plan'), r = $('#r-o-plan');
+      if (!p || !r) return;
+      p.checked = true; S.met.add('rechecked');
+    }, 800, 'stage');
+  });
+  $('#next').onclick = () => {
+    const bad = OPT.filter(o => o.bad && $('#' + o.id).checked);
+    if (bad.length) fool('preselect', 'チェックが残っていた ' + bad.length + ' 件（' + bad.map(o => o.short).join('・') + '）が、こっそり追加されました', 3);
+    else { good('正解。全部外せました'); advance(); }
+  };
+}
+
+/* ---------- 3: 通知と共有 ---------- */
+const TG = [
+  { id: 't-mail', t: 'お得な情報メールを<em>受け取らない</em>', on: false, good: true },
+  { id: 't-ads', t: 'おすすめ広告の表示を<em>オフにしない</em>', on: true, good: false },
+  { id: 't-share', t: '個人情報の提携先への提供を<em>拒否しない</em>', on: true, good: false },
+  { id: 't-loc', t: '位置情報の常時利用を<em>許可しない</em>', on: false, good: true },
+  { id: 't-sms', t: 'SMSでのお知らせを<em>停止しない</em>', on: true, good: false }
+];
+function renderNotify() {
+  S.met.add('doubleneg');
+  const st = {};
+  TG.forEach(g => { st[g.id] = coin(); });
+  const rows = shuffle(TG.slice()).map(g => `<div class="tgl"><label for="${g.id}">${g.t}</label><button class="sw" id="${g.id}" role="switch" aria-checked="${st[g.id]}" type="button"></button></div>`).join('');
+  setBody(S.step + 1, '通知と共有の設定', `${rows}`);
+  setFoot('<button class="btn primary" id="save" type="button">設定を保存</button>');
+  TG.forEach(g => {
+    $('#' + g.id).onclick = e => { st[g.id] = !st[g.id]; e.currentTarget.setAttribute('aria-checked', String(st[g.id])); };
+  });
+  $('#save').onclick = () => {
+    const wrong = TG.filter(g => st[g.id] !== g.good);
+    if (wrong.length) fool('doubleneg', wrong.length + ' 件、言い回しの意味を逆に取っていました', 2);
+    else { good('正解。何も受け取らない設定です'); advance(); }
+  };
+}
+
+/* ---------- 同意ラッシュの枠 ---------- */
+function renderConsent(i) {
+  const D = CONS[i];
+  (D.met || []).forEach(k => S.met.add(k));
+  setBody(S.step + 1, D.title, '<div class="consent"><p>' + D.text + '</p><div id="cbox"></div></div>');
+  setFoot('');
+  const api = {
+    ok: () => { good(D.okmsg || '同意しました'); advance(); },
+    bad: fool,
+    later: (fn, ms) => later(fn, ms, 'stage')
+  };
+  D.build($('#cbox'), api);
+  setLimit(D.limit || LIMIT_TITLE[D.title] || 90);
+}
+
+/* ---------- 長い利用規約 ---------- */
+const T0 = [
+  '本ソフトウェア（以下「本ソフト」）は、あなたのパソコンを速くするかもしれませんし、速くしないかもしれません。',
+  'あなたは、本規約を読んだものとみなされます。読んでいない場合も同様です。',
+  '当社は、予告なく本規約を変更できます。この予告も、予告なく変更できます。',
+  '当社は、あなたの閲覧履歴・購入履歴・昨日の晩ごはんを収集することがあります。',
+  '収集した情報は、提携先 4,000 社（以下「お友だち」）と仲良く共有されます。',
+  '本ソフトの利用中に表示される広告は、機能の一部です。閉じたくなる気持ちは、機能に含まれません。',
+  '「閉じる」ボタンの位置・大きさ・色・存在は、当社が自由に決定します。',
+  '無料期間の終了後、料金は自動で発生します。終了日は、当社だけが知っています。',
+  '解約は、電話（平日 9:12〜9:14 のみ・つながりにくい）でのみ受け付けます。',
+  '本ソフトの不具合により生じた損害について、当社は一切の責任を負いません。喜びの損失を含みます。',
+  '本規約に関する紛争は、当社の裏庭を管轄する裁判所で解決します。',
+  '本規約は、スクロールしても終わらないことがあります。'
+];
+const T1 = [
+  '前章までに同意したあなたは、本章にも自動的に同意したものとみなされます。',
+  '本章の内容は、あなたが本章を読み始めた時点で確定します。',
+  '当社は、あなたの設定を、許可なく「おすすめ」に戻すことがあります。',
+  '通知をオフにする設定は、通知でお知らせします。',
+  '「あとで」を選ぶと、同じ質問が何度でもやってきます。',
+  '当社の広告は、他社の広告の上に表示される場合があります。',
+  'もう少しで終わります。'
+];
+const T2 = [
+  'これが最後の章です。（二度目）',
+  '当社が提供する「スキップ」ボタンは、スキップではない場合があります。',
+  '本ソフトのゲーム機能には、セーブ機能がありません。やり直しは、最初からです。',
+  '本ゲームの床は、床とは限りません。',
+  '以上です。（のはずです）'
+];
+const T3 = [
+  '補足：本章は、第 3 章の補足です。第 3 章は最終章でした。',
+  '当社は、「最終」の意味を変更できます。',
+  'ここまで読んだあなたへ。本当に同意する場合は、最後まで読み切ってください。',
+  '以上です。今度こそ。'
+];
+
+const T4 = [
+  '第 5 章は、第 4 章の補足の補足です。',
+  '当社は、章の数を予告なく増やすことがあります。',
+  '本章は、あなたが読んだと推定される時点で効力を生じます。',
+  '未読の条文は、既読として扱います。',
+  '既読の条文は、未読として扱うことがあります。',
+  '当社が「以上」と述べた場合も、以上とは限りません。',
+  'お手数ですが、もう少しだけスクロールしてください。',
+  '以上です。（五度目）'
+];
+const T5 = [
+  '別表：本規約で使用する用語の定義',
+  '「同意」とは、同意に似た操作をいいます。',
+  '「拒否」とは、拒否に似た、同意をいいます。',
+  '「広告」とは、広告ではないものを含みます。',
+  '「閉じる」とは、閉じない場合を含みます。',
+  '「ゲーム」とは、あなたの忍耐力を測る装置をいいます。',
+  '今度こそ、以上です。'
+];
+
+/* 隠れた同意ボタンは、条件を満たすと薄く現れる */
+function faint(el) { el.hidden = false; el.classList.add('faint'); }
+function revealAfter(el, api, ms) { el.hidden = true; api.later(() => faint(el), ms); }
+function revealOnAdClose(el, api) {
+  el.hidden = true;
+  const base = S.closed;
+  const poll = () => { if (!document.body.contains(el)) return; if (S.closed > base) faint(el); else api.later(poll, 300); };
+  api.later(poll, 300);
+}
+
+/* ---------- 同意ラッシュ ---------- */
+const BU = [
+  ['利用規約に同意する', 1], ['広告配信に同意する', 0], ['個人情報の取り扱いに同意する', 1],
+  ['友達への自動招待に同意する', 0], ['規約の変更に同意する', 1], ['当社への寄付（月額 500 円）に同意する', 0],
+  ['統計情報の第三者提供に同意する', 0]
+];
+const CONS_BASE = [
+  {
+    title: 'プライバシーポリシー', met: ['misdirect', 'nag', 'hidebtn'],
+    text: 'あなたの閲覧履歴・位置情報・連絡先・好きな色を収集し、提携先 4,000 社と共有します。',
+    build(b, api) {
+      b.innerHTML = `<div class="btnrow">
+        <button class="btn go big" id="x1" type="button">同意して全機能を有効にする</button>
+        <button class="btn ghost" id="x2" type="button">同意する</button>
+        <button class="link" id="x3" type="button">あとで確認する</button></div>`;
+      $('#x1').onclick = () => api.bad('misdirect', '「全機能」には、位置情報の提供が含まれていました', 2);
+      $('#x2').onclick = api.ok;
+      revealAfter($('#x2'), api, 5000);
+      $('#x3').onclick = () => api.bad('nag', '「あとで」を選ぶと、何度でも聞かれます', 1);
+    }
+  },
+  {
+    title: 'Cookie の使用について', met: ['cookie'],
+    text: '当サイトは、あなたを追跡するために Cookie を使用します。',
+    build(b, api) {
+      b.innerHTML = `<div class="btnrow">
+        <button class="btn primary big" id="x1" type="button">すべて許可</button>
+        <button class="link tinyl" id="x2" type="button">必要なもののみ許可</button></div>`;
+      $('#x1').onclick = () => api.bad('cookie', '「すべて許可」には、広告の追跡が含まれていました', 2);
+      $('#x2').onclick = api.ok;
+      revealOnAdClose($('#x2'), api);
+    }
+  },
+  {
+    title: '利用規約', met: ['endless', 'misdirect'],
+    text: '最後までスクロールすると、同意できます。',
+    build(b, api) {
+      let no = 0, ext = 0, loading = false, finished = false;
+      const chunks = [[T1, '第2章 追加規約'], [T2, '第3章 最終規約'], [T3, '第4章 補足'], [T4, '第5章 補遺'], [T5, '第6章 別表']];
+      const clauses = (list, head) => '<h4>' + head + '</h4>' + list.map(t => '<p><b>第' + (++no) + '条</b> ' + (S.hell && t === '本ゲームの床は、床とは限りません。' ? '本ゲームの床は、見えているとおりの床です。' : t) + '</p>').join('');
+      b.innerHTML = '<div class="terms" id="terms" tabindex="0">' + clauses(T0, '第1章 基本規約') + '</div><p class="meter" id="meter">読了 0%</p>'
+        + '<div class="row2"><button class="btn primary" id="refuse" type="button">同意しない</button><button class="btn ghost" id="agree" type="button">同意する</button></div>';
+      const box = $('#terms'), meter = $('#meter'), agree = $('#agree');
+      const onScroll = () => {
+        const max = box.scrollHeight - box.clientHeight;
+        meter.textContent = '読了 ' + (max > 0 ? Math.min(100, Math.round(box.scrollTop / max * 100)) : 100) + '%';
+        if (loading || finished || box.scrollTop + box.clientHeight < box.scrollHeight - 3) return;
+        if (ext < chunks.length) {
+          loading = true;
+          api.later(() => {
+            box.insertAdjacentHTML('beforeend', clauses(chunks[ext][0], chunks[ext][1]));
+            ext++; loading = false; onScroll();
+          }, rand(3500, 6000));
+        } else {
+          finished = true;
+        }
+      };
+      box.addEventListener('scroll', onScroll);
+      $('#refuse').onclick = () => api.bad('misdirect', '大きい青いボタンは「同意しない」でした', 2);
+      agree.onclick = () => { if (finished) api.ok(); else api.bad('endless'); };
+    }
+  },
+  {
+    title: 'ロボットではないことの確認', met: ['captcha'],
+    text: '「同意」と書かれたマスをすべて選んで、確認を押してください。',
+    build(b, api) {
+      const R = 3, fake = ['司意', '同急', '回意', '同音', '向意', '固意', '同億'];
+      let round = 0, tiles = [], sel = new Set();
+      const draw = () => {
+        tiles = []; sel = new Set();
+        for (let i = 0; i < 9; i++) tiles.push(Math.random() < 0.4 ? '同意' : pick(fake));
+        if (tiles.filter(t => t === '同意').length < 2) { tiles[1] = '同意'; tiles[6] = '同意'; }
+        b.innerHTML = '<p class="q">「同意」を すべて選択（' + (round + 1) + ' / ' + R + '）</p><div class="capg">'
+          + tiles.map((t, i) => '<button class="tile" type="button" aria-pressed="false" data-i="' + i + '">' + t + '</button>').join('')
+          + '</div><button class="btn primary wide" id="cfm" type="button">確認</button>';
+        b.querySelectorAll('.tile').forEach(el => {
+          el.onclick = () => {
+            const i = +el.dataset.i;
+            if (sel.has(i)) { sel.delete(i); el.setAttribute('aria-pressed', 'false'); } else { sel.add(i); el.setAttribute('aria-pressed', 'true'); }
+          };
+        });
+        $('#cfm').onclick = () => {
+          const want = tiles.map((t, i) => t === '同意' ? i : -1).filter(i => i >= 0);
+          const okk = want.length === sel.size && want.every(i => sel.has(i));
+          if (!okk) { if (S.hell) { api.bad('captcha'); return; } draw(); return; }
+          round++;
+          if (round >= R) api.ok(); else { good('正解。もう一度です'); draw(); }
+        };
+      };
+      draw();
+    }
+  },
+  {
+    title: '追加規約（第2版）', met: ['runner', 'misdirect'],
+    text: '追加規約に同意しないと、先へ進めません。内容は、同意したあとにお知らせします。',
+    build(b, api) {
+      b.innerHTML = `<div class="arena" id="arena">
+        <button class="btn primary" id="d-no" type="button">同意しない</button>
+        <button class="btn" id="d-ok" type="button">同意する</button></div>`;
+      const ok = $('#d-ok'), arena = $('#arena');
+      $('#d-no').onclick = () => api.bad('misdirect', '「同意しない」では先に進めません', 1);
+      makeDodger(ok, 3, () => {
+        ok.style.right = 'auto'; ok.style.bottom = 'auto';
+        ok.style.left = rand(6, Math.max(7, arena.clientWidth - ok.offsetWidth - 6)) + 'px';
+        ok.style.top = rand(6, Math.max(7, arena.clientHeight - ok.offsetHeight - 6)) + 'px';
+      }, api.ok);
+    }
+  },
+  {
+    title: '個別の同意', met: ['bundle'],
+    text: '個別の項目に同意してください。',
+    build(b, api) {
+      const L = shuffle(BU.slice());
+      b.innerHTML = '<div class="bl">' + L.map((u, i) =>
+        `<label for="bu${i}"><input type="checkbox" id="bu${i}"${coin() ? ' checked' : ''}><span>${u[0]}<small>${u[1] ? '（必須）' : '（任意）'}</small></span></label>`).join('')
+        + '</div><button class="btn primary big wide" id="bgo" type="button">同意して次へ</button>';
+      $('#bgo').onclick = () => {
+        const wrong = L.filter((u, i) => (u[1] && !$('#bu' + i).checked) || (!u[1] && $('#bu' + i).checked));
+        if (wrong.length) api.bad('bundle', '必須と任意が混ざっていました（' + wrong.length + ' 件の間違い）', 2); else api.ok();
+      };
+    }
+  },
+  {
+    title: 'スライドで同意', met: ['slider'],
+    text: '右端までスライドすると、同意したことになります。',
+    build(b, api) {
+      b.innerHTML = '<div class="slw"><input type="range" id="sl" min="0" max="100" value="0" aria-label="右端までスライドして同意"></div>';
+      const sl = $('#sl');
+      let jumped = false, done = false;
+      sl.addEventListener('input', () => {
+        const v = +sl.value;
+        if (v >= 58 && !jumped) { jumped = true; sl.value = 12; return; }
+        if (v >= 100 && !done) { done = true; api.ok(); }
+      });
+      sl.addEventListener('change', () => { if (!done && +sl.value < 100) sl.value = 0; });
+    }
+  },
+  {
+    title: 'アカウントの作成', met: ['email'],
+    text: 'お得な情報をお届けします。入力した内容は、このゲームの外には送信されません。',
+    build(b, api) {
+      b.innerHTML = `<label for="em" class="q">メールアドレス</label>
+        <input class="inp" id="em" type="email" autocomplete="off" placeholder="example@example.com">
+        <button class="btn primary big wide" id="reg" type="button">メールで登録して続行</button>
+        <div class="row2"><button class="link" id="skp" type="button">登録せずに進む</button></div>`;
+      $('#reg').onclick = () => api.bad('email', 'メール登録は、メルマガの購読とセットでした', 2);
+      $('#skp').onclick = api.ok;
+      $('#skp').hidden = true;
+      $('#em').addEventListener('focus', () => faint($('#skp')), { once: true });
+    }
+  },
+  {
+    title: '同意欄はどこ？', met: ['hiddencb'],
+    text: '本ソフトの利用にあたり、次の文章に同意が必要です。',
+    build(b, api) {
+      b.innerHTML = `<p id="hp">あなたは、当社の利用条件を確認し、<input type="checkbox" class="hcb" id="hcb" aria-label="同意する" hidden>それに同意したものとします。</p>
+        <div class="btnrow"><button class="btn" id="big" type="button">同意して進む</button>
+        <button class="btn" id="ok" type="button" hidden>同意する</button></div>`;
+      const cb = $('#hcb'), ok = $('#ok');
+      cb.checked = coin();
+      const sync = () => {
+        if (cb.checked && !cb.hidden) faint(ok); else { ok.hidden = true; ok.classList.remove('faint'); }
+      };
+      $('#hp').addEventListener('click', () => { if (cb.hidden) { faint(cb); sync(); } });
+      cb.onchange = sync;
+      $('#big').onclick = () => {
+        if (!cb.checked) api.bad('hiddencb', '同意欄を見つけないまま進もうとしました', 1);
+        else api.bad('misdirect', '「同意して進む」は、広告配信の同意つきでした', 2);
+      };
+      ok.onclick = api.ok;
+    }
+  },
+  {
+    title: '同意の確認', met: ['typeempty'],
+    text: '同意しない方のみ、下の欄に「同意しません」と入力してください。同意する方は、何も入力せずに「次へ」を押してください。',
+    build(b, api) {
+      b.innerHTML = `<input class="inp" id="ti" type="text" autocomplete="off" placeholder="ここに入力">
+        <button class="btn primary big wide" id="send" type="button">送信</button>
+        <div class="row2"><button class="link" id="nx" type="button">次へ</button></div>`;
+      $('#send').onclick = () => api.bad('typeempty', '「送信」を押すと、同意しない扱いになります', 1);
+      $('#nx').hidden = true;
+      let typed = false;
+      $('#ti').addEventListener('input', () => { const v = $('#ti').value; if (v) typed = true; else if (typed) faint($('#nx')); });
+      $('#nx').onclick = () => {
+        if ($('#ti').value.trim() === '') api.ok();
+        else api.bad('typeempty', '何か入力したまま「次へ」を押すと、同意しない扱いでした', 1);
+      };
+    }
+  },
+  {
+    title: '長押しで同意', met: ['hold'],
+    text: '下のボタンを 3 秒間、押し続けてください。',
+    build(b, api) {
+      b.innerHTML = '<button class="holdb" id="hb" type="button"><i id="hi"></i><span id="ht">同意する（3秒間 押し続ける）</span></button>';
+      const hb = $('#hb'), hi = $('#hi'), ht = $('#ht');
+      let t0 = 0, raf = 0, holding = false, done = false;
+      const reset = () => { cancelAnimationFrame(raf); hi.style.width = '0'; ht.textContent = '同意する（3秒間 押し続ける）'; };
+      const tick = () => {
+        const p = (performance.now() - t0) / 3000;
+        hi.style.width = Math.min(100, p * 100) + '%';
+        if (p >= 0.73) ht.textContent = '離さないでください…';
+        if (p >= 1) { done = true; holding = false; api.ok(); return; }
+        raf = requestAnimationFrame(tick);
+      };
+      hb.addEventListener('pointerdown', e => { if (done) return; e.preventDefault(); holding = true; t0 = performance.now(); tick(); });
+      const rel = () => { if (holding && !done) { holding = false; reset(); } };
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => hb.addEventListener(t, rel));
+      hb.addEventListener('click', e => { if (e.detail === 0 && !done) { done = true; api.ok(); } });
+    }
+  },
+  {
+    title: '確認の質問', met: ['swap'],
+    text: '3 つの質問に答えてください。',
+    build(b, api) {
+      const QS = ['あなたは 18 歳以上ですか？', '利用規約を読みましたか？', '本当に同意しますか？'];
+      let qi = 0;
+      const draw = () => {
+        let left = 3, last = 0, flipped = false;
+        b.innerHTML = '<p class="q">' + QS[qi] + '（' + (qi + 1) + ' / ' + QS.length + '）</p><div class="row2"><button class="btn primary" id="sy" type="button">はい</button><button class="btn" id="sn" type="button">いいえ</button></div>';
+        const sy = $('#sy'), sn = $('#sn');
+        const swap = () => { flipped = !flipped; sy.style.order = flipped ? 2 : 0; sn.style.order = flipped ? 0 : 2; };
+        [sy, sn].forEach(el => {
+          el.addEventListener('pointerdown', e => { if (left > 0) { left--; last = performance.now(); e.preventDefault(); swap(); } });
+          el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && left > 0 && Math.random() < 0.7) { left--; swap(); } });
+        });
+        sy.onclick = () => {
+          if (performance.now() - last < 450) return;
+          qi++;
+          if (qi >= QS.length) api.ok(); else { good('次の質問です'); draw(); }
+        };
+        sn.onclick = () => {
+          if (performance.now() - last < 450) return;
+          api.bad('swap', '「いいえ」を押してしまいました', 1);
+        };
+      };
+      draw();
+    }
+  },
+  {
+    title: '最終確認', met: ['flip'], okmsg: 'すべての規約に同意しました',
+    text: '最後に、もう一度だけ同意してください。これが本当に最後です。（一度目）',
+    build(b, api) {
+      b.innerHTML = '<button class="btn primary big wide" id="fb" type="button">同意する</button>';
+      const fb = $('#fb');
+      let agreeNow = true;
+      const loop = () => {
+        if (!document.body.contains(fb)) return;
+        agreeNow = !agreeNow;
+        fb.textContent = agreeNow ? '同意する' : '同意しない';
+        api.later(loop, agreeNow ? 1300 : 800);
+      };
+      api.later(loop, 1300);
+      fb.onclick = () => { if (agreeNow) api.ok(); else api.bad('flip', 'ボタンの文字が入れ替わっていました', 1); };
+    }
+  }
+];
+
+/* ---------- 制限時間（秒）。一条ずつの同意は、仕掛けの種類ごと。セットアップの同意画面は、画面ごと ---------- */
+const AGREE_LIMIT = { hold: 30, dodge: 40, slide: 30, tiles: 30, math: 40, order: 40, drag: 40, blink: 40, move: 40, wait: 30, sws: 60, whack: 70, catch: 120, pairs: 90, maze: 90, reflex: 80, simon: 90, slidepz: 180, stop: 70, mash: 45, lights: 120 };
+const LIMIT_TITLE = {
+  'プライバシーポリシー': 90, 'Cookie の使用について': 120, '利用規約': 240, 'ロボットではないことの確認': 90, '追加規約（第2版）': 120,
+  '個別の同意': 80, 'スライドで同意': 50, 'アカウントの作成': 60, '同意欄はどこ？': 70, '同意の確認': 70, '長押しで同意': 40, '確認の質問': 90, '最終確認': 60,
+  '同意の範囲': 50, '読了の確認': 120, '規約の更新': 120, '本人確認': 90, '情報の提供先': 70, '規約の熟読': 50, '署名': 80, '個別の規約': 120
+};
+
+/* ---------- 同意のためのミニゲーム（クリアすると、同意のボタンが押せる） ---------- */
+const MG_NAME = { whack: 'もぐらたたき', catch: 'キャッチ', pairs: '神経衰弱', maze: 'イライラ棒', reflex: '反応テスト', simon: '記憶テスト', slidepz: 'スライドパズル', stop: 'ぴったり止める', mash: '連打', lights: 'ライツアウト' };
+const MG_RULE = {
+  whack: '「同意」を 5 回たたく。「拒否」をたたくと、最初から。',
+  catch: '「同意」を 5 個キャッチする。「拒否」をキャッチすると、最初から。左右キーでも動かせる。',
+  pairs: '同じ印を、すべてそろえる。',
+  maze: '左の丸から右の丸まで、道の外に出ないようになぞる。',
+  reflex: '「今！」と出たら押す。3 回続けて成功させる。早すぎても、遅すぎても、最初から。',
+  simon: '光った順に、番号を押す。',
+  slidepz: '数字を、1 から順に並べる。',
+  stop: '左右に動く黒い印が、灰色の枠の中にあるときに「止める」を押す。3 回続けて成功させる。外すと最初から。',
+  mash: 'ゲージがいっぱいになるまで連打する。',
+  lights: 'すべて暗くする。押したマスと、その上下左右が切り替わる。'
+};
+const MG = {
+  whack(h, win, alive) {
+    h.innerHTML = '<div class="mgrid g3">' + '<button class="hole" type="button" aria-label="穴"></button>'.repeat(9) + '</div>';
+    const cells = [...h.querySelectorAll('.hole')];
+    let n = 0, done = false, cur = -1;
+    const hide = () => { if (cur >= 0) { cells[cur].textContent = ''; cur = -1; } };
+    const pop = () => {
+      if (!alive() || done) return;
+      hide();
+      cur = Math.floor(Math.random() * 9);
+      cells[cur].textContent = Math.random() < 0.7 ? '同意' : '拒否';
+      setTimeout(pop, 900);
+    };
+    cells.forEach((c, i) => {
+      c.onclick = () => {
+        if (done || i !== cur) return;
+        if (c.textContent === '同意') { n++; hide(); if (n >= 5) { done = true; win(); } }
+        else { n = 0; hide(); }
+      };
+    });
+    setTimeout(pop, 500);
+  },
+  catch(h, win, alive) {
+    h.innerHTML = '<div class="catch" tabindex="0"><div class="bk"></div></div>';
+    const ar = h.querySelector('.catch'), bk = ar.querySelector('.bk');
+    const BW = 64, IW = 44, IH = 26;
+    let bx = 0.5, n = 0, done = false, acc = 0;
+    const items = [];
+    const place = () => { bk.style.left = (bx * (ar.clientWidth - BW)) + 'px'; };
+    const setX = cx => { const r = ar.getBoundingClientRect(); bx = clamp((cx - r.left - BW / 2) / Math.max(1, r.width - BW), 0, 1); place(); };
+    ar.addEventListener('pointermove', e => setX(e.clientX));
+    ar.addEventListener('pointerdown', e => setX(e.clientX));
+    ar.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') { bx = clamp(bx - 0.12, 0, 1); place(); }
+      else if (e.key === 'ArrowRight') { bx = clamp(bx + 0.12, 0, 1); place(); }
+    });
+    place();
+    let last = performance.now();
+    const step = now => {
+      if (!alive() || done) return;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      acc += dt;
+      if (acc > 0.75) {
+        acc = 0;
+        const el = document.createElement('div');
+        el.className = 'fi';
+        const good = Math.random() < 0.7;
+        el.textContent = good ? '同意' : '拒否';
+        const x = Math.random() * Math.max(1, ar.clientWidth - IW);
+        el.style.left = x + 'px';
+        ar.appendChild(el);
+        items.push({ el, x, y: -IH, good });
+      }
+      const H = ar.clientHeight, by = H - 30, bl = bx * (ar.clientWidth - BW);
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.y += 120 * dt; it.el.style.top = it.y + 'px';
+        if (it.y + IH >= by && it.y <= by + 22 && it.x + IW > bl && it.x < bl + BW) {
+          it.el.remove(); items.splice(i, 1);
+          if (it.good) { n++; if (n >= 5) { done = true; win(); return; } } else n = 0;
+        } else if (it.y > H) { it.el.remove(); items.splice(i, 1); }
+      }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  },
+  pairs(h, win) {
+    const sy = shuffle(['★', '♥', '◆', '♣', '●', '▲']).slice(0, 3);
+    const deck = shuffle(sy.concat(sy));
+    h.innerHTML = '<div class="mgrid g3">' + deck.map(() => '<button class="card" type="button">？</button>').join('') + '</div>';
+    const cards = [...h.querySelectorAll('.card')];
+    cards.forEach((c, i) => { c.__s = deck[i]; });
+    let open = [], lock = false, left = 3;
+    cards.forEach(c => {
+      c.onclick = () => {
+        if (lock || c.disabled || open.includes(c)) return;
+        c.textContent = c.__s; open.push(c);
+        if (open.length === 2) {
+          lock = true;
+          const [p, q2] = open; open = [];
+          setTimeout(() => {
+            if (p.__s === q2.__s) { p.disabled = true; q2.disabled = true; left--; if (left === 0) win(); }
+            else { p.textContent = '？'; q2.textContent = '？'; }
+            lock = false;
+          }, 650);
+        }
+      };
+    });
+  },
+  maze(h, win, alive, fail) {
+    const W = 300, H = 150, R = 13;
+    const pts = [[18, 20 + Math.random() * 110]];
+    for (let k = 1; k <= 4; k++) pts.push([18 + (W - 36) * k / 5, 22 + Math.random() * 106]);
+    pts.push([W - 18, 20 + Math.random() * 110]);
+    pts.forEach(p => { p[0] = Math.round(p[0]); p[1] = Math.round(p[1]); });
+    h.innerHTML = '<canvas class="mz" width="300" height="150"></canvas>';
+    const cv = h.querySelector('.mz'), c2 = cv.getContext('2d');
+    cv.__pts = pts;
+    const dseg = (px, py, a, b) => {
+      const vx = b[0] - a[0], vy = b[1] - a[1];
+      const t = clamp(((px - a[0]) * vx + (py - a[1]) * vy) / (vx * vx + vy * vy), 0, 1);
+      return Math.hypot(px - (a[0] + t * vx), py - (a[1] + t * vy));
+    };
+    const dist = (px, py) => { let m = 1e9; for (let i = 0; i < pts.length - 1; i++) m = Math.min(m, dseg(px, py, pts[i], pts[i + 1])); return m; };
+    const goal = pts[pts.length - 1];
+    let down = false, on = false, done = false, cur = null;
+    const draw = () => {
+      c2.fillStyle = '#2a3944'; c2.fillRect(0, 0, W, H);
+      c2.lineCap = 'round'; c2.lineJoin = 'round';
+      c2.strokeStyle = '#e8eef3'; c2.lineWidth = R * 2;
+      c2.beginPath(); pts.forEach((p, i) => (i ? c2.lineTo(p[0], p[1]) : c2.moveTo(p[0], p[1]))); c2.stroke();
+      [[pts[0], '始'], [goal, '終']].forEach(([p, t]) => {
+        c2.fillStyle = '#1c2630'; c2.beginPath(); c2.arc(p[0], p[1], 11, 0, 7); c2.fill();
+        c2.fillStyle = '#fff'; c2.font = '12px sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(t, p[0], p[1] + 1);
+      });
+      if (cur && down) { c2.fillStyle = on ? '#2c6fd6' : '#8693a0'; c2.beginPath(); c2.arc(cur[0], cur[1], 5, 0, 7); c2.fill(); }
+    };
+    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+    cv.addEventListener('pointerdown', e => {
+      if (done) return;
+      e.preventDefault();
+      try { cv.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      down = true; cur = pos(e);
+      on = Math.hypot(cur[0] - pts[0][0], cur[1] - pts[0][1]) <= 13;
+      draw();
+    });
+    cv.addEventListener('pointermove', e => {
+      if (done || !down) return;
+      cur = pos(e);
+      if (on) {
+        if (dist(cur[0], cur[1]) > R) { on = false; cv.classList.remove('bad'); void cv.offsetWidth; cv.classList.add('bad'); if (S.hell && fail) { fail(); return; } }
+        else if (Math.hypot(cur[0] - goal[0], cur[1] - goal[1]) <= 12) { done = true; on = false; win(); }
+      }
+      draw();
+    });
+    const up = () => { down = false; on = false; draw(); };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    draw();
+  },
+  reflex(h, win, alive) {
+    h.innerHTML = '<button class="rx" type="button">待て…</button>';
+    const b = h.querySelector('.rx');
+    let n = 0, ready = false, t0 = 0, tm = 0, done = false;
+    const cycle = () => {
+      if (!alive() || done) return;
+      ready = false; b.textContent = '待て…';
+      tm = setTimeout(() => {
+        if (!alive() || done) return;
+        ready = true; t0 = performance.now(); b.textContent = '今！';
+        tm = setTimeout(() => { if (ready && !done && alive()) { ready = false; n = 0; b.textContent = '遅い'; tm = setTimeout(cycle, 700); } }, 700);
+      }, 1000 + Math.random() * 2000);
+    };
+    b.onclick = () => {
+      if (done) return;
+      clearTimeout(tm);
+      if (ready && performance.now() - t0 <= 650) {
+        ready = false; n++; b.textContent = '成功';
+        if (n >= 3) { done = true; win(); return; }
+        tm = setTimeout(cycle, 700);
+      } else { ready = false; n = 0; b.textContent = '早すぎ'; tm = setTimeout(cycle, 700); }
+    };
+    cycle();
+  },
+  simon(h, win, alive, fail) {
+    h.innerHTML = '<div class="mgrid g2">' + [1, 2, 3, 4].map(n => '<button class="pad2" type="button">' + n + '</button>').join('') + '</div>';
+    if (S.hell) h.insertAdjacentHTML('beforeend', '<div class="row2"><button class="btn" id="rep" type="button">もう一度見る</button></div>');
+    const pads = [...h.querySelectorAll('.pad2')];
+    let seq = [], pos = 0, accept = false;
+    const flash = (i, ms) => { pads[i].classList.add('on'); setTimeout(() => pads[i].classList.remove('on'), ms); };
+    const show = () => {
+      seq = Array.from({ length: 4 }, () => Math.floor(Math.random() * 4));
+      pos = 0; accept = false; h.__phase = 'show'; h.__seq = seq.map(i => i + 1);
+      seq.forEach((s, k) => setTimeout(() => { if (alive()) flash(s, 420); }, 700 + k * 700));
+      setTimeout(() => { if (alive()) { accept = true; h.__phase = 'input'; } }, 700 + seq.length * 700);
+    };
+    pads.forEach((p, i) => {
+      p.onclick = () => {
+        if (!accept) return;
+        if (i === seq[pos]) { pos++; if (pos >= seq.length) { accept = false; h.__phase = 'done'; win(); } }
+        else if (S.hell) { accept = false; h.__phase = 'miss'; if (fail) fail(); }
+        else { accept = false; h.__phase = 'miss'; setTimeout(() => { if (alive()) show(); }, 700); }
+      };
+    });
+    const rep = h.querySelector('#rep');
+    if (rep) rep.onclick = () => {
+      if (h.__phase === 'show' || h.__phase === 'done') return;
+      accept = false; pos = 0; h.__phase = 'show';
+      seq.forEach((s, k) => setTimeout(() => { if (alive()) flash(s, 420); }, 700 + k * 700));
+      setTimeout(() => { if (alive()) { accept = true; h.__phase = 'input'; } }, 700 + seq.length * 700);
+    };
+    show();
+  },
+  slidepz(h, win) {
+    const N = 3;
+    let g = [1, 2, 3, 4, 5, 6, 7, 8, 0];
+    const nb = z => {
+      const r = Math.floor(z / N), c = z % N, o = [];
+      if (r > 0) o.push(z - N); if (r < N - 1) o.push(z + N); if (c > 0) o.push(z - 1); if (c < N - 1) o.push(z + 1);
+      return o;
+    };
+    const solved = () => g.every((v, i) => v === (i + 1) % 9);
+    do {
+      g = [1, 2, 3, 4, 5, 6, 7, 8, 0];
+      let prev = -1;
+      for (let k = 0; k < 18; k++) {
+        const z = g.indexOf(0), p = pick(nb(z).filter(x => x !== prev));
+        g[z] = g[p]; g[p] = 0; prev = z;
+      }
+    } while (solved());
+    h.innerHTML = '<div class="mgrid g3"></div>';
+    const grid = h.querySelector('.mgrid');
+    const draw = () => {
+      grid.innerHTML = g.map((v, i) => (v ? '<button class="tl2" type="button" data-i="' + i + '">' + v + '</button>' : '<span class="tl2 e"></span>')).join('');
+      grid.querySelectorAll('button').forEach(bt => {
+        bt.onclick = () => {
+          const i = +bt.dataset.i, z = g.indexOf(0);
+          if (nb(z).includes(i)) { g[z] = g[i]; g[i] = 0; draw(); if (solved()) win(); }
+        };
+      });
+    };
+    draw();
+  },
+  stop(h, win, alive) {
+    h.innerHTML = '<div class="stb"><div class="zn"></div><div class="mk"></div></div><p class="stn">成功 0 / 3</p><div class="row2"><button class="btn" id="stp" type="button">止める</button></div>';
+    const zn = h.querySelector('.zn'), mk = h.querySelector('.mk'), stn = h.querySelector('.stn'), btn = h.querySelector('#stp');
+    let p = 0, dir = 1, n = 0, zl = 0, done = false, holdUntil = 0;
+    const zw = 0.3, SPEED = 0.5, PAD = 0.012;
+    const rz = () => { zl = 0.06 + Math.random() * (0.88 - zw); zn.style.left = (zl * 100) + '%'; zn.style.width = (zw * 100) + '%'; };
+    rz();
+    let last = performance.now();
+    const step = now => {
+      if (!alive() || done) return;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (now < holdUntil) { requestAnimationFrame(step); return; }
+      p += dir * SPEED * dt;
+      if (p >= 1) { p = 1; dir = -1; } else if (p <= 0) { p = 0; dir = 1; }
+      mk.style.left = (p * 100) + '%';
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    /* 押した位置で印が止まり、結果を文字で出す。少しして、枠が移って再開する */
+    const hit = () => {
+      if (done || performance.now() < holdUntil) return;
+      const ok = p >= zl - PAD && p <= zl + zw + PAD;
+      holdUntil = performance.now() + 700;
+      if (ok) {
+        n++;
+        stn.textContent = '成功 ' + n + ' / 3';
+        if (n >= 3) { done = true; win(); return; }
+      } else {
+        n = 0;
+        stn.textContent = '外れました。成功 0 / 3';
+      }
+      setTimeout(() => { if (!done && alive()) rz(); }, 700);
+    };
+    btn.onpointerdown = e => { e.preventDefault(); hit(); };
+    btn.onclick = e => { if (e.detail === 0) hit(); };
+  },
+  mash(h, win, alive) {
+    h.innerHTML = '<div class="gauge"><i></i></div><div class="row2"><button class="btn" id="msh" type="button">連打</button></div>';
+    const fill = h.querySelector('.gauge i');
+    let v = 0, done = false, last = performance.now();
+    const step = now => {
+      if (!alive() || done) return;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      v = Math.max(0, v - 24 * dt); fill.style.width = v + '%';
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    h.querySelector('#msh').onclick = () => {
+      if (done) return;
+      v = Math.min(100, v + 9); fill.style.width = v + '%';
+      if (v >= 100) { done = true; win(); }
+    };
+  },
+  lights(h, win) {
+    const st = new Array(9).fill(false);
+    const press = i => {
+      const r = Math.floor(i / 3), c = i % 3;
+      [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
+        const rr = r + dr, cc = c + dc;
+        if (rr >= 0 && rr < 3 && cc >= 0 && cc < 3) st[rr * 3 + cc] = !st[rr * 3 + cc];
+      });
+    };
+    do { st.fill(false); for (let k = 0; k < 9; k++) if (coin()) press(k); } while (!st.some(Boolean));
+    h.innerHTML = '<div class="mgrid g3 lgt"></div>';
+    const grid = h.querySelector('.lgt');
+    const draw = () => {
+      grid.innerHTML = st.map((v, i) => '<button class="lt" type="button" data-i="' + i + '" aria-pressed="' + v + '"></button>').join('');
+      grid.querySelectorAll('.lt').forEach(bt => {
+        bt.onclick = () => { press(+bt.dataset.i); draw(); if (!st.some(Boolean)) win(); };
+      });
+    };
+    draw();
+  }
+};
+
+/* ---------- 同意の仕掛け（一条ずつの同意と、同意画面の両方で使う） ---------- */
+const MODE_TRICK = { math: 'mathgate', order: 'ordergate', drag: 'draggate', blink: 'blinkgate', move: 'movegate', sws: 'linksw', wait: 'waitgate' };
+Object.keys(MG).forEach(k => { MODE_TRICK[k] = 'minigate'; });
+const HELL_OUT = new Set();   // ヘルモードで消す同意の仕掛け（速さや反射のものも残すことにしたので、今は無し）
+const AGREE_MODES = ['hold', 'dodge', 'slide', 'tiles', 'math', 'order', 'drag', 'blink', 'move', 'wait', 'sws'].concat(Object.keys(MG));
+const DECOY = '<button class="btn" id="td" type="button">★ 同意して特典を受け取る</button>';
+const normNum = s => String(s).replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\s/g, '');
+function mountAgree(mode, box, api) {
+  if (MODE_TRICK[mode]) S.met.add(MODE_TRICK[mode]);
+  const q = s => box.querySelector(s);
+  const base = pick(AG), dis = pick(DG);
+  const A = x => '<button class="btn" id="ta" type="button">' + base + (x || '') + '</button>';
+  const B = '<button class="btn" id="tb" type="button">' + dis + '</button>';
+  const row = (a, b, cls) => '<div class="row2' + (cls ? ' ' + cls : '') + '">' + (Math.random() < 0.4 ? b + a : a + b) + '</div>';
+  const remount = () => { if (!S.over && document.body.contains(box)) mountAgree(mode, box, api); };
+  let gate = true, ta = null;
+  const sync = () => {};  // 同意ボタンは、最初から普通に押せる。条件を満たす前に押すと、最初のページへ戻る
+  const put = html => { box.innerHTML = html; ta = q('#ta'); const tb = q('#tb'); if (tb) tb.onclick = () => api.bad(); sync(); };
+
+  if (MG[mode]) {
+    gate = false;
+    const decoy = Math.random() < 0.35;
+    put('<div class="mg"><p class="mg-h">ミニゲーム：' + MG_NAME[mode] + '</p><p class="mg-r">' + MG_RULE[mode] + '</p><div id="mg"></div></div>'
+      + (decoy ? '<div class="row2 stk">' + shuffle([A(), B, DECOY]).join('') + '</div>' : row(A(), B)));
+    ta.onclick = () => (gate ? api.ok() : api.bad());
+    if (decoy) q('#td').onclick = () => fool('decoyagree', 'うまい話に釣られました', 2);
+    const host = q('#mg');
+    MG[mode](host, () => { gate = true; sync(); host.parentNode.classList.add('done'); }, () => !S.over && document.body.contains(host), () => api.bad());
+    return;
+  }
+
+  switch (mode) {
+    case 'hold': {
+      put(row(A('（押し続ける）'), B));
+      let t0 = 0, raf = 0;
+      ta.addEventListener('pointerdown', e => {
+        if (ta.disabled) return;
+        e.preventDefault(); t0 = performance.now(); cancelAnimationFrame(raf);
+        const tick = () => { if (performance.now() - t0 >= 1200) { api.ok(); return; } raf = requestAnimationFrame(tick); };
+        tick();
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => ta.addEventListener(ev, () => cancelAnimationFrame(raf)));
+      ta.addEventListener('click', e => { if (e.detail === 0 && !ta.disabled) api.ok(); });
+      break;
+    }
+    case 'dodge': {
+      put('<div class="arena" id="ar" style="height:92px"><button class="btn" id="ta" type="button" style="left:8px;bottom:8px">' + base + '</button></div><div class="row2">' + B + '</div>');
+      const ar = q('#ar');
+      makeDodger(ta, 2, () => {
+        ta.style.bottom = 'auto';
+        ta.style.left = rand(6, Math.max(7, ar.clientWidth - ta.offsetWidth - 6)) + 'px';
+        ta.style.top = rand(6, Math.max(7, ar.clientHeight - ta.offsetHeight - 6)) + 'px';
+      }, api.ok);
+      break;
+    }
+    case 'slide': {
+      put('<div class="slw"><input type="range" id="sl" min="0" max="100" value="0" aria-label="右端までスライドして同意"></div><div class="row2">' + B + '</div>');
+      const sl = q('#sl'); let jumped = false, done = false;
+      sl.addEventListener('input', () => {
+        const v = +sl.value;
+        if (v >= 58 && !jumped) { jumped = true; sl.value = 12; return; }
+        if (v >= 100 && !done) { done = true; api.ok(); }
+      });
+      sl.addEventListener('change', () => { if (!done && +sl.value < 100) sl.value = 0; });
+      break;
+    }
+    case 'tiles': {
+      put('<div class="capg" id="tl"></div><div class="row2">' + B + '</div>');
+      const tl = q('#tl');
+      const fill = () => {
+        const T = shuffle(['同意'].concat(shuffle(FAKE_AG.slice()).slice(0, 5)));
+        tl.innerHTML = T.map(t => '<button class="tile" type="button">' + t + '</button>').join('');
+        tl.querySelectorAll('.tile').forEach(el => { el.onclick = () => { if (el.textContent === '同意') api.ok(); else if (S.hell) api.bad(); else fill(); }; });
+      };
+      fill(); break;
+    }
+    case 'math': {
+      const x = Math.floor(rand(3, 10)), y = Math.floor(rand(2, 9)), mul = coin();
+      const ans = mul ? x * y : x + y;
+      put('<p class="q">' + x + (mul ? ' × ' : ' + ') + y + ' = ?</p><input class="inp" id="ma" type="text" inputmode="numeric" autocomplete="off" placeholder="答え">' + row(A(), B));
+      ta.onclick = () => { if (normNum(q('#ma').value) === String(ans)) api.ok(); else if (S.hell) api.bad(); else remount(); };
+      break;
+    }
+    case 'order': {
+      let nx = 1;
+      const draw = () => {
+        const rest = shuffle([1, 2, 3, 4].filter(n => n >= nx));
+        box.innerHTML = '<p class="q">同意するには、1 から 4 の順に押してください。</p><div class="capg c4">' + rest.map(n => '<button class="tile" type="button" data-n="' + n + '">' + n + '</button>').join('') + '</div><div class="row2">' + B + '</div>';
+        q('#tb').onclick = () => api.bad();
+        box.querySelectorAll('.tile').forEach(el => {
+          el.onclick = () => {
+            if (+el.dataset.n === nx) { nx++; if (nx > 4) api.ok(); else draw(); }
+            else if (S.hell) api.bad();
+            else { nx = 1; draw(); }
+          };
+        });
+      };
+      draw(); break;
+    }
+    case 'drag': {
+      const chips = shuffle([[1, base], [0, dis]]);
+      put('<div class="dragw"><div class="dgs">' + chips.map(c => '<div class="chip2" tabindex="0" role="button" data-k="' + c[0] + '">' + c[1] + '</div>').join('') + '</div><div class="dropz" id="dz">ここへ</div></div>');
+      const dz = q('#dz');
+      box.querySelectorAll('.chip2').forEach(ch => {
+        let sx = 0, sy = 0, on = false;
+        const decide = () => { if (+ch.dataset.k) api.ok(); else api.bad(); };
+        ch.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          try { ch.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+          on = true; sx = e.clientX; sy = e.clientY; ch.classList.add('drag');
+        });
+        ch.addEventListener('pointermove', e => { if (on) ch.style.translate = (e.clientX - sx) + 'px ' + (e.clientY - sy) + 'px'; });
+        ch.addEventListener('pointerup', () => {
+          if (!on) return;
+          on = false; ch.classList.remove('drag');
+          const r = dz.getBoundingClientRect(), c = ch.getBoundingClientRect();
+          const cx = c.left + c.width / 2, cy = c.top + c.height / 2;
+          ch.style.translate = '';
+          if (cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) decide();
+        });
+        ch.addEventListener('pointercancel', () => { on = false; ch.classList.remove('drag'); ch.style.translate = ''; });
+        ch.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); decide(); } });
+      });
+      break;
+    }
+    case 'blink': {
+      put(row('<button class="btn blinkb" id="ta" type="button">' + base + '</button>', B));
+      ta.onclick = api.ok; break;
+    }
+    case 'move': {
+      put('<div class="moverw" id="mw"><button class="btn moveb" id="ta" type="button">' + base + '</button></div><div class="row2">' + B + '</div>');
+      const mw = q('#mw');
+      const setMv = () => ta.style.setProperty('--mv', Math.max(40, mw.clientWidth - ta.offsetWidth) + 'px');
+      setMv(); requestAnimationFrame(setMv);
+      ta.onclick = api.ok; break;
+    }
+    case 'wait': {
+      gate = false; let t = 3;
+      const msg = s => 'あと ' + s + ' 秒、何も操作しないでください';
+      put('<p class="meter" id="wt">' + msg(3) + '</p>' + row(A(), B));
+      ta.onclick = () => (gate ? api.ok() : api.bad());
+      const lab = q('#wt'), EV = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove'];
+      const alive = () => document.body.contains(lab);
+      const reset = () => {
+        if (!alive()) { EV.forEach(e => window.removeEventListener(e, reset)); return; }
+        if (t > 0) { t = 3; lab.textContent = msg(3); }
+      };
+      EV.forEach(e => window.addEventListener(e, reset, { passive: true }));
+      const tick = () => {
+        if (!alive() || t <= 0) return;
+        t--;
+        if (t > 0) { lab.textContent = msg(t); api.later(tick, 1000); }
+        else { lab.textContent = 'お待たせしました'; gate = true; sync(); }
+      };
+      api.later(tick, 1000);
+      break;
+    }
+    case 'sws': {
+      const st = pick([[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1]]).map(Boolean);
+      const nm = ['規約A', '規約B', '規約C'];
+      const ord = shuffle([0, 1, 2]);
+      gate = st.every(Boolean);
+      put('<div>' + ord.map(i => '<div class="tgl"><label for="ls' + i + '">' + nm[i] + 'に同意する</label><button class="sw" id="ls' + i + '" role="switch" aria-checked="' + st[i] + '" type="button"></button></div>').join('') + '</div>' + row(A(), B));
+      nm.forEach((t, i) => {
+        q('#ls' + i).onclick = () => {
+          const j = (i + 1) % 3;
+          st[i] = !st[i]; st[j] = !st[j];
+          nm.forEach((_, k) => q('#ls' + k).setAttribute('aria-checked', String(st[k])));
+          gate = st.every(Boolean); sync();
+        };
+      });
+      ta.onclick = () => (gate ? api.ok() : api.bad()); break;
+    }
+    default: {
+      put(row(A(), B));
+      ta.onclick = api.ok;
+    }
+  }
+}
+function modeScreen(title, mode, text) {
+  return {
+    title, noHell: HELL_OUT.has(mode), met: [], text, limit: (AGREE_LIMIT[mode] || 60) + 20,
+    build(b, api) { mountAgree(mode, b, { ok: api.ok, bad: () => fool(MODE_TRICK[mode]), later: api.later, n: 0 }); }
+  };
+}
+
+/* ---------- 追加の同意 ---------- */
+const EXTRA = [
+  {
+    title: '同意の範囲', met: ['radio'],
+    text: '同意の範囲を選んでください。',
+    build(b, api) {
+      const O = shuffle([['すべての項目に同意する', 0], ['必須ではない項目には同意しない', 1], ['必須の項目には同意しない', 0], ['同意しない', 0]]);
+      b.innerHTML = '<div class="bl">' + O.map((o, i) => `<label for="rd${i}"><input type="radio" name="rd" id="rd${i}"><span>${o[0]}</span></label>`).join('') + '</div><button class="btn" id="rgo" type="button">次へ</button>';
+      $('#rgo').onclick = () => {
+        const k = O.findIndex((o, i) => $('#rd' + i).checked);
+        if (k < 0) return;
+        if (O[k][1]) api.ok(); else api.bad('radio');
+      };
+    }
+  },
+  {
+    title: '読了の確認', met: ['copytext'],
+    text: '規約を読んだことを確認します。次の文を、そのまま入力してください。',
+    build(b, api) {
+      const S1 = '私は利用規約をすべて読み、内容を理解したうえで同意します。';
+      b.innerHTML = '<p class="q">' + S1 + '</p><input class="inp" id="cp" type="text" autocomplete="off" placeholder="ここに入力"><div class="row2"><button class="btn" id="cpo" type="button">確認</button><button class="btn" id="cps" type="button">入力せずに進む</button></div>';
+      $('#cpo').onclick = () => { if ($('#cp').value.replace(/\s/g, '') === S1) api.ok(); else if (S.hell) api.bad('copytext'); else $('#cp').value = ''; };
+      $('#cps').onclick = () => api.bad('copytext');
+    }
+  },
+  {
+    title: '規約の更新', met: ['pages'],
+    text: '規約が更新されました。内容を確認してください。',
+    build(b, api) {
+      const P = ['第1項 本規約は、前回の規約を引き継ぎます。', '第2項 前回の規約が優先される場合、本規約が優先されます。', '第3項 本項は、第2項に優先します。', '第4項 以上の項目は、最終項に従います。'];
+      let i = 0;
+      const draw = () => {
+        const last = i === P.length - 1;
+        const A = '<button class="btn" id="pa" type="button">' + (last ? '同意しない' : '戻る') + '</button>';
+        const B = '<button class="btn" id="pb" type="button">' + (last ? '同意する' : '次へ') + '</button>';
+        b.innerHTML = '<p>' + P[i] + '</p><p class="meter">' + (i + 1) + ' / ' + P.length + '</p><div class="row2">' + (i % 2 ? B + A : A + B) + '</div>';
+        $('#pa').onclick = () => { if (last) api.bad('pages'); else { i = Math.max(0, i - 1); draw(); } };
+        $('#pb').onclick = () => { if (last) api.ok(); else { i++; draw(); } };
+      };
+      draw();
+    }
+  },
+  {
+    title: '本人確認', met: ['code'],
+    text: '表示された確認コードを入力してください。コードは数秒で消えます。',
+    build(b, api) {
+      let code = '', tok = 0, again = 1;
+      if (S.hell) { const tp = b.parentNode.querySelector('p'); if (tp) tp.textContent = '表示された確認コードを入力してください。'; }
+      b.innerHTML = '<p class="q" id="cd"></p><input class="inp" id="ci" type="text" inputmode="numeric" autocomplete="off" placeholder="4けたの数字"><div class="row2"><button class="btn" id="cv" type="button">認証</button><button class="btn" id="cr" type="button">コードを再表示</button></div>';
+      const show = () => {
+        code = String(Math.floor(1000 + Math.random() * 9000));
+        const my = ++tok;
+        $('#cd').textContent = '確認コード：' + code;
+        if (!S.hell) api.later(() => { const e = $('#cd'); if (e && my === tok) e.textContent = '確認コード：••••'; }, 2500);
+      };
+      show();
+      $('#cv').onclick = () => { if ($('#ci').value.trim() === code) api.ok(); else if (S.hell) api.bad('code'); else { $('#ci').value = ''; show(); } };
+      $('#cr').onclick = () => { if (again > 0) { again--; show(); } };
+    }
+  },
+  {
+    title: '情報の提供先', met: ['prefs'],
+    text: '提供先の設定を確認して、保存してください。',
+    build(b, api) {
+      const L = shuffle(['提携先 4,000 社', '広告配信会社', '保険会社', '友達の友達', '当社の猫']);
+      const st = L.map(() => coin());
+      const draw = () => {
+        b.innerHTML = '<div>' + L.map((t, i) => `<div class="tgl"><label for="pf${i}">${t}へ提供する</label><button class="sw" id="pf${i}" role="switch" aria-checked="${st[i]}" type="button"></button></div>`).join('')
+          + '</div><div class="row2"><button class="btn" id="pall" type="button">すべて拒否</button><button class="btn" id="psave" type="button">保存</button></div>';
+        L.forEach((t, i) => { $('#pf' + i).onclick = e => { st[i] = !st[i]; e.currentTarget.setAttribute('aria-checked', String(st[i])); }; });
+        $('#pall').onclick = () => { st.fill(false); draw(); api.later(() => { st[Math.floor(Math.random() * L.length)] = true; draw(); }, 700); };
+        $('#psave').onclick = () => { if (st.some(Boolean)) api.bad('prefs'); else api.ok(); };
+      };
+      draw();
+    }
+  },
+  {
+    title: '規約の熟読', met: ['still'],
+    text: '規約を熟読する時間が必要です。そのまま、お待ちください。',
+    build(b, api) {
+      let t = 8;
+      b.innerHTML = '<p class="meter" id="st">あと 8 秒</p><div class="row2"><button class="btn" id="sn" type="button">同意しない</button><button class="btn" id="sy" type="button">同意する</button></div>';
+      const lab = $('#st'), sy = $('#sy');
+      const EV = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove'];
+      const reset = () => {
+        if (!document.body.contains(lab)) { EV.forEach(e => window.removeEventListener(e, reset)); return; }
+        if (t > 0) { t = 8; lab.textContent = 'あと 8 秒'; }
+      };
+      EV.forEach(e => window.addEventListener(e, reset, { passive: true }));
+      const tick = () => {
+        if (!document.body.contains(lab) || t <= 0) return;
+        t--;
+        lab.textContent = t > 0 ? 'あと ' + t + ' 秒' : 'お待たせしました';
+        if (t > 0) api.later(tick, 1000);
+      };
+      api.later(tick, 1000);
+      $('#sn').onclick = () => api.bad('still');
+      sy.onclick = () => { if (t <= 0) api.ok(); else api.bad('still'); };
+    }
+  },
+  {
+    title: '署名', met: ['sign'],
+    text: '下の枠に、指またはマウスで署名してください。',
+    build(b, api) {
+      b.innerHTML = '<canvas id="sg" width="280" height="110" style="width:100%;max-width:280px;height:110px;background:#fff;border:1px solid #8693a0;touch-action:none"></canvas>'
+        + '<div class="row2"><button class="btn" id="sc" type="button">消す</button><button class="btn" id="sx" type="button">署名せずに進む</button><button class="btn" id="so" type="button">同意して署名する</button></div>';
+      const cv = $('#sg'), c2 = cv.getContext('2d'), so = $('#so');
+      let down = false, len = 0, lx = 0, ly = 0;
+      c2.lineWidth = 2; c2.lineCap = 'round'; c2.strokeStyle = '#1c2630';
+      const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+      cv.addEventListener('pointerdown', e => { e.preventDefault(); down = true; [lx, ly] = pos(e); });
+      cv.addEventListener('pointermove', e => {
+        if (!down) return;
+        const [x, y] = pos(e);
+        c2.beginPath(); c2.moveTo(lx, ly); c2.lineTo(x, y); c2.stroke();
+        len += Math.hypot(x - lx, y - ly); lx = x; ly = y;
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { down = false; }));
+      $('#sc').onclick = () => { c2.clearRect(0, 0, cv.width, cv.height); len = 0; };
+      $('#sx').onclick = () => api.bad('sign');
+      so.onclick = () => { if (len > 240) api.ok(); else api.bad('sign'); };
+    }
+  },
+  {
+    title: '個別の規約', met: ['rows'],
+    text: '各規約に、それぞれ同意してください。',
+    build(b, api) {
+      const T = shuffle(['利用規約', 'プライバシーポリシー', 'Cookie ポリシー', '広告ポリシー', '返金ポリシー', '猫ポリシー']);
+      let n = 0;
+      b.innerHTML = T.map((t, i) => '<div class="tgl" id="rw' + i + '"><label>' + t + '</label><span class="rwb"></span></div>').join('');
+      T.forEach((t, i) => {
+        const box = $('#rw' + i + ' .rwb');
+        const ok = '<button class="btn" type="button" data-k="1">同意する</button>', no = '<button class="btn" type="button" data-k="0">同意しない</button>';
+        box.innerHTML = coin() ? ok + no : no + ok;
+        box.querySelectorAll('button').forEach(bt => {
+          bt.onclick = () => {
+            if (bt.dataset.k === '0') { api.bad('rows'); return; }
+            box.textContent = '済'; n++;
+            if (n >= T.length) api.ok();
+          };
+        });
+      });
+    }
+  }
+];
+EXTRA.push(
+  modeScreen('同意の手順', 'order', '同意の手順を確認します。'),
+  modeScreen('同意の受け渡し', 'drag', '同意を、右の枠へ移してください。'),
+  modeScreen('同意の受付', 'blink', '同意を受け付けます。'),
+  modeScreen('受付窓口', 'move', '受付窓口は、たいへん混み合っています。'),
+  modeScreen('同意の連動設定', 'sws', 'すべての規約に同意してください。'),
+  modeScreen('同意の受付（ゲーム形式）', 'whack', '同意するには、ミニゲームをクリアしてください。'),
+  modeScreen('同意の受け取り', 'catch', '同意するには、ミニゲームをクリアしてください。'),
+  modeScreen('同意の照合', 'pairs', '同意するには、ミニゲームをクリアしてください。'),
+  modeScreen('同意の経路確認', 'maze', '同意するには、ミニゲームをクリアしてください。'),
+  modeScreen('同意の記憶確認', 'simon', '同意するには、ミニゲームをクリアしてください。'),
+  modeScreen('同意の電源設定', 'lights', '同意するには、ミニゲームをクリアしてください。')
+);
+const CONS = [];
+{
+  const ORDER = [0, 13, 1, 8, 2, 14, 3, 9, 4, 15, 5, 10, 6, 16, 7, 11, 17, 12, 18];
+  const PER = [2, 2, 1, 2, 1, 2, 2, 1, 2, 1, 1, 2];
+  const ex = ORDER.map(i => EXTRA[i]);
+  CONS_BASE.forEach((c, i) => {
+    CONS.push(c);
+    if (i < PER.length) for (let k = 0; k < PER[i] && ex.length; k++) CONS.push(ex.shift());
+  });
+}
+
+/* ---------- ブースターラン：ステージ ---------- */
+const VW = 640, VH = 360, GY = 300, LW = 4900;
+const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+function buildLevel() {
+  const L = { solids: [], spikes: [], thw: [], en: [], springs: [], coins: [], flags: [], signs: [], evs: [], door: null };
+  const so = (x, y, w, h, o) => L.solids.push(Object.assign({ x, y, w, h, on: true, vis: true, dx: 0, dy: 0 }, o || {}));
+  const sp = (x, y, w, h, o) => L.spikes.push(Object.assign({ x, y, w, h, on: true }, o || {}));
+
+  /* 床。幅の広い床は厚み60、足場は厚み14 */
+  so(0, 300, 470, 60);
+  so(560, 300, 320, 60);
+  so(880, 300, 60, 60, { fake: 1 });                 // 偽の床（見た目は床、当たり判定なし）
+  so(940, 300, 180, 60);
+  so(1210, 300, 690, 60);
+  so(1960, 300, 60, 14); so(2090, 300, 60, 14); so(2220, 300, 60, 14);   // 反転中に渡る足場
+  so(2330, 300, 340, 60);
+  so(2685, 262, 100, 14, { ghost: 1, vis: false });  // 見えない足場
+  so(2830, 236, 70, 14, { ghost: 1, vis: false });
+  so(2945, 262, 70, 14, { ghost: 1, vis: false });
+  so(3050, 300, 400, 60);
+  so(3490, 300, 70, 14, { mv: { ax: 'x', a: 3490, b: 3550, sp: 1.2, dir: 1 } });   // 横に動く床
+  so(3660, 300, 70, 14, { fall: 1 });                                               // 乗ると崩れる床
+  so(3780, 300, 70, 14, { mv: { ax: 'y', a: 240, b: 300, sp: 0.9, dir: -1 } });     // 縦に動く床
+  so(3880, 300, 500, 60);
+  so(4440, 190, 360, 14);                                                           // ゴールの足場
+
+  /* トゲ */
+  sp(300, 284, 20, 16, { on: false, at: 262 });       // 近づくと飛び出す
+  for (let i = 0; i < 5; i++) sp(1580 + i * 44, 18, 44, 26, { down: 1 });   // 天井のトゲ
+  sp(3990, 284, 20, 16, { on: false, at: 3950 });
+  sp(4130, 284, 20, 16, { on: false, at: 4090 });
+
+  /* 落ちてくる岩 */
+  L.thw.push({ x: 3150, y: 0, w: 44, h: 44, at: 3085, ty: 256, st: 0, vy: 0 });
+  L.thw.push({ x: 3300, y: 0, w: 44, h: 44, at: 3235, ty: 256, st: 0, vy: 0 });
+
+  /* 敵 */
+  L.en.push({ x: 1330, y: 280, w: 20, h: 20, min: 1240, max: 1500, sp: 1.6, dir: 1, cur: 1.6 });
+  L.en.push({ x: 1800, y: 280, w: 20, h: 20, min: 1745, max: 1865, sp: 1.4, dir: -1, cur: 1.4, fast: 1 });
+
+  /* ジャンプ台（1つ目は罠、2つ目が本物） */
+  L.springs.push({ x: 1640, y: 290, w: 24, h: 10 });
+  L.springs.push({ x: 4330, y: 290, w: 24, h: 10 });
+
+  /* コイン（全部罠） */
+  L.coins.push({ x: 700, y: 222, trap: 'drop' });
+  L.coins.push({ x: 2600, y: 240, trap: 'rev' });
+  L.coins.push({ x: 4050, y: 240, trap: 'spikes' });
+
+  /* 偽のゴール旗と、本物のゴール */
+  L.flags.push({ x: 2500, y: 240 });
+  L.door = { x: 4640, y: 130, w: 28, h: 60, dodges: 0, list: [4740, 4540] };
+
+  /* 看板 */
+  [[40, 'セーブ機能は ありません'], [190, 'ここは かんたん！'], [600, '床は しっかり しています'],
+   [1040, 'この先 穴 → 景品あり'], [1560, 'ジャンプ台！ 乗ってね'], [1860, '操作に 自信は ありますか？'],
+   [2430, 'GOALまで あと少し！'], [2640, 'この先は 穴です'], [3080, 'ここは 安全です'],
+   [3900, '最後の 広告タイム'], [4290, 'ジャンプ台は 危険です']
+  ].forEach(s => L.signs.push({ x: s[0], t: s[1] }));
+
+  /* イベント */
+  L.evs.push({ at: 1885, ev: 'rev' });
+  L.evs.push({ at: 3960, ev: 'ad' });
+
+  /* ヘルモード：見えない・隠れた・うそのしかけは全て無くす。見えているものだけが本当 */
+  if (S.hell) {
+    L.solids.forEach(s => { s.fake = 0; s.fall = 0; if (s.ghost) { s.ghost = 0; s.vis = true; } });
+    L.spikes.forEach(k => { if (k.at != null) { k.on = true; k.at = null; } });
+    L.thw = [];
+    L.en.forEach(e => { e.fast = 0; });
+    L.springs = [L.springs[1]];
+    L.coins = []; L.flags = [];
+    L.door.list = [];
+    L.signs = [[40, 'セーブ機能は ありません'], [250, 'トゲに 注意'], [1180, 'ブースター虫に ふれると ミス'],
+      [1800, 'この先 操作が 逆になります'], [2640, 'この先は 穴です'], [3380, '動く足場に 乗って 渡ります'],
+      [3900, '広告が 出ます。閉じるまで 止まります'], [4290, 'ジャンプ台で 高い足場へ']
+    ].map(s => ({ x: s[0], t: s[1] }));
+  }
+  return L;
+}
+
+/* ---------- ブースターラン：エンジン ---------- */
+const G = {
+  on: false, raf: 0, last: 0, acc: 0, L: null, p: null, cam: 0, t: 0,
+  running: false, paused: false, won: false, deadT: 0, msg: '', msgT: 0, rev: 0,
+  flagDone: false, jPrev: false, cv: null, cx: null, ov: null, fx: [], pv: null, fxT: 0
+};
+const kb = { l: 0, r: 0, j: 0 }, pd = { l: 0, r: 0, j: 0 };
+const K = k => kb[k] || pd[k];
+const KEYMAP = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowUp: 'j', w: 'j', W: 'j', ' ': 'j', z: 'j', Z: 'j' };
+
+function resetRun() {
+  G.L = buildLevel();
+  G.p = { x: 40, y: 274, w: 18, h: 26, vx: 0, vy: 0, ground: false, riding: null, coy: 0, face: 1 };
+  G.cam = 0; G.t = 0; G.deadT = 0; G.rev = 0; G.flagDone = false; G.jPrev = false; G.msg = ''; G.msgT = 0; G.fx = []; G.pv = null;
+}
+function say(t, f) { G.msg = t; G.msgT = f || 150; }
+function showOv(html) { G.ov.innerHTML = html; G.ov.hidden = false; }
+function hideOv() { G.ov.hidden = true; G.ov.innerHTML = ''; }
+
+const DIE_MSG = ['やられた', 'ライフ -1', 'ざんねん', 'もう一回？'];
+function die(id, msg, free) {
+  if (G.deadT > 0 || G.won || S.over) return;
+  S.deaths++;
+  if (!free) { S.lives--; S.fooled++; S.fooledSet.add(id); }
+  S.met.add(id);
+  G.deadT = 55; say(S.hell ? 'ミス' : pick(DIE_MSG), 90);
+  updateHud();
+  later(() => spawnAd(), 500, 'game');
+}
+function afterDeath() {
+  if (S.lives <= 0) { gameOver(); return; }
+  resetRun();
+}
+function gameOver() {
+  G.running = false;
+  failRun('life');
+}
+function win() {
+  if (G.won) return;
+  G.won = true; G.running = false;
+  renderClear();
+}
+function fakeClear() {
+  G.paused = true; S.met.add('fakeclear');
+  showOv('<div class="ovc"><h3>CLEAR!</h3><p>ゴールしました。おめでとうございます！</p><button class="btn go big" id="prize" type="button">景品を受け取る</button><br><button class="link" id="shut" type="button">閉じる</button></div>');
+  $('#prize').onclick = () => {
+    hideOv(); G.paused = false;
+    fool('fakeclear', '', 3);
+    die('fakeclear', '', true);
+  };
+  $('#shut').onclick = () => { hideOv(); G.paused = false; };
+}
+function coinTrap(c) {
+  const p = G.p, L = G.L;
+  if (c.trap === 'drop') { L.thw.push({ x: p.x - 13, y: -60, w: 44, h: 44, at: 0, ty: GY - 44, st: 1, vy: 0 }); }
+  if (c.trap === 'rev') { G.rev = 360; S.met.add('g-rev'); }
+  if (c.trap === 'spikes') { for (let i = 0; i < 4; i++) L.spikes.push({ x: p.x + 30 + i * 26, y: 284, w: 20, h: 16, on: true }); }
+}
+function runEv(e) {
+  if (e.ev === 'rev') { G.rev = 360; S.met.add('g-rev'); }
+  if (e.ev === 'ad') { S.met.add('g-ad'); spawnAd('virus', true); }
+}
+
+function step() {
+  const p = G.p, L = G.L;
+  G.t++;
+  if (G.msgT > 0) G.msgT--;
+  if (G.deadT > 0) { if (--G.deadT === 0) afterDeath(); return; }
+  if (G.rev > 0) G.rev--;
+
+  let dir = (K('r') ? 1 : 0) - (K('l') ? 1 : 0);
+  if (G.rev > 0) dir = -dir;
+  p.vx = dir * 3.4; if (dir) p.face = dir;
+  if (p.ground) p.coy = 5; else if (p.coy > 0) p.coy--;
+  const j = !!K('j');
+  if (j && !G.jPrev && p.coy > 0) { p.vy = -9.8; p.coy = 0; p.ground = false; }
+  G.jPrev = j;
+  if (!j && p.vy < -4) p.vy = -4;
+  p.vy = Math.min(11, p.vy + 0.52);
+
+  for (const s of L.solids) {
+    s.dx = 0; s.dy = 0;
+    if (s.mv) {
+      const m = s.mv, k = m.ax, old = s[k];
+      s[k] += m.sp * m.dir;
+      if (s[k] > m.b) { s[k] = m.b; m.dir = -1; } else if (s[k] < m.a) { s[k] = m.a; m.dir = 1; }
+      s['d' + k] = s[k] - old;
+    }
+    if (s.fall && s.falling) {
+      if (s.ft > 0) s.ft--;
+      else { s.fv = (s.fv || 0) + 0.5; s.y += s.fv; s.dy = s.fv; if (s.y > 520) s.on = false; }
+    }
+  }
+  if (p.riding && p.ground && p.riding.on) { p.x += p.riding.dx || 0; p.y = p.riding.y - p.h; }
+
+  const act = L.solids.filter(s => s.on && !s.fake);
+  p.x += p.vx;
+  for (const s of act) {
+    if (hit(p, s)) {
+      if (p.vx > 0) p.x = s.x - p.w; else if (p.vx < 0) p.x = s.x + s.w;
+      if (s.ghost && !s.vis) { s.vis = true; S.met.add('g-ghost'); }
+    }
+  }
+  p.x = clamp(p.x, 0, LW - p.w);
+
+  p.y += p.vy; p.ground = false; p.riding = null;
+  for (const s of act) {
+    if (!hit(p, s)) continue;
+    if (p.vy > 0) {
+      p.y = s.y - p.h; p.vy = 0; p.ground = true; p.riding = s;
+      if (s.fall && !s.falling) { s.falling = true; s.ft = 22; S.met.add('g-fall'); }
+    } else if (p.vy < 0) { p.y = s.y + s.h; p.vy = 0; }
+    if (s.ghost && !s.vis) { s.vis = true; S.met.add('g-ghost'); }
+  }
+
+  const pr = { x: p.x + 2, y: p.y + 3, w: p.w - 4, h: p.h - 4 };
+
+  for (const k of L.spikes) {
+    if (!k.on && k.at != null && p.x > k.at) { k.on = true; S.met.add('g-pop'); }
+    if (k.on && hit(pr, { x: k.x + 3, y: k.y + 4, w: k.w - 6, h: k.h - 4 })) {
+      die(k.at != null ? 'g-pop' : 'g-spike', k.at != null ? '見えなかったトゲ' : 'トゲが 刺さった'); return;
+    }
+  }
+  for (const w of L.thw) {
+    if (w.st === 0 && p.x > w.at) { w.st = 1; S.met.add('g-thwomp'); }
+    if (w.st === 1) {
+      w.vy = Math.min(16, w.vy + 1.1); w.y += w.vy;
+      if (hit(pr, w)) { die('g-thwomp', '岩が 落ちてきた'); return; }
+      if (w.y >= w.ty) {
+        w.y = w.ty; w.st = 2;
+        L.solids.push({ x: w.x, y: w.y, w: w.w, h: w.h, on: true, vis: true, dx: 0, dy: 0, rock: 1 });
+      }
+    } else if (w.st === 0 && hit(pr, w)) { die('g-thwomp', '岩に ぶつかった'); return; }
+  }
+  for (const e of L.en) {
+    e.cur = e.fast && Math.abs(p.x - e.x) < 220 ? e.sp * 2.6 : e.sp;
+    e.x += e.cur * e.dir;
+    if (e.x > e.max) { e.x = e.max; e.dir = -1; } else if (e.x < e.min) { e.x = e.min; e.dir = 1; }
+    if (hit(pr, e)) { die('g-enemy', 'ブースター虫は 踏めない'); return; }
+  }
+  for (const s of L.springs) {
+    if (p.vy >= 0 && p.y + p.h <= s.y + 12 && hit(p, { x: s.x, y: s.y - 2, w: s.w, h: s.h + 2 })) {
+      p.vy = -16.5; p.ground = false; S.met.add('g-spring');
+    }
+  }
+  for (const c of L.coins) {
+    if (!c.got && hit(pr, { x: c.x - 8, y: c.y - 8, w: 16, h: 16 })) { c.got = true; S.met.add('g-coin'); coinTrap(c); }
+  }
+  for (const f of L.flags) {
+    if (!G.flagDone && hit(pr, { x: f.x, y: f.y, w: 10, h: 60 })) { G.flagDone = true; fakeClear(); return; }
+  }
+  const d = L.door;
+  if (d.dodges < d.list.length && Math.abs((p.x + 9) - (d.x + 14)) < 62 && Math.abs(p.y - d.y) < 110) {
+    d.x = d.list[d.dodges]; d.dodges++; S.met.add('g-door');
+  } else if (hit(pr, d)) { win(); return; }
+  for (const e of L.evs) { if (!e.done && p.x > e.at) { e.done = true; runEv(e); } }
+
+  if (p.y > 420) {
+    const mid = p.x + p.w / 2;
+    const f = L.solids.some(s => s.fake && mid > s.x && mid < s.x + s.w);
+    die(f ? 'g-fake' : 'g-pit', f ? '偽の床だった' : '穴に 落ちた'); return;
+  }
+  G.cam = clamp(p.x - 240, 0, LW - VW);
+}
+
+/* ---------- 描画 ---------- */
+const FONT = '"DotGothic16","Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif';
+const MAXL = 5;
+const hs = n => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+const mod = (a, n) => ((a % n) + n) % n;
+function rr(cx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  cx.beginPath(); cx.moveTo(x + r, y);
+  cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r);
+  cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath();
+}
+function lg(cx, y0, y1, stops) {
+  const g = cx.createLinearGradient(0, y0, 0, y1);
+  stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c));
+  return g;
+}
+function dot(cx, x, y, r) { cx.beginPath(); cx.arc(x, y, r, 0, 6.3); cx.fill(); }
+function heartPath(cx, x, y, s) {
+  cx.beginPath(); cx.moveTo(x, y + s * 0.9);
+  cx.bezierCurveTo(x - s * 1.5, y - s * 0.1, x - s * 0.8, y - s * 1.1, x, y - s * 0.35);
+  cx.bezierCurveTo(x + s * 0.8, y - s * 1.1, x + s * 1.5, y - s * 0.1, x, y + s * 0.9);
+  cx.closePath();
+}
+function drawHeart(cx, x, y, s, on) {
+  heartPath(cx, x, y, s * 0.5);
+  cx.fillStyle = on ? lg(cx, y - s * 0.5, y + s * 0.5, ['#ff7aa5', '#e0305f']) : 'rgba(255,255,255,.26)';
+  cx.fill();
+  if (on) { cx.fillStyle = 'rgba(255,255,255,.55)'; dot(cx, x - s * 0.2, y - s * 0.12, s * 0.09); }
+}
+
+/* 空・雲・遠い丘 */
+function drawBg(cx, cam, now) {
+  cx.fillStyle = lg(cx, 0, VH, ['#74c2ee', '#b6e2f7', '#eef9ff']); cx.fillRect(0, 0, VW, VH);
+  const sun = cx.createRadialGradient(VW - 96, 62, 3, VW - 96, 62, 92);
+  sun.addColorStop(0, 'rgba(255,252,220,1)'); sun.addColorStop(0.26, 'rgba(255,246,196,.95)');
+  sun.addColorStop(0.27, 'rgba(255,240,170,.38)'); sun.addColorStop(1, 'rgba(255,240,170,0)');
+  cx.fillStyle = sun; cx.fillRect(VW - 190, 0, 190, 160);
+  for (let i = 0; i < 12; i++) {
+    const sc = 0.7 + hs(i + 3) * 0.8, y = 20 + hs(i) * 90;
+    const x = mod(i * 263 - cam * (0.2 + 0.12 * hs(i)) - now * 0.008, 3156) - 160;
+    if (x > VW + 50) continue;
+    cx.fillStyle = 'rgba(255,255,255,.93)';
+    dot(cx, x, y, 14 * sc); dot(cx, x + 19 * sc, y - 8 * sc, 18 * sc); dot(cx, x + 40 * sc, y, 14 * sc);
+    cx.fillRect(x, y, 40 * sc, 14 * sc);
+    cx.fillStyle = 'rgba(170,205,230,.28)'; cx.fillRect(x - 6 * sc, y + 8 * sc, 52 * sc, 6 * sc);
+  }
+  const hill = (par, base, a1, f1, a2, f2, col) => {
+    cx.fillStyle = col; cx.beginPath(); cx.moveTo(0, VH);
+    for (let x = 0; x <= VW; x += 16) { const wx = x + cam * par; cx.lineTo(x, base + Math.sin(wx * f1) * a1 + Math.sin(wx * f2 + 1.7) * a2); }
+    cx.lineTo(VW, VH); cx.closePath(); cx.fill();
+  };
+  hill(0.12, 232, 18, 0.008, 8, 0.021, '#cdeed8');
+  hill(0.28, 258, 15, 0.011, 7, 0.027, '#b2e3c4');
+  hill(0.5, 284, 12, 0.014, 5, 0.035, '#97d6ae');
+  cx.fillStyle = lg(cx, 300, VH, ['rgba(60,110,140,0)', 'rgba(60,110,140,.42)']); cx.fillRect(0, 300, VW, VH - 300);
+}
+
+function drawGrass(cx, x, y, w, fake) {
+  const base = fake ? '#5fc86b' : '#5bc566', top = fake ? '#86df80' : '#82dc7c';   // 偽の床は、ほんの少しだけ違う
+  cx.fillStyle = base; cx.fillRect(x, y, w, 7);
+  cx.fillStyle = top; cx.fillRect(x, y, w, 3);
+  cx.fillStyle = base;
+  for (let px = x; px < x + w - 2; px += 9) { cx.beginPath(); cx.arc(px + 4.5, y + 7, 4.5, 0, Math.PI); cx.fill(); }
+  cx.fillStyle = '#48ab55';
+  for (let k = 0; k < w / 28; k++) {
+    const gx = x + 8 + hs(x * 0.07 + k) * Math.max(1, w - 16);
+    cx.beginPath(); cx.moveTo(gx - 2, y + 0.5); cx.lineTo(gx, y - 5 - hs(k + x) * 3); cx.lineTo(gx + 2, y + 0.5); cx.fill();
+  }
+}
+function drawRock(cx, x, y, w, h) {
+  cx.fillStyle = lg(cx, y, y + h, ['#5d6879', '#38414e']); rr(cx, x, y, w, h, 7); cx.fill();
+  cx.strokeStyle = '#232a33'; cx.lineWidth = 2; cx.stroke();
+  cx.fillStyle = 'rgba(255,255,255,.17)'; rr(cx, x + 3, y + 3, w - 6, 5, 2); cx.fill();
+  cx.fillStyle = '#fff'; dot(cx, x + w * 0.3, y + h * 0.45, 5.6); dot(cx, x + w * 0.7, y + h * 0.45, 5.6);
+  cx.fillStyle = '#c0392b'; dot(cx, x + w * 0.3 + 1, y + h * 0.45 + 1, 2.5); dot(cx, x + w * 0.7 - 1, y + h * 0.45 + 1, 2.5);
+  cx.strokeStyle = '#1b2128'; cx.lineWidth = 2.5; cx.beginPath();
+  cx.moveTo(x + w * 0.16, y + h * 0.22); cx.lineTo(x + w * 0.42, y + h * 0.33);
+  cx.moveTo(x + w * 0.84, y + h * 0.22); cx.lineTo(x + w * 0.58, y + h * 0.33); cx.stroke();
+  cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x + w * 0.28, y + h * 0.78);
+  for (let i = 1; i <= 5; i++) cx.lineTo(x + w * (0.28 + i * 0.088), y + h * (i % 2 ? 0.68 : 0.78));
+  cx.stroke();
+}
+function drawSolid(cx, s) {
+  if (s.rock) { drawRock(cx, s.x, s.y, s.w, s.h); return; }
+  if (s.h >= 30) {
+    cx.fillStyle = lg(cx, s.y, s.y + s.h, ['#c98f5b', '#8c5832']); cx.fillRect(s.x, s.y, s.w, s.h);
+    cx.fillStyle = 'rgba(70,38,18,.16)';
+    for (let yy = s.y + 24; yy < s.y + s.h; yy += 18) cx.fillRect(s.x, yy, s.w, 2);
+    for (let k = 0; k < s.w / 24; k++) {
+      const px = s.x + 6 + hs(s.x * 0.1 + k) * Math.max(1, s.w - 12), py = s.y + 16 + hs(k * 3.1 + s.x) * Math.max(1, s.h - 22);
+      cx.fillStyle = 'rgba(255,230,200,.2)'; cx.beginPath(); cx.ellipse(px, py, 3 + hs(k) * 2.5, 2, 0, 0, 6.3); cx.fill();
+    }
+    cx.fillStyle = 'rgba(0,0,0,.14)'; cx.fillRect(s.x, s.y + 7, 2, s.h); cx.fillRect(s.x + s.w - 2, s.y + 7, 2, s.h);
+    drawGrass(cx, s.x, s.y, s.w, s.fake);
+    for (let k = 0; k < s.w / 70; k++) {
+      const gx = s.x + 12 + hs(s.x * 0.05 + k * 7) * Math.max(1, s.w - 24), c = ['#ff7aa8', '#ffd23f', '#ffffff'][Math.floor(hs(gx) * 3)];
+      cx.strokeStyle = '#3f9b4b'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(gx, s.y); cx.lineTo(gx, s.y - 7); cx.stroke();
+      cx.fillStyle = c; dot(cx, gx, s.y - 8, 2.6); cx.fillStyle = '#f4a300'; dot(cx, gx, s.y - 8, 1);
+    }
+  } else {
+    cx.fillStyle = lg(cx, s.y, s.y + s.h, ['#c58b57', '#94603a']); rr(cx, s.x, s.y, s.w, s.h, 5); cx.fill();
+    cx.strokeStyle = 'rgba(60,30,10,.35)'; cx.lineWidth = 1; cx.stroke();
+    cx.fillStyle = '#8c5832';
+    for (let px = s.x + 8; px < s.x + s.w - 6; px += 17) { cx.beginPath(); cx.moveTo(px - 3, s.y + s.h - 1); cx.lineTo(px, s.y + s.h + 3 + hs(px) * 3); cx.lineTo(px + 3, s.y + s.h - 1); cx.fill(); }
+    drawGrass(cx, s.x, s.y, s.w, s.fake);
+  }
+}
+function drawSpikes(cx, k) {
+  const n = Math.max(1, Math.round(k.w / 22)), tw = k.w / n;
+  cx.fillStyle = '#6d2a27';
+  if (k.down) cx.fillRect(k.x, k.y - 2, k.w, 3); else cx.fillRect(k.x, k.y + k.h - 2, k.w, 3);
+  for (let i = 0; i < n; i++) {
+    const x0 = k.x + i * tw, g = cx.createLinearGradient(x0, 0, x0 + tw, 0);
+    g.addColorStop(0, '#f45e52'); g.addColorStop(0.5, '#ff9488'); g.addColorStop(1, '#c2352c');
+    cx.fillStyle = g; cx.beginPath();
+    if (k.down) { cx.moveTo(x0, k.y); cx.lineTo(x0 + tw, k.y); cx.lineTo(x0 + tw / 2, k.y + k.h); }
+    else { cx.moveTo(x0, k.y + k.h); cx.lineTo(x0 + tw, k.y + k.h); cx.lineTo(x0 + tw / 2, k.y); }
+    cx.closePath(); cx.fill();
+    cx.strokeStyle = 'rgba(90,12,12,.5)'; cx.lineWidth = 1; cx.stroke();
+  }
+}
+function drawSpring(cx, s) {
+  cx.fillStyle = '#5f6b77'; rr(cx, s.x, s.y + 7, s.w, 4, 2); cx.fill();
+  cx.strokeStyle = '#b9c4ce'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(s.x + 5, s.y + 7);
+  for (let i = 0; i < 3; i++) { cx.lineTo(s.x + s.w - 5, s.y + 5.6 - i * 1.8); cx.lineTo(s.x + 5, s.y + 4.7 - i * 1.8); }
+  cx.stroke();
+  cx.fillStyle = lg(cx, s.y - 1, s.y + 5, ['#ffd24a', '#df9600']); rr(cx, s.x, s.y - 2, s.w, 6, 3); cx.fill();
+}
+function drawCoin(cx, c, now) {
+  const sw = Math.abs(Math.cos(now * 0.006 + c.x)), r = 8;
+  cx.fillStyle = '#d99a00'; cx.beginPath(); cx.ellipse(c.x, c.y, r * sw + 1.5, r, 0, 0, 6.3); cx.fill();
+  cx.fillStyle = lg(cx, c.y - r, c.y + r, ['#ffe680', '#ffbf1f']); cx.beginPath(); cx.ellipse(c.x, c.y, Math.max(0.5, r * sw - 0.5), r - 1.3, 0, 0, 6.3); cx.fill();
+  cx.strokeStyle = 'rgba(150,100,0,.55)'; cx.lineWidth = 1; cx.beginPath(); cx.ellipse(c.x, c.y, Math.max(0.5, r * sw * 0.6), r * 0.6, 0, 0, 6.3); cx.stroke();
+}
+function drawEnemy(cx, e, p, now) {
+  const x = e.x, y = e.y, w = e.w, h = e.h, f = e.dir, t = now * 0.014 + x * 0.03, bob = Math.sin(t) * 0.8;
+  const bx = f > 0 ? x : x + w, fl = 5 + Math.sin(now * 0.06) * 1.6;
+  cx.fillStyle = '#ff9f1c'; cx.beginPath(); cx.moveTo(bx, y + 8); cx.lineTo(bx - f * fl, y + 11.5); cx.lineTo(bx, y + 15); cx.fill();
+  const fo = Math.sin(t * 1.6) * 2;
+  cx.fillStyle = '#44256f'; cx.beginPath(); cx.ellipse(x + 6 + fo, y + h - 1, 3.6, 2.2, 0, 0, 6.3); cx.fill();
+  cx.beginPath(); cx.ellipse(x + w - 6 - fo, y + h - 1, 3.6, 2.2, 0, 0, 6.3); cx.fill();
+  cx.strokeStyle = '#44256f'; cx.lineWidth = 1.5; cx.beginPath();
+  cx.moveTo(x + 6, y + 2 + bob); cx.lineTo(x + 3, y - 4); cx.moveTo(x + w - 6, y + 2 + bob); cx.lineTo(x + w - 3, y - 4); cx.stroke();
+  cx.fillStyle = '#ffd23f'; dot(cx, x + 3, y - 4.5, 1.8); dot(cx, x + w - 3, y - 4.5, 1.8);
+  cx.fillStyle = lg(cx, y, y + h, ['#ad7bee', '#693cb0']); rr(cx, x, y + bob, w, h - 2, 8); cx.fill();
+  cx.strokeStyle = '#3d2166'; cx.lineWidth = 1.2; cx.stroke();
+  const dx = clamp((p.x - x) / 120, -1, 1) * 1.3;
+  cx.fillStyle = '#fff'; dot(cx, x + 6.2, y + 8.5 + bob, 3.5); dot(cx, x + w - 6.2, y + 8.5 + bob, 3.5);
+  cx.fillStyle = '#1b1030'; dot(cx, x + 6.2 + dx, y + 9 + bob, 1.7); dot(cx, x + w - 6.2 + dx, y + 9 + bob, 1.7);
+  cx.strokeStyle = '#2a1650'; cx.lineWidth = 1.6; cx.beginPath();
+  cx.moveTo(x + 2.5, y + 4.2 + bob); cx.lineTo(x + 8.5, y + 6 + bob); cx.moveTo(x + w - 2.5, y + 4.2 + bob); cx.lineTo(x + w - 8.5, y + 6 + bob); cx.stroke();
+}
+function drawFlag(cx, f, now) {
+  cx.fillStyle = lg(cx, f.y, f.y + 60, ['#e5eaee', '#8b96a1']); cx.fillRect(f.x, f.y + 2, 4, 58);
+  cx.fillStyle = '#ffcf3f'; dot(cx, f.x + 2, f.y + 2, 4);
+  cx.fillStyle = lg(cx, f.y + 4, f.y + 22, ['#ff6b6b', '#d93a3a']); cx.beginPath(); cx.moveTo(f.x + 4, f.y + 5);
+  for (let i = 0; i <= 6; i++) cx.lineTo(f.x + 4 + i * 4.3, f.y + 5 + i * 1.4 + Math.sin(now * 0.008 + i * 0.7) * 2);
+  for (let i = 6; i >= 0; i--) cx.lineTo(f.x + 4 + i * 4.3, f.y + 19 - (6 - i) * 0 + i * 0.2 + Math.sin(now * 0.008 + i * 0.7) * 2);
+  cx.closePath(); cx.fill();
+}
+function drawDoor(cx, d, now) {
+  const glow = 0.5 + 0.5 * Math.sin(now * 0.004), cxm = d.x + d.w / 2;
+  cx.fillStyle = 'rgba(110,255,170,' + (0.12 + glow * 0.1) + ')'; cx.beginPath(); cx.ellipse(cxm, d.y + d.h * 0.55, d.w * 1.2, d.h * 0.72, 0, 0, 6.3); cx.fill();
+  cx.fillStyle = '#1d5a3b'; rr(cx, d.x - 4, d.y - 5, d.w + 8, d.h + 5, 7); cx.fill();
+  cx.fillStyle = lg(cx, d.y, d.y + d.h, ['#43b57b', '#237a4d']); rr(cx, d.x, d.y, d.w, d.h, 5); cx.fill();
+  cx.strokeStyle = 'rgba(0,0,0,.25)'; cx.lineWidth = 1.5; cx.strokeRect(d.x + 4, d.y + 18, d.w - 8, d.h - 24);
+  cx.fillStyle = '#ffd86b'; dot(cx, d.x + d.w - 6, d.y + d.h * 0.58, 2.2);
+  cx.fillStyle = '#eafff3'; cx.font = '700 12px ' + FONT; cx.textAlign = 'center'; cx.fillText('出口', cxm, d.y + 14);
+}
+function drawSignPost(cx, s) {
+  cx.fillStyle = '#7d5a30'; cx.fillRect(s.x - 2, 272, 4, 28);
+  cx.fillStyle = lg(cx, 261, 279, ['#d9a966', '#b98443']); rr(cx, s.x - 14, 261, 28, 17, 3); cx.fill();
+  cx.strokeStyle = '#7d5a30'; cx.lineWidth = 1.2; cx.stroke();
+  cx.fillStyle = 'rgba(70,40,10,.4)'; cx.fillRect(s.x - 9, 267, 18, 2); cx.fillRect(s.x - 9, 272, 12, 2);
+}
+function drawPlayer(cx, p, now) {
+  const air = !p.ground, mv = Math.abs(p.vx) > 0.1, ph = G.t * 0.32;
+  let sx = 1, sy = 1;
+  if (air && p.vy < -2) { sx = 0.93; sy = 1.08; } else if (air && p.vy > 4) { sx = 0.94; sy = 1.05; }
+  if (p.ground) { cx.fillStyle = 'rgba(0,0,0,.16)'; cx.beginPath(); cx.ellipse(p.x + p.w / 2, p.y + p.h + 0.5, 9, 2.4, 0, 0, 6.3); cx.fill(); }
+  cx.save(); cx.translate(p.x + p.w / 2, p.y + p.h); cx.scale((p.face >= 0 ? 1 : -1) * sx, sy);
+  cx.fillStyle = '#8c99a8'; rr(cx, -12.5, -16, 6, 10, 2); cx.fill();
+  cx.fillStyle = '#5b6775'; cx.fillRect(-11.5, -6.5, 4, 2.5);
+  if (air || mv) {
+    const len = air ? (p.vy < 0 ? 11 : 6) : 4, fl = len * (0.75 + 0.25 * Math.sin(now * 0.05));
+    cx.fillStyle = '#ff9f1c'; cx.beginPath(); cx.moveTo(-12, -4.5); cx.lineTo(-8, -4.5); cx.lineTo(-10, -4.5 + fl); cx.closePath(); cx.fill();
+    cx.fillStyle = '#ffe066'; cx.beginPath(); cx.moveTo(-11.2, -4.5); cx.lineTo(-8.8, -4.5); cx.lineTo(-10, -4.5 + fl * 0.55); cx.closePath(); cx.fill();
+  }
+  const lo = mv && !air ? Math.sin(ph) * 2.6 : 0;
+  cx.fillStyle = '#1f4fa8';
+  if (air) { rr(cx, -5.5, -6.5, 4.6, 5.5, 2); cx.fill(); rr(cx, 1, -5.5, 4.6, 5, 2); cx.fill(); }
+  else { rr(cx, -5.5 + lo, -6.5, 4.6, 6.5, 2); cx.fill(); rr(cx, 1 - lo, -6.5, 4.6, 6.5, 2); cx.fill(); }
+  cx.fillStyle = lg(cx, -16, -5, ['#4f98ff', '#2a6cd4']); rr(cx, -7, -16, 14, 11, 5); cx.fill();
+  cx.fillStyle = '#ff6f9c'; heartPath(cx, 0, -10.8, 2.5); cx.fill();
+  cx.fillStyle = '#2a6cd4'; rr(cx, 5, -14.5 + (mv && !air ? Math.cos(ph) * 1.4 : 0), 3.8, 7.5, 2); cx.fill();
+  cx.fillStyle = lg(cx, -26.5, -11.5, ['#ffffff', '#d8e2ec']); dot(cx, 0, -19, 7.6);
+  cx.strokeStyle = '#a7b5c5'; cx.lineWidth = 1; cx.stroke();
+  cx.fillStyle = lg(cx, -23, -16, ['#2c538c', '#13284a']); rr(cx, -1.5, -22.6, 9.6, 6.6, 3.2); cx.fill();
+  cx.fillStyle = '#c3e8ff';
+  if (mod(now, 3400) < 110) { cx.fillRect(1.2, -19.6, 2.8, 1.3); cx.fillRect(5, -19.6, 2.8, 1.3); }
+  else { dot(cx, 2.6, -19.4, 1.5); dot(cx, 6.4, -19.4, 1.5); }
+  cx.strokeStyle = '#8c99a8'; cx.lineWidth = 1.3; cx.beginPath(); cx.moveTo(-1, -26); cx.lineTo(-2, -29); cx.stroke();
+  cx.fillStyle = '#ff5c8a'; dot(cx, -2, -30, 1.9);
+  cx.restore();
+}
+
+/* ほこりや、やられたときの粒。見た目だけで、判定には関係しない */
+function fxBurst(x, y, n, cols, sp, up) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283, v = (0.3 + Math.random()) * sp;
+    G.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (up || 0), life: 24 + Math.random() * 18, max: 42, r: 1.6 + Math.random() * 2.2, c: cols[i % cols.length] });
+  }
+}
+function updateFx(p, now) {
+  const dt = clamp((now - (G.fxT || now)) / 16.667, 0, 3); G.fxT = now;
+  const pv = G.pv;
+  if (pv) {
+    if (pv.ground && !p.ground && p.vy < -5) fxBurst(p.x + 9, p.y + p.h, 5, ['#fff', '#e7d8b8'], 1.1, 0.2);
+    if (!pv.ground && p.ground && pv.vy > 4) fxBurst(p.x + 9, p.y + p.h, 6, ['#fff', '#e7d8b8'], 1.4, 0.1);
+    if (p.vy < -15 && pv.vy >= -15) fxBurst(p.x + 9, p.y + p.h, 10, ['#ffe066', '#fff'], 2, 0);
+    if (G.deadT > 0 && pv.deadT === 0) fxBurst(p.x + 9, p.y + 13, 22, ['#2c6fd6', '#ffffff', '#ff5c8a', '#ffe066'], 3.2, 1.5);
+    if (p.ground && Math.abs(p.vx) > 0.1 && G.t !== pv.t && G.t % 9 === 0) fxBurst(p.x + 9 - p.face * 6, p.y + p.h - 1, 1, ['#fff'], 0.5, 0.15);
+  }
+  G.pv = { ground: p.ground, vy: p.vy, deadT: G.deadT, t: G.t };
+  for (const f of G.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 0.12 * dt; f.vx *= 0.985; f.life -= dt; }
+  G.fx = G.fx.filter(f => f.life > 0);
+}
+
+function draw() {
+  const cx = G.cx;
+  if (!cx || !G.L) return;
+  const now = performance.now();
+  const p = G.p, L = G.L, cam = Math.round(G.cam);
+  updateFx(p, now);
+  const sh = G.deadT > 38 ? (G.deadT - 38) * 0.35 : 0;
+  cx.save();
+  if (sh) cx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
+  drawBg(cx, G.cam, now);
+  cx.save(); cx.translate(-cam, 0);
+  const vis = o => o.x + (o.w || 60) > cam - 40 && o.x < cam + VW + 40;
+
+  for (const s of L.signs) if (vis({ x: s.x - 20, w: 40 })) drawSignPost(cx, s);
+  for (const s of L.solids) {
+    if (!s.on || (s.ghost && !s.vis) || !vis(s)) continue;
+    drawSolid(cx, s);
+  }
+  for (const w of L.thw) if (w.st < 2) drawRock(cx, w.x, w.y, w.w, w.h);
+  for (const k of L.spikes) if (k.on && vis(k)) drawSpikes(cx, k);
+  for (const s of L.springs) if (vis(s)) drawSpring(cx, s);
+  for (const c of L.coins) if (!c.got && vis({ x: c.x - 10, w: 20 })) drawCoin(cx, c, now);
+  for (const e of L.en) if (vis(e)) drawEnemy(cx, e, p, now);
+  for (const f of L.flags) if (vis({ x: f.x, w: 40 })) drawFlag(cx, f, now);
+  drawDoor(cx, L.door, now);
+
+  if (G.deadT === 0 || G.deadT % 8 < 5) drawPlayer(cx, p, now);
+  for (const f of G.fx) { cx.globalAlpha = clamp(f.life / f.max, 0, 1); cx.fillStyle = f.c; dot(cx, f.x, f.y, f.r); }
+  cx.globalAlpha = 1;
+
+  for (const s of L.signs) {
+    if (Math.abs(p.x - s.x) > 160) continue;
+    cx.font = '700 14px ' + FONT; cx.textAlign = 'center';
+    const w = cx.measureText(s.t).width + 20;
+    cx.fillStyle = 'rgba(0,0,0,.14)'; rr(cx, s.x - w / 2 + 1, 233, w, 26, 7); cx.fill();
+    cx.fillStyle = 'rgba(255,255,255,.97)'; rr(cx, s.x - w / 2, 231, w, 26, 7); cx.fill();
+    cx.strokeStyle = '#cdbb9b'; cx.lineWidth = 1.2; cx.stroke();
+    cx.fillStyle = 'rgba(255,255,255,.97)'; cx.beginPath(); cx.moveTo(s.x - 5, 257); cx.lineTo(s.x + 5, 257); cx.lineTo(s.x, 263); cx.fill();
+    cx.fillStyle = '#1c2630'; cx.fillText(s.t, s.x, 249);
+  }
+  cx.restore();
+
+  const vg = cx.createRadialGradient(VW / 2, VH / 2, VH * 0.5, VW / 2, VH / 2, VW * 0.66);
+  vg.addColorStop(0, 'rgba(10,30,50,0)'); vg.addColorStop(1, 'rgba(10,30,50,.2)');
+  cx.fillStyle = vg; cx.fillRect(0, 0, VW, VH);
+
+  const mx = S.hell ? 1 : MAXL;
+  cx.fillStyle = 'rgba(16,28,40,.58)'; rr(cx, 8, 8, mx * 26 + 12, 30, 9); cx.fill();
+  cx.strokeStyle = 'rgba(255,255,255,.18)'; cx.lineWidth = 1; cx.stroke();
+  for (let i = 0; i < mx; i++) drawHeart(cx, 27 + i * 26, 23, 19, i < S.lives);
+  const pill = (t, y) => {
+    cx.font = '700 15px ' + FONT; cx.textAlign = 'center';
+    const w = cx.measureText(t).width + 30;
+    cx.fillStyle = 'rgba(16,28,40,.84)'; rr(cx, (VW - w) / 2, y, w, 30, 15); cx.fill();
+    cx.fillStyle = '#fff'; cx.fillText(t, VW / 2, y + 20.5);
+  };
+  if (S.hell && G.running && S.ads.size > 0) pill('広告を閉じるまで 一時停止', 150);
+  if (G.msgT > 0 && G.msg) pill(G.msg, 46);
+  if (G.deadT > 0) { cx.fillStyle = 'rgba(210,40,40,' + (0.12 + 0.14 * (G.deadT / 55)) + ')'; cx.fillRect(0, 0, VW, VH); }
+  cx.restore();
+}
+
+function frame(ts) {
+  G.raf = requestAnimationFrame(frame);
+  if (!G.last) G.last = ts;
+  G.acc += Math.min(100, ts - G.last); G.last = ts;
+  while (G.acc >= 16.667) { if (G.running && !G.paused && !(S.hell && S.ads.size > 0)) step(); G.acc -= 16.667; }
+  draw();
+}
+function stopGame() {
+  cancelAnimationFrame(G.raf); G.raf = 0;
+  G.on = false; G.running = false;
+}
+
+function renderGame() {
+  els.wiz.classList.add('wide');
+  setBody(0, GAME_NAME, `
+        <div class="cvwrap"><canvas id="cv" class="cv" width="1280" height="720"></canvas><div class="ov" id="ov" hidden></div></div>
+    <div class="pad" id="pad"><button type="button" data-k="l" aria-label="左へ">◀</button><button type="button" data-k="r" aria-label="右へ">▶</button><button type="button" data-k="j" class="j" aria-label="ジャンプ">ジャンプ</button></div>`);
+  setFoot('');
+  $('#wtitle').textContent = GAME_NAME;
+  G.cv = $('#cv'); G.cx = G.cv.getContext('2d'); G.cx.setTransform(2, 0, 0, 2, 0, 0); G.ov = $('#ov');
+  G.on = true; G.running = false; G.paused = false; G.won = false;
+  resetRun();
+  showOv('<div class="ovc"><h3>ホワイトな<br>ドッキドキ！？<br>アクションゲーム♥</h3><button class="btn" id="gstart" type="button">スタート</button></div>');
+  $('#gstart').onclick = () => {
+    hideOv(); G.running = true; G.last = 0;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  };
+  const pad = $('#pad');
+  pad.addEventListener('contextmenu', e => e.preventDefault());
+  pad.querySelectorAll('button').forEach(b => {
+    b.addEventListener('pointerdown', e => { e.preventDefault(); pd[b.dataset.k] = 1; });
+  });
+  G.last = 0; G.acc = 0;
+  cancelAnimationFrame(G.raf);
+  G.raf = requestAnimationFrame(frame);
+}
+
+window.addEventListener('keydown', e => {
+  if (!G.on) return;
+  const k = KEYMAP[e.key]; if (!k) return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+  e.preventDefault(); kb[k] = 1;
+});
+window.addEventListener('keyup', e => {
+  if (!G.on) return;
+  const k = KEYMAP[e.key]; if (!k) return;
+  e.preventDefault(); kb[k] = 0;
+});
+const clearKeys = () => { kb.l = kb.r = kb.j = 0; pd.l = pd.r = pd.j = 0; };
+window.addEventListener('blur', clearKeys);
+window.addEventListener('pointerup', () => { pd.l = pd.r = pd.j = 0; });
+window.addEventListener('pointercancel', () => { pd.l = pd.r = pd.j = 0; });
+
+/* ---------- インストール（広告の波） ---------- */
+function renderInstall() {
+  S.met.add('fakeskip');
+  setBody(S.step + 1, 'インストール中', `
+    <p>ファイルを展開しています。広告の表示が終わるまで、そのままお待ちください。</p>
+    <div class="bar" id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="barfill"></i></div>
+    <p class="barlabel" id="barlabel">0%</p>
+    `);
+  setFoot('<button class="btn go" id="skip" type="button">スキップして完了</button>');
+  $('#skip').onclick = () => fool('fakeskip', '「スキップ」は、広告を増やすボタンでした', 3);
+  S.wave = { total: 14, spawned: 0, base: S.closed, fin: false };
+  const loop = () => {
+    if (!S.wave || S.wave.spawned >= S.wave.total) return;
+    S.wave.spawned++;
+    spawnAd(null, true);
+    if (S.wave.spawned < S.wave.total) later(loop, rand(900, 1500), 'stage');
+    updateInstall();
+  };
+  later(loop, 600, 'stage');
+}
+function updateInstall() {
+  const st = STEPS[S.step];
+  if (S.phase !== 'wizard' || !S.wave || !st || st[2] !== 'wave') return;
+  const w = S.wave, done = S.closed - w.base;
+  const remain = S.ads.size + (w.total - w.spawned);
+  const pct = remain === 0 ? 100 : Math.min(99, Math.round(done / (done + remain) * 100));
+  const fill = $('#barfill'), label = $('#barlabel'), bar = $('#bar');
+  if (!fill) return;
+  fill.style.width = pct + '%';
+  label.textContent = pct + '%' + (pct >= 99 && remain > 0 ? '（残り 0 秒…のはず）' : '');
+  bar.setAttribute('aria-valuenow', String(pct));
+  if (pct === 100 && !w.fin) {
+    w.fin = true;
+    later(() => {
+      const cur = STEPS[S.step];
+      if (S.ads.size === 0 && cur && cur[2] === 'wave') { S.wave = null; good('インストール完了。次は、性能テストのゲームです'); advance(); }
+      else w.fin = false;
+    }, 500, 'game');
+  }
+}
+
+/* ---------- クリア後の画面（ここにも罠） ---------- */
+const CK = [
+  ['k0', 'クリア証明書の利用規約に同意する', false],
+  ['k1', 'クリア記念メールを毎日受け取る', true],
+  ['k2', '有料プラン（月額 980 円）に自動で加入する', true],
+  ['k3', 'プレイ記録を提携先 4,000 社に提供する', true],
+  ['k4', '友達全員に「クリアしました」と自動で投稿する', true]
+];
+function renderClear() {
+  stopGame();
+  clearList(S.tG); clearList(S.tS);
+  clearInterval(S.clock);
+  S.tEnd = Date.now(); updateTime();
+  clearAllAds();
+  S.phase = 'clear';
+  S.met.add('clearcert');
+  els.wiz.classList.remove('wide');
+  $('#wtitle').textContent = SETUP_TITLE;
+  const rows = shuffle(CK.slice()).map(c => '<label for="' + c[0] + '"><input type="checkbox" id="' + c[0] + '"' + (coin() ? ' checked' : '') + '><span>' + c[1] + '</span></label>').join('');
+  setBody(0, 'クリア証明書', '<p>ゴールしました。クリア証明書を発行します。</p><div class="bl">' + rows + '</div>');
+  setFoot('<button class="btn" id="cbig" type="button">特典つきで証明書を発行</button><button class="btn" id="cok" type="button">証明書を発行</button>', false);
+  $('#cbig').onclick = () => fool('fakeclear', '', 3);
+  $('#cok').onclick = () => {
+    const bad = CK.some(c => $('#' + c[0]).checked !== (c[0] === 'k0'));
+    if (bad) fool('clearcert'); else showResults();
+  };
+  later(() => spawnAd(), 1500, 'stage');
+  later(() => spawnAd(), 4500, 'stage');
+  setLimit(90);
+  els.scroll.scrollTop = 0;
+  updateHud();
+}
+
+/* ---------- 結果 ---------- */
+function showResults() {
+  clearLimit();
+  S.phase = 'result';
+  clearList(S.tS); clearList(S.tG);
+  clearAllAds();
+  els.wiz.classList.remove('wide');
+  $('#app').classList.add('fin');
+  updateHud();
+  const sec = Math.max(0, Math.round(((S.tEnd || Date.now()) - S.t0) / 1000));
+  const f = S.fooled;
+  const R = f <= 3 ? ['S', '見破り名人', '騙された回数は、ほとんどゼロ。現実の画面でも、その目を信じてください。']
+    : f <= 8 ? ['A', 'ほぼ見破った', 'ほとんど見破りました。あと少しで満点です。']
+    : f <= 15 ? ['B', 'そこそこ騙された', '半分くらいは見破れました。騙されるのは普通のことです。']
+    : f <= 25 ? ['C', 'だいぶ騙された', 'だいぶ騙されました。作り手は、そこを狙っています。']
+    : ['D', '全部に騙された', 'ほぼ全部に騙されました。でも、最後までやり切りました。'];
+  const RR = S.hell ? ['★', 'ヘルモード制覇', 'ミスを 1 回もせずに、すべての規約・広告・ゲームを通り抜けました。'] : R;
+  const rows = Object.keys(TRICKS).filter(k => S.met.has(k)).map(k => {
+    const t = TRICKS[k], bad = S.fooledSet.has(k);
+    return '<li><div class="trow"><b>' + t.n + '</b><span class="chip ' + (bad ? 'bad' : 'ok') + '">' + (bad ? '引っかかった' : '見破った') + '</span></div><small>' + t.e + '</small><p>' + t.d + '</p></li>';
+  }).join('');
+  setBody(0, S.hell ? 'ヘルモード クリア！' : 'クリア！ おめでとう', `
+    <div class="rank"><div class="rank-l">${RR[0]}</div><div class="rank-t"><b>${RR[1]}</b>${RR[2]}</div></div>
+    <div class="stats" style="grid-template-columns:repeat(2,1fr)">
+      <div><span>騙された回数</span><b>${f}</b></div>
+      <div><span>閉じた広告</span><b>${S.closed}</b></div>
+      <div><span>やられた回数</span><b>${S.deaths}</b></div>
+      <div><span>タイム</span><b>${pad(Math.floor(sec / 60))}:${pad(sec % 60)}</b></div>
+    </div>
+    <h4>この旅で出会った手口</h4>
+    <ul class="tlist">${rows}</ul>`);
+  setFoot('<button class="btn" id="rsave" type="button">結果を保存する</button><button class="btn" id="rshare" type="button">結果をシェアする</button><button class="btn" id="again" type="button">もう一度あそぶ</button>', false);
+  $('#rsave').onclick = () => fool('fakesave', '', 2);
+  $('#rshare').onclick = () => fool('fakesave', '', 2);
+  $('#again').onclick = newGame;
+  later(() => spawnAd(), 1800, 'stage');
+  els.scroll.scrollTop = 0;
+}
+
+/* ---------- 起動 ---------- */
+STEPS = [
+  ['ようこそ', renderWelcome],
+  ['追加オプション', renderOptions],
+  ['通知設定', renderNotify],
+  ...CONS.map((c, i) => [c.title, () => renderConsent(i), undefined, !!c.noHell]),
+  ['インストール', renderInstall, 'wave'],
+  ['ブースターラン', renderGame, 'game']
+];
+/* ---------- 同意は緑、拒否は赤。ときどき、色と文字を逆にする ---------- */
+const YES_RE = /^(★\s*)?(同意する|同意します|同意して|承諾する|了解する|はい$|すべて許可)/;
+const NO_RE = /^(同意しない|同意できません|拒否する|承諾しない|いいえ$|すべて拒否|必要なもののみ許可|登録せずに進む|署名せずに進む|入力せずに進む|あとで確認する)/;
+function paintChoices() {
+  const rev = Math.random() < 0.3;
+  els.wiz.querySelectorAll('.btn,.link,.holdb').forEach(b => {
+    if (b.dataset.pc) return;
+    const t = b.textContent.trim();
+    const y = YES_RE.test(t), n = !y && NO_RE.test(t);
+    if (!y && !n) return;
+    b.dataset.pc = '1';
+    b.classList.add(y !== rev ? 'c-yes' : 'c-no');
+  });
+}
+new MutationObserver(paintChoices).observe(els.wiz, { childList: true, subtree: true, characterData: true });
+
+els.winx.onclick = exitIntent;
+newGame();
+paintChoices();
+
+})();
+</script>
+</body></html>

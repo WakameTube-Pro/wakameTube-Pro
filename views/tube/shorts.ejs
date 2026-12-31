@@ -13,16 +13,16 @@
         a, button, select { color: #fff; font: inherit; font-size: 14px; }
         .pill { display: inline-flex; align-items: center; justify-content: center; height: 36px; min-width: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: #27272a; white-space: nowrap; text-decoration: none; cursor: pointer; }
         .pill:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
-        header { display: flex; align-items: center; gap: 8px; padding: max(6px, env(safe-area-inset-top)) 8px 6px; }
+        header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: max(6px, env(safe-area-inset-top)) 8px 6px; }
         h1 { flex: 1; min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; }
         /* 上の欄: 文字が切れないように、狭い画面では余白を詰めて、検索欄の幅で調整する */
         header select { flex: none; }
-        header #shortsSearchForm { flex: 1; }
+        header #shortsSearchForm { order: 1; flex: 1 0 100%; }
         header #shortsSearchQuery { flex: 1; width: 100% !important; min-width: 0 !important; }
         @media (max-width: 430px) {
             header { gap: 4px; padding-left: 4px; padding-right: 4px; }
             header .pill { padding: 0 8px; font-size: 13px; }
-            header h1 { display: none; }
+            header h1 { font-size: 14px; }
         }
         #feed { flex: 1; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
         .slide { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 8px max(8px, env(safe-area-inset-bottom)); }
@@ -42,7 +42,7 @@
         .title { font-size: 14px; line-height: 1.4; height: 2.8em; overflow: hidden; }
         .channel { display: block; margin-top: 2px; font-size: 13px; color: #a1a1aa; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .open { display: inline-block; margin-top: 4px; font-size: 12px; color: #60a5fa; }
-        .move { display: flex; flex-direction: column; gap: 6px; }
+        .move { display: flex; gap: 6px; }
         .stage video { touch-action: manipulation; }
         .seek { position: absolute; left: 8px; right: 8px; bottom: 2px; width: calc(100% - 16px); height: 20px; margin: 0; accent-color: #ef4444; cursor: pointer; opacity: .85; }
         #comments { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: 68dvh; display: flex; flex-direction: column; background: #111827; border-radius: 12px 12px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -64,9 +64,9 @@
         <form id="shortsSearchForm" style="display:flex;gap:4px;min-width:0" role="search"><input id="shortsSearchQuery" type="search" maxlength="100" placeholder="ショートを検索" aria-label="ショートを検索" style="width:min(30vw,220px);min-width:90px;padding:6px;border-radius:8px;color:#111"><button class="pill" type="submit">検索</button></form>
         <button type="button" class="pill" id="sound"></button>
         <select class="pill" id="player" aria-label="再生方法">
-            <option value="server">サーバー</option>
-            <option value="edu">Education</option>
-            <option value="nocookie">nocookie</option>
+            <option value="server">再生: サーバー</option>
+            <option value="edu">再生: Education</option>
+            <option value="nocookie">再生: nocookie</option>
         </select>
     </header>
     <main id="feed" tabindex="-1">
@@ -137,7 +137,7 @@
                 button.addEventListener("click", function () { go(b[2]); });
                 move.append(button);
             });
-            var talk = el("button", "pill", "💬");
+            var talk = el("button", "pill", "💬 コメント");
             talk.type = "button";
             talk.setAttribute("aria-label", "コメント");
             talk.addEventListener("click", function () { showComments(comments.hidden); });
@@ -442,7 +442,7 @@
  f.addEventListener("submit",async function(e){
   e.preventDefault();var term=q.value.trim();if(!term)return;
   var old=document.getElementById("shortsSearchResults");if(old)old.remove();
-  var panel=document.createElement("section");panel.id="shortsSearchResults";panel.style.cssText="position:fixed;z-index:9999;top:58px;right:12px;width:min(420px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#18181b;color:white;border:1px solid #52525b;border-radius:12px;padding:12px;box-shadow:0 12px 40px #0009";
+  var panel=document.createElement("section");panel.id="shortsSearchResults";panel.style.cssText="position:fixed;z-index:9999;top:calc(env(safe-area-inset-top,0px) + 92px);right:12px;width:min(420px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#18181b;color:white;border:1px solid #52525b;border-radius:12px;padding:12px;box-shadow:0 12px 40px #0009";
   panel.textContent="検索中...";document.body.appendChild(panel);
   try{var r=await fetch("/wkt/shorts/api/search?q="+encodeURIComponent(term),{credentials:"same-origin"});var j=await r.json();var items=j.items||[];panel.replaceChildren();
    var head=document.createElement("div");head.style.cssText="display:flex;justify-content:space-between;gap:8px;margin-bottom:10px;font-weight:700";head.textContent="「"+term+"」の検索結果";var close=document.createElement("button");close.type="button";close.textContent="閉じる";close.className="pill";close.addEventListener("click",function(){panel.remove();});head.appendChild(close);panel.appendChild(head);
