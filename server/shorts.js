@@ -9,7 +9,15 @@ const playbackPrefs = require("./playback-prefs.js");
 
 const CACHE_MS = 30 * 60 * 1000; // 同じ検索を何度もしない(公式APIの検索は1日100回まで)
 const CACHE_MAX = 200;
-const QUERIES = ["#shorts", "#shorts おもしろ", "#shorts 猫", "#shorts 料理", "#shorts ゲーム", "#shorts 神業", "#shorts 犬", "#shorts スポーツ", "#shorts 音楽"];
+const QUERIES = ["#shorts 日本", "#shorts おもしろ", "#shorts 猫", "#shorts 料理", "#shorts ゲーム", "#shorts 神業", "#shorts 犬", "#shorts スポーツ", "#shorts 音楽"];
+
+// 日本語(かなを含む題名)を先に。十分あれば日本語だけにする
+const JA = /[\u3040-\u30ff]/;
+const MIN_JA = 3;
+function japaneseFirst(list) {
+  const ja = list.filter((v) => JA.test(v.title || ""));
+  return ja.length >= MIN_JA ? ja : [...ja, ...list.filter((v) => !JA.test(v.title || ""))];
+}
 
 const searches = new Map(); // 検索語 -> { at, list }
 const metas = new Map();    // 動画ID -> { title, channelName }
@@ -56,12 +64,15 @@ function shuffle(list) {
 async function feed(from, page) {
     if (from) {
         const ids = (await serverYt.getReelIds(from)).filter((id) => id !== from);
-        if (ids.length) return ids.map((id) => ({ id }));
+        const found = await Promise.all(ids.slice(0, 20).map(async (id) => ({ id, title: (await meta(id)).title })));
+    const ja = found.filter((v) => JA.test(v.title));
+    if (ja.length >= MIN_JA) return ja.map(({ id }) => ({ id }));
+    // 日本語が少ないときは、下の日本語の検索に切り替える
     }
     // 検索。偶数回目は、今のショートのハッシュタグで(似たものが続くように)
     const tag = from && page % 2 === 0 ? ((await meta(from)).title.match(/[#＃][^\s#＃]+/g) || []).find((t) => !/^[#＃]shorts?$/i.test(t)) : "";
     const q = tag ? `${tag} #shorts` : QUERIES[page % QUERIES.length];
-    return shuffle(await search(q)).filter((v) => v.id !== from);
+    return japaneseFirst(shuffle(await search(q))).filter((v) => v.id !== from);
 }
 
 // ---- サーバーから取得して再生するためのストリーム ----

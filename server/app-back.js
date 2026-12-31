@@ -7,7 +7,7 @@
 const IMPORTED_GAME_IDS = new Set([
     "uno", "shogi", "othello-ultimate", "typing-dojo", "base-count", "ramen-clicker",
     "revolution", "neko-battle", "needle-hunter", "planet-sphere", "industrial-city",
-    "kogyo-game", "ai-company", "japan-life", "tetsu-no-kokoro", "touhou-gekkoku", "underbones", "juhachikin", "white-action",
+    "kogyo-game", "ai-company", "japan-life", "tetsu-no-kokoro", "touhou-gekkoku", "underbones", "juhachikin", "white-action", "gun-world",
 ]);
 
 // 取り込んだツール (ツール一覧 views/tools/home.ejs の新しいセクションと同じ)
