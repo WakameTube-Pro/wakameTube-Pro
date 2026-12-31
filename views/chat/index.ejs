@@ -145,6 +145,7 @@
         <h2>部屋</h2>
         <p class="hint">全体チャットのほかに、許可した人と2人だけの「個別」、発言の「⋯」から誰にでも送れる「DM」、、名前を決めた「グループ」、誰でも参加できる「オープン」を作れます。管理人は、全体チャット・グループ・オープンは見られますが、個別とDMは見られません（DMで通報した発言だけは届きます）。DMを抜けると、その相手からは届かなくなります。</p>
         <label class="hint" style="display:block;margin-bottom:8px"><input id="dmOff" type="checkbox"> DMを受け付けない</label>
+        <label class="hint" style="display:block;margin-bottom:8px"><input id="soundOn" type="checkbox"> 着信音を鳴らす</label>
         <label class="hint" style="display:block;margin-bottom:8px"><input id="notifyOn" type="checkbox"> 通知する（このページを開いたまま、別の画面を見ている間）</label>
         <div id="blockList" class="chips" style="margin-bottom:8px"></div>
         <ul id="roomList" style="list-style:none;margin:0 0 12px;padding:0"></ul>
@@ -375,7 +376,7 @@
     function readMap() { try { return JSON.parse(LS.get(READ_KEY) || '{}') || {}; } catch (e) { return {}; } }
     function markRead(room, id) { var m = readMap(); if (id > (m[room] || 0)) { m[room] = id; LS.set(READ_KEY, JSON.stringify(m)); } }
     async function checkDm() {
-        if (screens.chat.hidden || (document.hidden && !notifying())) return;
+        if (screens.chat.hidden || (document.hidden && !notifying() && !sounding())) return;
         var res = await api('GET', '/rooms');
         if (!res.ok) return;
         var old = []; try { old = JSON.parse(LS.get(SEEN_KEY) || '[]'); } catch (e) {}
@@ -385,6 +386,25 @@
         else $('#roomsBtn').textContent = res.rooms.some(function (r) { return r.id !== ROOM && r.last > (read[r.id] || 0); }) ? '部屋 ●未読' : '部屋';
     }
     setInterval(checkDm, 60000);
+    // 着信音: 音のファイルは使わず、短い2音を作る。ブラウザは操作のあとでないと音を出せないので、最初のタップで準備する
+    var SOUND_KEY = 'wktChat.sound', audio = null, rang = 0;
+    function sounding() { return LS.get(SOUND_KEY) !== '0'; }
+    function unlockAudio() {
+        try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {}
+    }
+    document.addEventListener('pointerdown', unlockAudio);
+    document.addEventListener('keydown', unlockAudio);
+    function ring() {
+        if (!sounding() || !audio || Date.now() - rang < 3000) return; // 続けて届いても鳴らしすぎない
+        rang = Date.now();
+        [880, 1175].forEach(function (hz, i) {
+            var o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + i * 0.15;
+            o.frequency.value = hz; g.gain.setValueAtTime(0.15, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.14);
+            o.connect(g); g.connect(audio.destination); o.start(at); o.stop(at + 0.15);
+        });
+    }
+    $('#soundOn').checked = sounding();
+    $('#soundOn').addEventListener('change', function () { LS.set(SOUND_KEY, this.checked ? '1' : '0'); unlockAudio(); ring(); });
     // 通知: 発言の中身は出さない(画面ロック中に他の人に見えるため)。全体チャットは数が多いので知らせない
     var NOTIFY_KEY = 'wktChat.notify', told = null, TITLE = document.title;
     function canNotify() { return 'Notification' in window && 'serviceWorker' in navigator; }
@@ -397,7 +417,9 @@
             told[r.id] = last;
             return isNew;
         });
-        if (first || !document.hidden || !notifying() || !news.length) return;
+        if (first || !news.length) return;
+        ring(); // ほかの部屋に届いた
+        if (!document.hidden || !notifying()) return;
         document.title = '● ' + TITLE;
         try {
             var reg = await navigator.serviceWorker.ready;
@@ -651,6 +673,9 @@
         (r.hid || []).forEach(function (id) { var li = list.querySelector('li[data-id="' + id + '"]'); if (li) li.remove(); });
         var added = 0, mineNew = false;
         r.msgs.forEach(function (m) { if (!seen.has(m.id)) { addMessage(m); added++; if (m.g === myTag) mineNew = true; } if (m.id > after) after = m.id; });
+        // いまの部屋: 読み込み直後の分は鳴らさない
+        if (seen.primed && r.msgs.some(function (m) { return m.id > seen.last && m.g !== myTag && !muted[m.g]; })) ring();
+        seen.primed = true; seen.last = after;
         trimList();
         renderReactions(r.re || {});
         renderQuotes();

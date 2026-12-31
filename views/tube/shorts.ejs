@@ -43,6 +43,15 @@
         .channel { display: block; margin-top: 2px; font-size: 13px; color: #a1a1aa; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .open { display: inline-block; margin-top: 4px; font-size: 12px; color: #60a5fa; }
         .move { display: flex; flex-direction: column; gap: 6px; }
+        .stage video { touch-action: manipulation; }
+        .seek { position: absolute; left: 8px; right: 8px; bottom: 2px; width: calc(100% - 16px); height: 20px; margin: 0; accent-color: #ef4444; cursor: pointer; opacity: .85; }
+        #comments { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: 68dvh; display: flex; flex-direction: column; background: #111827; border-radius: 12px 12px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+        #comments[hidden] { display: none; }
+        #comments .bar { display: flex; align-items: center; gap: 8px; padding: 8px; }
+        #comments .bar b { flex: 1; font-size: 14px; }
+        #comments .body { flex: 1; min-height: 0; display: flex; }
+        #comments iframe { flex: 1; border: 0; }
+        @media (min-width: 900px) { #comments { left: auto; top: 0; width: 400px; height: auto; border-radius: 0; } }
         #status { scroll-snap-align: end; padding: 28px 16px; text-align: center; color: #a1a1aa; font-size: 14px; }
         #status:empty { display: none; }
         #status button { margin-top: 12px; }
@@ -65,6 +74,10 @@
     </main>
 
     <p id="toast" role="status" hidden></p>
+    <aside id="comments" aria-label="コメント" hidden>
+        <div class="bar"><b>コメント</b><button type="button" class="pill" id="commentsReload">再読み込み</button><button type="button" class="pill" id="commentsClose" aria-label="コメントを閉じる">✕</button></div>
+        <div class="body"></div>
+    </aside>
     <script src="/js/wkt-avsync.js"></script>
     <script id="cfg" type="application/json"><%- JSON.stringify(config).replace(/</g, '\\u003c') %></script>
     <script>
@@ -124,6 +137,11 @@
                 button.addEventListener("click", function () { go(b[2]); });
                 move.append(button);
             });
+            var talk = el("button", "pill", "💬");
+            talk.type = "button";
+            talk.setAttribute("aria-label", "コメント");
+            talk.addEventListener("click", function () { showComments(comments.hidden); });
+            move.append(talk);
             info.append(text, move);
             section.append(stage, info);
             feed.insertBefore(section, statusBox);
@@ -184,10 +202,12 @@
             var id = section.dataset.id, mine = ++job, skip = [];
             var stage = section.querySelector(".stage"), note = el("p", "note", "読み込んでいます…");
             media.poster = "/wkt/back/vi/" + id + "/hqdefault.jpg";
-            stage.append(media, note);
+            seek.value = 0;
+            stage.append(media, note, seek);
             function giveUp() {
                 unload();
                 media.remove();
+                seek.remove();
                 note.remove();
                 fallbacks++;
                 if (fallbacks >= 2) { // 続けてだめなら、このあとは最初から埋め込みにする(設定には保存しない)
@@ -241,6 +261,37 @@
             else media.pause();
         });
 
+        // ---- シークバーと、左右の2回タップで5秒移動 (サーバー再生のとき) ----
+        var seek = el("input", "seek");
+        seek.type = "range"; seek.min = 0; seek.max = 1000; seek.value = 0;
+        seek.setAttribute("aria-label", "再生位置");
+        seek.addEventListener("input", function () { if (media.duration > 0) media.currentTime = media.duration * seek.value / 1000; });
+        media.addEventListener("timeupdate", function () { if (media.duration > 0) seek.value = Math.round(media.currentTime / media.duration * 1000); });
+        function jump(seconds) {
+            if (!media.parentNode || !(media.duration > 0)) return;
+            media.currentTime = Math.min(media.duration - 0.1, Math.max(0, media.currentTime + seconds));
+            notify(seconds > 0 ? "5秒進む ▶▶" : "◀◀ 5秒戻る");
+        }
+        // 1回目と2回目のクリックで停止と再生が打ち消し合うので、ここでは位置だけ動かす
+        media.addEventListener("dblclick", function (e) { jump(e.offsetX < media.clientWidth / 2 ? -5 : 5); });
+
+        // ---- コメント (通常の動画ページと同じ取得先) ----
+        var comments = document.getElementById("comments"), commentsBody = comments.querySelector(".body");
+        function loadComments() {
+            commentsBody.textContent = ""; // 枠は作り直す(src の差し替えは「戻る」の履歴が増えるため)
+            if (active < 0) return;
+            var frame = el("iframe");
+            frame.title = "コメント";
+            frame.src = "/wkt/back/comment/" + slides[active].dataset.id;
+            commentsBody.append(frame);
+        }
+        function showComments(on) {
+            comments.hidden = !on;
+            if (on) loadComments(); else commentsBody.textContent = "";
+        }
+        document.getElementById("commentsClose").addEventListener("click", function () { showComments(false); });
+        document.getElementById("commentsReload").addEventListener("click", loadComments);
+
         function play(section) {
             if (player === "server") playServer(section);
             else playEmbed(section);
@@ -258,7 +309,7 @@
             unload();
             var stage = section.querySelector(".stage");
             stage.classList.remove("paused");
-            stage.querySelectorAll("iframe, video, .note").forEach(function (node) { node.remove(); });
+            stage.querySelectorAll("iframe, video, .note, .seek").forEach(function (node) { node.remove(); });
         }
 
         // 題名とチャンネル名は、見るときに取る
@@ -284,6 +335,7 @@
             active = index;
             play(slides[index]);
             describe(slides[index]);
+            if (!comments.hidden) loadComments();
             history.replaceState(null, "", "/wkt/shorts/" + slides[index].dataset.id); // 読み込み直しや共有で、同じ動画から
             if (index >= slides.length - 3) loadMore();
         }
@@ -359,7 +411,15 @@
             if (active >= 0) { stop(slides[active]); play(slides[active]); }
         });
         document.addEventListener("keydown", function (e) {
-            if (e.ctrlKey || e.metaKey || e.altKey || e.target === playerSelect) return;
+            if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+            if (e.key === "Escape") return showComments(false);
+            if (e.key === "m") return soundButton.click();
+            if (e.key === "c") return showComments(comments.hidden);
+            if (e.key === "ArrowLeft" || e.key === "ArrowRight") return jump(e.key === "ArrowLeft" ? -5 : 5);
+            if (e.key === " " && !/^(BUTTON|A)$/.test(e.target.tagName) && media.parentNode) {
+                e.preventDefault();
+                return media.paused ? start() : media.pause();
+            }
             var delta = e.key === "ArrowDown" || e.key === "j" ? 1 : e.key === "ArrowUp" || e.key === "k" ? -1 : 0;
             if (!delta) return;
             e.preventDefault();

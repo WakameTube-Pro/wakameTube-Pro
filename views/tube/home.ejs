@@ -10,6 +10,7 @@
     <script src="https://code.jquery.com/jquery-3.5.1.js"></script>
     <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
     <script src="/js/tube.js"></script>
+    <script src="/js/wkt-wipe.js" defer></script>
 <script src="/js/wkt-prefs.js" defer></script>
     <script src="/js/wkt-resume.js" defer></script>
     <style>
@@ -367,7 +368,21 @@
                             <span class="app-desc">みんなで話せる広場。ルールを守って楽しもう。</span>
                         </span>
                     </a>
+                    <a href="/chat/admin" class="app-card">
+                        <span class="app-img" aria-hidden="true" style="display:flex;align-items:center;justify-content:center;font-size:32px;width:56px;height:56px;flex:none">🛡️</span>
+                        <span>
+                            <span class="app-title">管理者になる</span>
+                            <span class="app-desc">管理人パスワードを入れて、チャットの管理ページを開きます。</span>
+                        </span>
+                    </a>
                     <% } %>
+                    <button type="button" class="app-card" data-wipe style="text-align:left;cursor:pointer;width:100%">
+                        <span class="app-img" aria-hidden="true" style="display:flex;align-items:center;justify-content:center;font-size:32px;width:56px;height:56px;flex:none">🧹</span>
+                        <span>
+                            <span class="app-title">全部消してログアウト</span>
+                            <span class="app-desc">このブラウザの履歴・お気に入り・設定などを消します。</span>
+                        </span>
+                    </button>
                 </div>
             </div>
 

@@ -298,7 +298,7 @@ function wktProgressMap() {
 function wktProgressPct(id) {
     const p = wktProgressMap()[id];
     if (!p || !(p.d > 0) || !(p.t >= 0)) return null;
-    return Math.max(1, Math.min(99, Math.round(p.t / p.d * 100)));
+    return p.t >= p.d ? 100 : Math.max(1, Math.min(99, Math.round(p.t / p.d * 100)));
 }
 // 検索結果・関連動画・チャンネルなど、動画へのリンクにあるサムネイルにも、見た分を赤い線で出す。
 // 画像の下の枠線で描くので、各ページの作りは変えない(履歴・お気に入り・「続きから見る」は自分の線があるので除く)
@@ -312,7 +312,7 @@ function wktProgressPct(id) {
             const m = /^\/wkt\/watch\/([A-Za-z0-9_-]{11})/.exec(a.getAttribute("href"));
             const img = m && !a.querySelector('[title$="視聴済み"]') && Array.from(a.querySelectorAll("img")).find(i => (i.getAttribute("src") || "").includes(m[1]));
             if (!img) return;
-            const p = all[m[1]], pct = p && p.d > 0 ? Math.max(1, Math.min(99, Math.round(p.t / p.d * 100))) : 0;
+            const p = all[m[1]], pct = p && p.d > 0 ? wktProgressPct(m[1]) || 0 : 0;
             if (String(pct) === (img.dataset.wktPct || "0")) return;
             img.dataset.wktPct = pct;
             img.style.borderBottom = pct ? "4px solid" : "";

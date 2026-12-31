@@ -31,7 +31,12 @@
     //   30秒未満の動画 / 先頭5秒以内 / 終わりまで10秒以内 は「見終わり・未視聴」とみなして消す
     function updateProgress(all, id, t, d, now, max) {
         const out = Object.assign({}, all);
-        if (!isFinite(d) || d < 30 || !isFinite(t) || t < 5 || t > d - 10) delete out[id];
+        // 最後まで見た動画は t === d で残す(一覧の線が端まで出る。続きからは再生しない)
+        const done = d > 0 && (d >= 30 ? t > d - 10 : t >= d - 1);
+        const finished = out[id] && out[id].t >= out[id].d;
+        if (!isFinite(d) || !isFinite(t)) delete out[id];
+        else if (done) out[id] = { t: Math.floor(d), d: Math.floor(d), u: now };
+        else if (d < 30 || t < 5) { if (!finished) delete out[id]; } // 見直し始めた直後に、視聴済みを消さない
         else out[id] = { t: Math.floor(t), d: Math.floor(d), u: now };
         const keys = Object.keys(out);
         if (keys.length > max) {
