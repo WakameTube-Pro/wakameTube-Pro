@@ -62,7 +62,9 @@ const PII_MSG = { password: MSG.secret };
 
 const b64 = (buf) => Buffer.from(buf).toString("base64url");
 
-function createChat({ store, secret, adminPassword, secrets = [], closed = null, now = Date.now, limits = {}, rooms = { main: "ひろば" } }) {
+const { validEndpoint, vapidKeys, sendPush } = require("./push.js");
+
+function createChat({ pusher = sendPush, store, secret, adminPassword, secrets = [], closed = null, now = Date.now, limits = {}, rooms = { main: "ひろば" } }) {
     const L = { ...DEFAULT_LIMITS, ...limits };
     const hmac = (label) => crypto.createHmac("sha256", secret).update(label).digest();
     const kToken = hmac("chat/token/v1"), kUser = hmac("chat/user/v1"), kAdmin = hmac("chat/admin/v1");
@@ -74,7 +76,7 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
     const sha = (s) => crypto.createHash("sha256").update(String(s)).digest();
 
     const K = {
-        seq: (r) => `wkc:seq:${r}`, msgs: (r) => `wkc:m:${r}`, hid: (r) => `wkc:hid:${r}`, ok: (r) => `wkc:ok:${r}`,
+        push: (uk) => `wkc:push:${uk}`, reads: (r) => `wkc:rd:${r}`, seq: (r) => `wkc:seq:${r}`, msgs: (r) => `wkc:m:${r}`, hid: (r) => `wkc:hid:${r}`, ok: (r) => `wkc:ok:${r}`,
         rep: (r, id) => `wkc:rep:${r}:${id}`, reported: (r) => `wkc:reported:${r}`, cfg: (r) => `wkc:cfg:${r}`, heat: (r) => `wkc:heat:${r}`,
         u: (uk) => `wkc:u:${uk}`, ban: (uk) => `wkc:ban:${uk}`, bans: () => "wkc:bans", strike: (uk) => `wkc:strike:${uk}`,
         tcount: (uk) => `wkc:tcount:${uk}`, rej: (uk) => `wkc:rej:${uk}`, rl: (uk) => `wkc:rl:${uk}`, gap: (uk) => `wkc:gap:${uk}`,
@@ -249,19 +251,30 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
     }
 
     // ---- 読み取り ----
-    async function poll({ token, room, after }) {
+    async function poll({ token, room, after, read }) {
         assertOpen();
         const me = need(token);
         const rr = await loadRoom(room);
         requireMember(rr, me.uk);
         const r = rr.id;
         const a = Number.isInteger(Number(after)) && Number(after) > 0 ? Number(after) : 0;
-        const [snap, banRaw] = await Promise.all([snapshot(r), ex({ op: "get", key: K.ban(me.uk) })]);
+        const [snap, banRaw, readRaw] = await Promise.all([snapshot(r), ex({ op: "get", key: K.ban(me.uk) }), ex({ op: "get", key: K.reads(r) })]);
+    // 既読: 各自がどこまで見たか(発言の番号)を部屋ごとに1つにまとめる。返すのは番号だけで、誰かは返さない。
+    // 同時の書き込みで消えても、次の読み取りで書き直される
+    const reads = parse(readRaw) || {};
+    const upto = Math.min(Number(read) || 0, snap.msgs.length ? snap.msgs[0].id : 0);
+    if (upto > (reads[me.uk] || 0)) {
+      reads[me.uk] = upto;
+      const uks = Object.keys(reads);
+      if (uks.length > 300) delete reads[uks.reduce((x, y) => (reads[x] <= reads[y] ? x : y))];
+      await ex({ op: "set", key: K.reads(r), value: JSON.stringify(reads), ttl: L.roomTtlSec });
+    }
+    const readers = Object.keys(reads).filter((uk) => uk !== me.uk && (r === "main" || rr.members.includes(uk))).map((uk) => reads[uk]);
         const b = banInfo(banRaw);
         const oldest = snap.msgs.length ? snap.msgs[snap.msgs.length - 1].id : 0;
         const msgs = snap.msgs.filter((m) => m.id > a && !snap.hidden.has(String(m.id))).reverse().map(pub);
         const hid = [...snap.hidden].map(Number).filter((id) => id >= oldest);
-        return { ok: true, msgs, hid, re: snap.re, cfg: publicCfg(snap.cfg), ban: b ? { until: b.until, auto: b.by !== "admin" } : null, now: now() };
+        return { ok: true, msgs, hid, reads: readers, re: snap.re, cfg: publicCfg(snap.cfg), ban: b ? { until: b.until, auto: b.by !== "admin" } : null, now: now() };
     }
 
     // ---- 発言 ----
@@ -336,10 +349,32 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
             await exec([K.room(r), ...rr.members.map(K.urooms)].map((key) => ({ op: "expire", key, ttl: L.roomTtlSec })));
         }
         if (mild) await bumpHeat(r, 1);
-        return { ok: true, id, t: msg.t };
+        if (r !== "main") await pushMembers(rr.members, me.uk).catch(() => {}); // 通知の失敗で送信は失敗させない
+    return { ok: true, id, t: msg.t };
     }
 
-    // ---- 通報 ----
+// ---- 閉じていても届く通知 ----
+  const vapid = vapidKeys(secret);
+  async function pushKey({ token }) { assertOpen(); need(token); return { ok: true, key: vapid.publicKey }; }
+  async function pushSet({ token, endpoint, on }) {
+    assertOpen(); const me = need(token);
+    if (!validEndpoint(endpoint)) throw new ChatError(400, "bad-endpoint", "通知の登録先が正しくありません。");
+    await ex(on ? { op: "set", key: K.push(me.uk), value: endpoint, ttl: L.userTtlSec } : { op: "del", key: K.push(me.uk) });
+    return { ok: true };
+  }
+  async function pushMembers(members, from) {
+    const others = members.filter((u) => u !== from).slice(0, 50);
+    if (!others.length) return;
+    const got = await exec(others.flatMap((uk) => [{ op: "get", key: K.push(uk) }, { op: "sismember", key: K.block(uk), member: from }]));
+    await Promise.allSettled(others.map(async (uk, i) => {
+      const endpoint = got[i * 2];
+      if (!endpoint || Number(got[i * 2 + 1]) || got[i * 2 + 1] === true || !validEndpoint(endpoint)) return;
+      const status = await pusher(endpoint, vapid);
+      if (status === 404 || status === 410) await ex({ op: "del", key: K.push(uk) });
+    }));
+  }
+
+  // ---- 通報 ----
     async function report({ token, room, id }) {
         assertOpen();
         const me = need(token);
@@ -706,10 +741,12 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
         const names = await exec(blocks.map((uk) => ({ op: "get", key: K.u(uk) })));
         const blocked = blocks.map((uk, i) => ({ tag: tagOf(uk), name: (parse(names[i]) || {}).name || "(不明)" }));
       // 一覧に出す「最後の発言」。非表示の発言と、ブロックした相手の発言は出さない
-      const recent = await exec(all.flatMap((v) => [{ op: "range", key: K.msgs(v.id), n: 5 }, { op: "smembers", key: K.hid(v.id) }]));
+      const recent = await exec(all.flatMap((v) => [{ op: "range", key: K.msgs(v.id), n: 100 }, { op: "smembers", key: K.hid(v.id) }]));
       all.forEach((v, i) => {
         const hid = new Set(recent[i * 2 + 1].map(String));
         const m = recent[i * 2].map(parse).find((x) => x && !hid.has(String(x.id)) && !blocks.includes(x.uk));
+        const news = recent[i * 2].map(parse).filter((x) => x && x.uk !== me.uk && !hid.has(String(x.id)) && !blocks.includes(x.uk)).map((x) => [x.id, x.g]);
+        if (news.length) v.news = news; // 未読の件数用
         if (m) v.preview = { t: m.t, g: m.g, n: m.n, x: String(m.x).slice(0, 60) };
       });
         const dmOff = Boolean(await ex({ op: "get", key: K.nodm(me.uk) }));
@@ -805,7 +842,7 @@ function createChat({ store, secret, adminPassword, secrets = [], closed = null,
         L, closed: () => closed, rooms,
         join, poll, send, report,
         createRoom, joinRoom, joinOpen, startDm, setDm, unblock, kick, react, unsend, openRooms, myRooms, leaveRoom, renameRoom, roomInvite,
-        adminLogin, adminSession, adminAuth, adminState, adminHide, adminBan, adminUnban, adminConfig, adminClear, adminDelete, adminRooms,
+        pushKey, pushSet, adminLogin, adminSession, adminAuth, adminState, adminHide, adminBan, adminUnban, adminConfig, adminClear, adminDelete, adminRooms,
         _parseToken: parseToken,
     };
 }

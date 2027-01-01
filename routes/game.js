@@ -53,6 +53,9 @@ router.get("/games/minecraft", wrap(async (req, res, next) => {
   res.send(r.body);
 }));
 
+// song typing の練習文。public/game/ に置くと /game が /game/ へ転送されるので、ここで返す
+router.get('/games/typing_kashi.txt', (req, res) => res.type('text/plain; charset=utf-8').sendFile(require('path').join(__dirname, '../views/game/games/typing_kashi.txt')));
+
 router.get('/games/:id', (req, res, next) => {
   const Id = req.params.id;
   if (!isSafeId(Id)) return next();

@@ -21,6 +21,7 @@
         .roomrow .info { flex: 1; min-width: 0; }
         .roomrow b, .roomrow small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .roomrow small { opacity: .7; }
+        #list > li .read { order: 2; font-size: .7rem; color: var(--muted); }
         .when { flex: none; align-self: flex-start; }
         .card-btn { display: block; width: 100%; margin-bottom: 8px; padding: 14px 16px; text-align: left; color: inherit; font: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
         .card-btn b, .card-btn small { display: block; }
@@ -31,7 +32,7 @@
         .tabbar button[aria-current] { color: inherit; font-weight: 700; border-top-color: #06c755; }
         [data-pane="set"] label { display: flex !important; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; margin: 0 !important; padding: 16px 4px; font-size: 1rem; border-bottom: 1px solid var(--line); }
         [data-pane="set"] label input { flex: none; width: 22px; height: 22px; }
-        .unread { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #06c755; }
+        .unread { flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #067a38; color: #fff; font-size: .75rem; font-weight: 700; line-height: 22px; text-align: center; }
         .acts { flex-basis: 100%; display: flex; justify-content: flex-end; gap: 8px; padding-bottom: 8px; }
         .acts[hidden] { display: none; }
         #roomsScreen summary { padding: 14px 0; cursor: pointer; font-weight: bold; border-bottom: 1px solid var(--line); }
@@ -87,6 +88,8 @@
         .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); padding: 8px 14px; border-radius: 8px; background: #0f172a; color: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.4); font-size: .9rem; z-index: 20; max-width: 90vw; }
         [hidden] { display: none !important; }
     </style>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icon-192.png">
 </head>
 <body data-closed="<%= closed || '' %>" data-max="<%= limits.maxChars %>" data-name-max="<%= limits.nameMax %>" data-group-name-max="<%= limits.groupNameMax %>">
 
@@ -212,7 +215,7 @@
         <p><a href="/chat/admin" class="btn ghost small">🛡️ 管理者になる</a></p>
         <label class="hint" style="display:block;margin-bottom:8px"><input id="dmOff" type="checkbox"> DMを受け付けない</label>
         <label class="hint" style="display:block;margin-bottom:8px"><input id="soundOn" type="checkbox"> 着信音を鳴らす</label>
-        <label class="hint" style="display:block;margin-bottom:8px"><input id="notifyOn" type="checkbox"> 通知する（このページを開いたまま、別の画面を見ている間）</label>
+        <label class="hint" style="display:block;margin-bottom:8px"><input id="notifyOn" type="checkbox"> 通知する（対応した端末では、閉じていても届きます）</label>
         <div id="blockList" class="chips" style="margin-bottom:8px"></div>
         <p class="hint">管理人は、全体チャット・グループ・オープンは見られますが、個別とDMは見られません（DMで通報した発言だけは届きます）。DMを抜けると、その相手からは届かなくなります。</p>
         </div>
@@ -303,6 +306,7 @@
         showScreen('chat');
         renderMuted();
         openHome();
+        if (notifying()) pushSub(true);
     }
     function switchRoom(id, name, type, mine) {
         if (id === ROOM) { show($('#roomsScreen'), false); return; }
@@ -313,6 +317,7 @@
         show($('#roomsScreen'), false);
         show($('#newer'), false);
         $('#roomsBtn').textContent = '‹ 一覧';
+        oneToOne = type === 'dm' || type === 'direct';
         startPolling();
         checkDm();
     }
@@ -340,7 +345,8 @@
         info.append(el('b', '', r.name + (r.memberCount && r.type !== 'dm' && r.type !== 'direct' ? ' (' + r.memberCount + ')' : '')), el('small', p ? 'preview' : '', p ? (r.type === 'dm' || r.type === 'direct' ? '' : p.n + ': ') + p.x : kind));
         label.append(el('span', 'avatar', { main: '📣', dm: '🤝', direct: '👤', open: '🌐' }[r.type] || '👥'), info);
         if (p) label.appendChild(el('small', 'when', when(p.t)));
-        if (r.id !== ROOM && r.last > (readMap()[r.id] || 0)) { var dot = el('span', 'unread'); dot.setAttribute('aria-label', '未読'); label.appendChild(dot); }
+        var seen0 = readMap()[r.id] || 0, count = (r.news || []).filter(function (x) { return x[0] > seen0 && !muted[x[1]]; }).length;
+        if (r.id !== ROOM && count) { var dot = el('span', 'unread', count > 99 ? '99+' : String(count)); dot.setAttribute('aria-label', '未読 ' + count + '件'); label.appendChild(dot); }
         label.addEventListener('click', function () { switchRoom(r.id, r.name, r.type, r.mine); });
         li.appendChild(label);
         var acts = el('div', 'acts'); acts.hidden = true;
@@ -488,18 +494,28 @@
         if (!document.hidden || !notifying()) return;
         document.title = '● ' + TITLE;
         try {
+            if (LS.get(PUSH_KEY) === '1') return; // push で届くので二重に出さない
             var reg = await navigator.serviceWorker.ready;
             news.forEach(function (r) { reg.showNotification('わかめトーク', { body: '「' + r.name + '」に新しい発言があります', tag: r.id }); });
         } catch (e) {}
     }
     document.addEventListener('visibilitychange', function () { if (!document.hidden) document.title = TITLE; });
+    var PUSH_KEY = 'wktChat.push';
+    function pushSub(on) { // 対応していない端末では失敗するので、そのときは開いている間の通知だけ
+        return navigator.serviceWorker.register('/chat/sw.js', { scope: '/chat' }).then(function () { return navigator.serviceWorker.ready; }).then(async function (reg) {
+            var sub = await reg.pushManager.getSubscription();
+            if (!on) { LS.del(PUSH_KEY); if (sub) { await api('POST', '/push', { endpoint: sub.endpoint, on: false }); await sub.unsubscribe(); } return; }
+            if (!sub) { var k = (await api('GET', '/push-key')).key; sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); }) }); }
+            if ((await api('POST', '/push', { endpoint: sub.endpoint, on: true })).ok) LS.set(PUSH_KEY, '1');
+        }).catch(function () { LS.del(PUSH_KEY); });
+    }
     function startSw() { if (canNotify()) navigator.serviceWorker.register('/chat/sw.js', { scope: '/chat' }).catch(function () {}); }
     $('#notifyOn').checked = notifying(); if (notifying()) startSw();
     if (!canNotify()) { $('#notifyOn').disabled = true; $('#notifyOn').parentNode.appendChild(document.createTextNode(' ※このブラウザでは使えません')); }
     $('#notifyOn').addEventListener('change', async function () {
-        if (!this.checked) { LS.del(NOTIFY_KEY); return; }
+        if (!this.checked) { LS.del(NOTIFY_KEY); if (canNotify()) pushSub(false); return; }
         if (await Notification.requestPermission() !== 'granted') { this.checked = false; roomsMsg('通知が許可されていません。ブラウザの設定を確認してください。'); return; }
-        LS.set(NOTIFY_KEY, '1'); startSw(); checkDm();
+        LS.set(NOTIFY_KEY, '1'); pushSub(true); startSw(); checkDm();
     });
     $('#dmOff').addEventListener('change', async function () {
         var res = await api('POST', '/rooms/dm/setting', { off: this.checked });
@@ -716,11 +732,19 @@
     function stopPolling() { polling = false; clearTimeout(timer); }
     function startPolling() { polling = true; idle = 0; delay = 3000; schedule(0); }
     function schedule(ms) { clearTimeout(timer); if (polling) timer = setTimeout(tick, ms); }
+    var oneToOne; // 個別・DM は人数を出さず「既読」だけ
+    function renderReads(reads) {
+        list.querySelectorAll('li.mine').forEach(function (li) {
+            var n = reads.filter(function (v) { return v >= Number(li.dataset.id); }).length, e = li.querySelector('.read');
+            if (!e) { e = document.createElement('span'); e.className = 'read'; li.appendChild(e); }
+            e.textContent = !n ? '未読' : oneToOne ? '既読' : '既読 ' + n;
+        });
+    }
     async function tick() {
         if (!polling || busy) return;
         if (document.hidden) { schedule(20000); return; }
         busy = true;
-        var r = await api('GET', '/poll?room=' + ROOM + '&after=' + after);
+        var r = await api('GET', '/poll?room=' + ROOM + '&after=' + after + '&read=' + (document.hidden ? 0 : after));
         busy = false;
         if (!polling) return;
         if (r.status === 401) { showJoin('もう一度、名前を決めて入ってください。'); return; }
@@ -746,6 +770,7 @@
         seen.primed = true; seen.last = after;
         trimList();
         renderReactions(r.re || {});
+        renderReads(r.reads || []);
         renderQuotes();
         markRead(ROOM, after);
         if (added) { if (stick || mineNew || list.children.length === added) toBottom(); else show($('#newer'), true); }

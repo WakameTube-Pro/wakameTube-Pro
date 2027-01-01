@@ -79,6 +79,8 @@
             cursor: pointer;
         }
 </style>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icon-192.png">
 </head>
 <body class="bg-gray-900 font-sans min-h-screen flex flex-col">
     <button class="back-button fixed top-5 left-5 z-50 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg shadow-lg transform transition-all duration-300 ease-in-out flex items-center space-x-2" onclick="window.location.href='/wkt'">
@@ -124,6 +126,8 @@
                     <div class="app-card"><a href="/game/games?id=juhachikin"><div class="text-6xl py-6">🧪</div></a><h3 class="app-title">じゅうはちきん</h3><p class="app-description">18種類の菌を育てて18金を作る3D錬金ゲーム</p></div>
                     <div class="app-card"><a href="/game/games?id=white-action"><div class="text-6xl py-6">🕳️</div></a><h3 class="app-title">ホワイトな ドッキドキ！？ アクションゲーム♥</h3><p class="app-description">いじわるな広告や規約の罠をかわすパロディゲーム</p></div>
                     <div class="app-card"><a href="/game/games?id=gun-world"><div class="text-6xl py-6">🔫</div></a><h3 class="app-title">ガンワールド 3D！</h3><p class="app-description">射撃場で撃ち、工房で自分の銃を作る3Dゲーム。チーム戦もできます</p></div>
+                    <div class="app-card"><a href="/game/games?id=neon-survivor"><div class="text-6xl py-6">✨</div></a><h3 class="app-title">ネオンサバイバー</h3><p class="app-description">攻撃は自動。逃げて、育てて、生き残るゲーム</p></div>
+                    <div class="app-card"><a href="/game/games?id=song-typing"><img loading="lazy" decoding="async" src="/song-typing-logo.png" alt="song typing"></a><h3 class="app-title">song typing</h3><p class="app-description">歌詞ファイルと音声を選んで打つタイピング <a href="/song-typing-howto.jpg" target="_blank" rel="noopener" style="text-decoration:underline">使い方</a></p></div>
                 </div>
             </div>
 
@@ -298,14 +302,37 @@
         <p>♪( ´▽｀)</p>
     </footer>
   
+    <style>.fav { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #facc15; font-size: 1.3rem; cursor: pointer; }</style>
     <script>
-        // 端末や回線が弱いときは、外部の画像を読まずに絵文字にする(情報が取れない端末では、遅れて読み込むだけ)
+        // お気に入りと最近遊んだ(このブラウザの中だけに保存)
         (function () {
-            var c = navigator.connection || {}, mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency;
-            if (!(c.saveData || /2g|3g/.test(c.effectiveType || '') || (mem && mem <= 2) || (cores && cores <= 2))) return;
-            document.querySelectorAll('.app-card img').forEach(function (img) {
-                var d = document.createElement('div'); d.className = 'text-6xl py-6'; d.textContent = '🎮'; img.replaceWith(d);
-            });
+            var FAV = 'wktGame.fav', RECENT = 'wktGame.recent', cards = {};
+            function get(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } }
+            function set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+            document.querySelectorAll('.app-card').forEach(function (c) { var a = c.querySelector('a[href]'); if (a) cards[a.getAttribute('href')] = c; });
+            var shelf = document.createElement('div'); document.getElementById('popular-container').prepend(shelf);
+            function star(card, href) {
+                var old = card.querySelector('.fav'); if (old) old.remove();
+                var on = get(FAV).indexOf(href) >= 0, b = document.createElement('button');
+                b.type = 'button'; b.className = 'fav'; b.textContent = on ? '★' : '☆'; b.setAttribute('aria-label', on ? 'お気に入りから外す' : 'お気に入りに入れる');
+                b.onclick = function () { var f = get(FAV).filter(function (x) { return x !== href; }); if (!on) f.push(href); set(FAV, f); draw(); };
+                card.style.position = 'relative'; card.appendChild(b);
+            }
+            function row(title, hrefs) {
+                hrefs = hrefs.filter(function (h) { return cards[h]; }); if (!hrefs.length) return;
+                var h2 = document.createElement('h2'); h2.textContent = title; h2.className = 'text-xl font-bold my-4';
+                var grid = document.createElement('div'); grid.className = cards[hrefs[0]].parentNode.className;
+                hrefs.forEach(function (h) { var c = cards[h].cloneNode(true); grid.appendChild(c); star(c, h); });
+                shelf.append(h2, grid);
+            }
+            function draw() { Object.keys(cards).forEach(function (h) { star(cards[h], h); }); shelf.textContent = ''; row('⭐ お気に入り', get(FAV)); row('🕘 最近遊んだ', get(RECENT)); }
+            document.addEventListener('click', function (e) {
+                var a = e.target.closest('.app-card a[href]'); if (!a) return;
+                var h = a.getAttribute('href'); if (!cards[h]) return; set(RECENT, [h].concat(get(RECENT).filter(function (x) { return x !== h; })).slice(0, 6));
+            }, true);
+            window.addEventListener('pageshow', draw);
+            draw();
+            document.addEventListener('input', function (e) { if (e.target.matches('input')) shelf.hidden = !!e.target.value; }); // 検索中は棚を隠す
         })();
     </script>
     <script>
