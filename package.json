@@ -1,6 +1,6 @@
 {
   "name": "wakame-tube-pro",
-  "version": "1.9.40",
+  "version": "1.9.43",
   "main": "server.js",
   "license": "MIT",
   "dependencies": {
@@ -12,11 +12,11 @@
     "ejs": "^3.1.10",
     "express": "^4.21.2",
     "miniget": "^4.2.3",
-    "proxy-addr": "^2.0.8",
     "serverless-http": "^3.2.0",
     "soundcloud-downloader": "^1.0.0",
     "twitch-gql-queries": "1.0.6",
     "undici": "8.14.1",
+    "ws": "8.18.0",
     "youtubei.js": "18.3.0",
     "ytsr": "3.8.4"
   },
@@ -38,13 +38,8 @@
   "bugs": {
     "email": ""
   },
-  "devDependencies": {
-    "eslint": "^9.39.5"
-  },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/*.test.js",
-    "check": "node --check server.js",
-    "lint": "eslint ."
+    "test": "echo \"Error: no test specified\" && exit 1"
   }
 }

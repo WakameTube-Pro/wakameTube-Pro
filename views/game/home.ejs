@@ -125,7 +125,7 @@
                     <div class="app-card"><a href="/game/games?id=underbones"><div class="text-6xl py-6">💀</div></a><h3 class="app-title">UnderBones</h3><p class="app-description">骨の追憶を描くゲーム（v30）</p></div>
                     <div class="app-card"><a href="/game/games?id=juhachikin"><div class="text-6xl py-6">🧪</div></a><h3 class="app-title">じゅうはちきん</h3><p class="app-description">18種類の菌を育てて18金を作る3D錬金ゲーム</p></div>
                     <div class="app-card"><a href="/game/games?id=white-action"><div class="text-6xl py-6">🕳️</div></a><h3 class="app-title">ホワイトな ドッキドキ！？ アクションゲーム♥</h3><p class="app-description">いじわるな広告や規約の罠をかわすパロディゲーム</p></div>
-                    <div class="app-card"><a href="/game/games?id=gun-world"><div class="text-6xl py-6">🔫</div></a><h3 class="app-title">ガンワールド 3D！</h3><p class="app-description">射撃場で撃ち、工房で自分の銃を作る3Dゲーム。チーム戦もできます</p></div>
+                    <div class="app-card"><a href="/game/games?id=gun-world"><div class="text-6xl py-6">🔫</div></a><h3 class="app-title">ガンワールド 3D！</h3><p class="app-description">射撃場と銃の工房がある3Dゲーム。オンライン対戦もできます<span class="gw-count"></span></p></div>
                     <div class="app-card"><a href="/game/games?id=neon-survivor"><div class="text-6xl py-6">✨</div></a><h3 class="app-title">ネオンサバイバー</h3><p class="app-description">攻撃は自動。逃げて、育てて、生き残るゲーム</p></div>
                     <div class="app-card"><a href="/game/games?id=song-typing"><img loading="lazy" decoding="async" src="/song-typing-logo.png" alt="song typing"></a><h3 class="app-title">song typing</h3><p class="app-description">歌詞ファイルと音声を選んで打つタイピング <a href="/song-typing-howto.jpg" target="_blank" rel="noopener" style="text-decoration:underline">使い方</a></p></div>
                 </div>
@@ -388,5 +388,15 @@
         });
     </script>
 
-</body>
+<script>
+        (function () {
+            function load() {
+                fetch('/game/gunworld-count').then(function (r) { return r.json(); }).then(function (d) {
+                    document.querySelectorAll('.gw-count').forEach(function (e) { e.textContent = d.players > 0 ? ' ／ いま' + d.players + '人が対戦中' : ''; });
+                }).catch(function () {});
+            }
+            load(); setInterval(load, 30000);
+        })();
+    </script>
+    </body>
 </html>
