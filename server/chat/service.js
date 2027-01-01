@@ -353,7 +353,13 @@ function createChat({ pusher = sendPush, store, secret, adminPassword, secrets =
     return { ok: true, id, t: msg.t };
     }
 
-// ---- 閉じていても届く通知 ----
+// ほかの機能(ガンワールド)の名前も、同じ禁止語で確認する
+  async function checkPlayerName(name) {
+    const main = await snapshot("main");
+    return T.checkName(name, { maxChars: 10, extraWords: main.cfg.words });
+  }
+
+  // ---- 閉じていても届く通知 ----
   const vapid = vapidKeys(secret);
   async function pushKey({ token }) { assertOpen(); need(token); return { ok: true, key: vapid.publicKey }; }
   async function pushSet({ token, endpoint, on }) {
@@ -842,7 +848,7 @@ function createChat({ pusher = sendPush, store, secret, adminPassword, secrets =
         L, closed: () => closed, rooms,
         join, poll, send, report,
         createRoom, joinRoom, joinOpen, startDm, setDm, unblock, kick, react, unsend, openRooms, myRooms, leaveRoom, renameRoom, roomInvite,
-        pushKey, pushSet, adminLogin, adminSession, adminAuth, adminState, adminHide, adminBan, adminUnban, adminConfig, adminClear, adminDelete, adminRooms,
+        checkPlayerName, pushKey, pushSet, adminLogin, adminSession, adminAuth, adminState, adminHide, adminBan, adminUnban, adminConfig, adminClear, adminDelete, adminRooms,
         _parseToken: parseToken,
     };
 }

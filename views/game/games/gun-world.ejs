@@ -102,6 +102,13 @@ h2{font-size:15px;margin:0 0 8px}
 #x3.sec{border:0;border-top:1px solid var(--ln);border-radius:0;padding:2px 0;margin:6px 0}
 #plist{max-height:200px;resize:vertical}.tabs{position:sticky;top:0;z-index:2;background:var(--pn);padding:2px 0 4px}.dng{color:#c0392b}
 @media(min-width:701px){#panel{width:330px}#top,#hint{max-width:calc(100% - 430px)}#x3b{max-width:calc(100% - 370px)}}
+#olm{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:#000a;padding:12px}
+#olm .olb{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:16px;width:min(420px,100%);max-height:100%;overflow:auto;box-sizing:border-box}
+#olm label{display:grid;grid-template-columns:5em 1fr;align-items:center;margin:6px 0}
+#olm select,#olm input{font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:5px 8px;min-width:0}
+#olm #olKey{flex:1;text-transform:uppercase}#olQuick{width:100%;padding:10px;margin-top:6px;font-weight:700}
+#olList{display:flex;flex-direction:column;gap:4px;max-height:160px;overflow:auto;font-size:13px}
+#olCode{font-size:34px;font-weight:700;letter-spacing:.3em;text-align:center}#olClose{width:100%;margin-top:8px}
 </style>
 <div id="x3b" style="display:none">
 <div class="x3r"><b>表示</b><span class="x3g"><button data-v="solid">ソリッド</button><button data-v="edge">輪郭線</button><button data-v="wire">ワイヤー</button><button data-v="xray">X線</button><button data-v="solo">選択のみ</button></span><button data-b="g" title="床のグリッドと座標軸">▦ グリッド</button><button data-o="1" id="x3o" title="平行投影(遠近感なし)と透視投影の切り替え。正面・側面・上面の視点と合わせると、寸法を見比べやすくなります">◫ 平行</button><button data-b="s" title="自動で回転">⟳ 回転</button><button data-b="shot" title="今の見た目をPNGで保存">📷</button><button data-q="box" title="B キー。画面をドラッグして囲んだパーツを選ぶ(Shiftで追加)">▭ 範囲選択</button><button data-q="rep" title="F4 キー。直前の編集操作をもう一度実行">↻ 繰り返し</button><button data-b="cmd" title="コマンド検索 (F3 または /)">🔍 コマンド</button></div>
@@ -124,7 +131,7 @@ h2{font-size:15px;margin:0 0 8px}
 <body data-m="range">
 <canvas id="c" aria-label="3Dの射撃場と工房"></canvas>
 <div id="hit"></div><div class="xh r-only" id="xh"><i></i><i></i><i></i><i></i><b></b></div><div id="scope"></div>
-<div id="top"><span id="hud"></span><button id="go" style="display:none">🔧 作業台を使う [E]</button><button class="r-only" id="bSv" title="V">サバゲー: OFF</button><button class="r-only" id="bOl" title="共有リンクで開いた公開ページで、参加者どうしが対戦">オンライン: OFF</button><button class="r-only" id="bAds">ADS</button><button class="r-only" id="bRel">リロード</button><button class="r-only" id="bBay" style="display:none" title="G">銃剣で突く [G]</button><button class="r-only" id="bRst">スコアリセット</button></div>
+<div id="top"><span id="hud"></span><button id="go" style="display:none">🔧 作業台を使う [E]</button><button class="r-only" id="bSv" title="V">サバゲー: OFF</button><button class="r-only" id="bOl" title="サーバーにつないで対戦(パブリック / プライベート)">オンライン: OFF</button><button class="r-only" id="bAds">ADS</button><button class="r-only" id="bRel">リロード</button><button class="r-only" id="bBay" style="display:none" title="G">銃剣で突く [G]</button><button class="r-only" id="bRst">スコアリセット</button></div>
 <div id="hint"><span class="r-only">WASD/矢印:移動 / Shift:ダッシュ(ADS中は息止め) / C:しゃがみ / Z:伏せ / Space:ジャンプ(伏せ中は立ち上がる) / マウス視点(クリックでカーソル固定・Escで解除) / クリック:発射 / 右クリック長押し:ADS / R:リロード / G:銃剣で突く(銃剣つきの銃のみ) / F:銃を眺める / V:サバゲー戦 ON/OFF / Q・E:傾けて覗く / 1〜9:銃切替 / Esc:一時停止 / 工房は射撃位置の後ろの建物(歩いて入り、中でE:作業台)</span><span class="w-only">パネルをクリックして銃やパーツを選択 / 「✏ パーツ編集」で銃を1個のパーツから自由に設計 / ドラッグで作業台の銃を回転 / E・Esc:作業台から離れる</span></div>
 <aside id="panel" class="w-only"><h2>工房</h2><div class="tabs"><button id="tG" class="on">銃</button><button id="tP">✏ パーツ編集</button></div><div id="tabGun"><div class="row"><button id="bNew">＋ 新しい銃</button><button id="bDup">複製</button><button id="bDel">削除</button><button id="bDef">全て初期化</button></div>
 <div class="row"><button id="bRnd">🎲 ランダム生成</button><button id="bShare">コード書き出し</button><button id="bLoad">コード読み込み</button></div>
@@ -209,6 +216,17 @@ h2{font-size:15px;margin:0 0 8px}
 </div></aside>
 <div id="prompt">[E] 作業台でカスタマイズ</div><div id="toast"></div>
 <div id="pause" role="dialog" aria-label="一時停止"><b>一時停止中</b><div class="cl" id="pauseMsg">クリックしてマウスを固定し、再開</div><small>WASD:移動 / Shift:ダッシュ / C:しゃがみ / Z:伏せ / Space:ジャンプ(伏せ中は立ち上がる) / クリック:発射 / 右クリック長押し:ADS / R:リロード / G:銃剣で突く(銃剣つきの銃のみ) / F:銃を眺める / V:サバゲー戦 ON/OFF / Q・E:傾けて覗く / 1〜9:銃切替<br>Esc でマウス固定を解除すると、いつでもこの画面で止められます。</small></div>
+<div id="olm" role="dialog" aria-label="オンライン対戦"><div class="olb"><h2>オンライン対戦</h2>
+<label>なまえ<input id="olNm" maxlength="10" autocomplete="off"></label>
+<label>サーバー<input id="olSv" autocomplete="off" placeholder="ws://localhost:8080"></label>
+<div id="olOut"><label>AI<select id="olSize"><option value="0">なし(人だけ)</option><option value="3">足りない分を埋めて 3対3</option><option value="4">足りない分を埋めて 4対4</option><option value="5" selected>足りない分を埋めて 5対5</option></select></label>
+<label>強さ<select id="olLv"><option value="0">ふつう</option><option value="1" selected>つよい</option><option value="2">鬼</option></select></label>
+<div class="note">AIの設定は、新しく部屋を作るときに使われます。</div><button id="olQuick" class="on">⚡ すぐ遊ぶ(パブリック)</button>
+<div class="row"><button id="olPub">公開部屋を作る</button><button id="olPri">🔒 プライベート部屋を作る</button></div>
+<div class="row"><input id="olKey" maxlength="5" placeholder="合言葉(5文字)" autocomplete="off"><button id="olJoin">合言葉で参加</button></div>
+<div class="row"><b>公開中の部屋</b><button id="olRe">更新</button></div><div id="olList"></div></div>
+<div id="olIn"><div class="note" id="olKind"></div><div id="olCode"></div><div class="row"><button id="olCopy">招待リンク/合言葉をコピー</button><button id="olChat">チャットで招待</button><button id="olLeave" class="dng">部屋を出る</button></div></div>
+<div class="note" id="olSt"></div><button id="olClose">閉じてゲームへ</button></div></div>
 <div id="fade"></div>
 <script>
 /* ===== 目次(この下の「===== 見出し」で検索すると飛べる。1つのHTMLに全部入っている。追加機能は末尾の「追加その◯」ブロックにまとめる) =====
@@ -925,7 +943,7 @@ const tracer=(a,b,c)=>{const ln=new T3.Line(new T3.BufferGeometry().setFromPoint
 function svRound(){SV.rd++;Object.assign(SV,{hp:100,t:300,out:0,inv:2,brk:0});S.px=SV.ox;S.pz=SV.oz;let ib=0;
  TG.forEach(t=>{const red=t.tm==1,q=red?hFar():[SV.ox+[-4.4,-2.2,2.2,4.4][ib++%4],SV.oz-.5];
   t.g.position.set(q[0],0,q[1]);t.sz=q;t.hp=100;t.f=0;t.fl.rotation.x=0;t.fl.position.y=0;t.sf=rnd(1,2.5);t.idle=rnd(0,1);t.stun=0;newWp(t);t.th=red?0:Math.PI;t.g.rotation.y=t.th})}
-function svToggle(){if(!SV.on&&OL.on)olToggle();SV.on=SV.on?0:1;const b=$('#bSv');b.textContent='サバゲー: '+(SV.on?'ON':'OFF');b.classList.toggle('on',!!SV.on);$('#hit').style.opacity=0;TG.forEach(t=>t.g.visible=!!SV.on);
+function svToggle(){if(OL.on){toast('オンライン対戦中は切り替えできません');return}SV.on=SV.on?0:1;const b=$('#bSv');b.textContent='サバゲー: '+(SV.on?'ON':'OFF');b.classList.toggle('on',!!SV.on);$('#hit').style.opacity=0;TG.forEach(t=>t.g.visible=!!SV.on);
  if(SV.on){Object.assign(SV,{ox:S.px,oz:S.pz,hit:0,w:{b:0,r:0},rd:0});S.kills=0;S.score=0;
   if(!SV.zn)SV.zn=[[0x2f6fd0,14,5],[0xd62828,34,16]].map(([c,w,d])=>{const m=new T3.Mesh(new T3.PlaneGeometry(w,d),new T3.MeshBasicMaterial({color:c,transparent:true,opacity:.22,depthWrite:false}));m.rotation.x=-Math.PI/2;scene.add(m);return m});
   SV.zn[0].position.set(SV.ox,.03,SV.oz);SV.zn[1].position.set(0,.03,-48);svRound();toast('チーム戦開始! 青=味方4人+あなた vs 赤=敵5人 / ヒットされたら自陣へ帰る(復活なし) / Vで終了')}
@@ -966,51 +984,97 @@ newWp=t=>{const f=foeNear(t),p=t.g.position;if(!f){const w=hFree();t.wx=w[0];t.w
  const cd=Math.hypot(p.x-f[0],p.z-f[1]);let best=null,bs=1e9;
  for(let k=0;k<10;k++){const w=hFree(),d=Math.hypot(w[0]-f[0],w[1]-f[1]),sc=Math.abs(d-Math.max(9,cd*.7))+(covered(w,f)?0:7)+hrnd(0,4);if(sc<bs){bs=sc;best=w}}
  t.wx=best[0];t.wz=best[1]};
-/* ================= オンライン対戦(公開ページの room 機能) =================
-   参加者はそれぞれの位置・向き・HPなどを presence で共有し、他の参加者を人型で表示する。命中はシューターが判定し、
-   「誰にどれだけ当てたか」の累計(dm)を presence に載せ、当てられた側が差分を自分のHPから引く(イベント送信権限が不要→閲覧のみの参加者も遊べる)。
-   チームは参加時に人数の少ない側へ自動で振り分け。どちらかが全滅 or 5分でラウンド終了→6秒後に次へ。 */
-const OL={on:0,rm:null,id:null,tm:0,hp:100,out:0,inv:0,t:300,brk:0,w:{w:0,l:0},sh:0,sa:null,sd:null,dm:{},base:{},rs:new Map(),pt:0,nm:'P'+(100+Math.random()*900|0)};
-const olTxt=()=>OL.on?` ／ オンライン ${OL.tm==1?'赤':OL.tm==2?'青':'接続中'}チーム ❤${Math.ceil(OL.hp)}${OL.out?'(観戦中)':''} ／ 参加${OL.rs.size+1}人 ／ ${OL.w.w}勝${OL.w.l}敗`:'';
+/* ================= オンライン対戦(自分のサーバー server.js と WebSocket で通信) =================
+   位置・向き・姿勢はサーバーへ送り、HP・チーム・勝敗はサーバーが決める。命中は撃った側で判定して「誰に何ダメージ」を送る。 */
+const OL={on:0,ws:null,id:null,code:'',priv:false,tm:0,hp:100,out:0,t:300,fight:false,w:{w:0,l:0},kills:0,rs:new Map(),pt:0,ph:{},svWas:0,after:null};
+const olTxt=()=>OL.on?` ／ ${OL.priv?'プライベート':'パブリック'}[${OL.code}] ${OL.tm==1?'赤':'青'}チーム ❤${Math.ceil(OL.hp)}${OL.out?'(観戦中)':''} ／ ${(()=>{const n=[...OL.rs.keys()].filter(i=>OL.ai.has(i)).length;return`参加${OL.rs.size-n+1}人${n?'+AI'+n:''}`})()} ／ ${OL.fight?Math.floor(OL.t/60)+':'+String(OL.t%60).padStart(2,'0'):'相手を待っています'} ／ ${OL.w.w}勝${OL.w.l}敗`:'';
 const olParts=()=>OL.on?[...OL.rs.values()].filter(r=>r.hp>0&&r.tm!=OL.tm).flatMap(r=>r.parts):[];
-const olHit=(r,d)=>{const k='p'+r.pid;OL.dm[k]=Math.round(((OL.dm[k]||0)+d)*10)/10};
-const olShot=mz=>{const d=cam.getWorldDirection(new T3.Vector3());OL.sh=(OL.sh+1)%1000000;OL.sa=[mz.x,mz.y,mz.z].map(v=>+v.toFixed(2));OL.sd=[d.x,d.y,d.z].map(v=>+v.toFixed(3))};
+const olSend=o=>{if(OL.ws&&OL.ws.readyState==1)OL.ws.send(JSON.stringify(o))};
+/* 散弾などの複数ヒットは、1回の射撃ごとに相手別にまとめて送る */
+const olHit=(r,d)=>{if(!Object.keys(OL.ph).length)queueMicrotask(()=>{for(const id in OL.ph)olSend({k:'hit',id:+id,d:Math.round(OL.ph[id]*10)/10});OL.ph={}});OL.ph[r.pid]=(OL.ph[r.pid]||0)+d};
+const olShot=mz=>{const d=cam.getWorldDirection(new T3.Vector3());olSend({k:'shot',a:[mz.x,mz.y,mz.z].map(v=>+v.toFixed(2)),d:[d.x,d.y,d.z].map(v=>+v.toFixed(3))})};
 const v3=a=>Array.isArray(a)&&a.length==3&&a.every(Number.isFinite)?new T3.Vector3(a[0],a[1],a[2]):null;
-function olRound(){Object.assign(OL,{hp:100,out:0,inv:2,t:300,brk:0});let x,z;
- for(let k=0;k<30;k++){x=OL.tm==1?rnd(-14,14):rnd(-6,6);z=OL.tm==1?rnd(-52,-44):rnd(-1,3);if(!hBlocked(x,z,.9))break}
- S.px=x;S.pz=z;S.hd=OL.tm==1?Math.PI:0;S.yaw=0}
-async function olToggle(){const b=$('#bOl');
- if(OL.on){OL.on=0;OL.rs.forEach(r=>scene.remove(r.g));OL.rs.clear();try{OL.rm.presence({t:null,x:null,z:null,y:null,n:null,s:null,sa:null,sd:null,dm:null,hp:null,o:null,st:null})}catch(e){}
-  OL.rm=null;b.textContent='オンライン: OFF';b.classList.remove('on');$('#hit').style.opacity=0;toast('オンライン対戦を終了');return}
- if(!(window.claude&&claude.use)){toast('オンライン対戦は、共有リンクで開いた公開ページでのみ使えます');return}
- const rm=await claude.use('room');if(!rm){toast('このビューではオンライン対戦に接続できません(サインインした共有メンバーのみ)');return}
- if(SV.on)svToggle();OL.on=1;OL.rm=rm;OL.tm=0;OL.id=null;OL.dm={};OL.base={};b.textContent='オンライン: ON';b.classList.add('on');toast('オンライン対戦に接続中…同じリンクを開いた人と対戦します');
- setTimeout(()=>{if(!OL.on)return;const c=[0,0,0];rm.peers().forEach(p=>{const t=p.presence&&p.presence.t;if(!p.isMe&&(t==1||t==2))c[t]++});
-  OL.tm=c[1]<c[2]?1:c[2]<c[1]?2:(Math.random()<.5?1:2);OL.w={w:0,l:0};olRound();toast(`${OL.tm==1?'赤':'青'}チームで参加(${OL.nm})`)},1600)}
-function olUpd(dt){if(!OL.on||!OL.rm)return;const rm=OL.rm,ps=rm.peers(),me=ps.find(p=>p.isMe&&p.sameTab);if(me)OL.id=me.peer;if(!OL.id||!OL.tm)return;
- OL.inv=Math.max(0,OL.inv-dt);const seen=new Set();let fa=0,fo=0,ma=OL.out?0:1;
- ps.forEach(p=>{const q=p.presence;if(p.isMe||typeof q.t!='number'||typeof q.x!='number'||typeof q.z!='number'||(q.t!=1&&q.t!=2))return;seen.add(p.peer);
-  let r=OL.rs.get(p.peer);
-  if(!r){r=makeHuman(q.t);Object.assign(r,{tm:q.t,rp:1,pid:p.peer,hp:100,hf:0,ph:0,amp:0});r.parts.forEach(o=>o.userData.t=r);r.g.position.set(q.x,0,q.z);scene.add(r.g);
-   const tg=lab(String(q.n||'?').slice(0,10),1.3,.2,q.t==1?'#a12020':'#1f4e99','#fff');tg.position.y=2.15;r.g.add(tg);r.tag=tg;OL.rs.set(p.peer,r);OL.base[p.peer]=+(q.dm&&q.dm['p'+OL.id])||0}
-  r.tm=q.t;r.hp=q.o?0:Math.max(1,+q.hp||1);
-  const g=r.g,dx=q.x-g.position.x,dz=q.z-g.position.z,k=Math.min(1,dt*10);g.position.x+=dx*k;g.position.z+=dz*k;
-  let df=(+q.y||0)-g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));g.rotation.y+=df*k;
-  r.amp+=((Math.hypot(dx,dz)/Math.max(dt,.001)>.5?1:0)-r.amp)*Math.min(1,dt*8);r.ph+=dt*8*r.amp;const sw=Math.sin(r.ph)*.7*r.amp;
-  r.legs[0].rotation.x=sw;r.legs[1].rotation.x=-sw;r.arms[0].rotation.x=r.arms[1].rotation.x=q.o?-3:-1.25;
-  g.scale.y=[1,.78,.42][q.st|0]||1;r.hf=Math.max(0,r.hf-dt);r.mats.forEach(m=>m.emissive.setHex(r.hf>0?0x8a2020:0));r.tag.lookAt(cam.position);
-  if(q.s!==r.s0){const a=v3(q.sa),d=v3(q.sd);if(r.s0!==undefined&&a&&d){tracer(a,a.clone().addScaledVector(d,60),q.t==1?0xff5a3c:0x4aa8ff);spark(a,0xffd27a,3);tick(1100,.04,.12)}r.s0=q.s}
-  const c=+(q.dm&&q.dm['p'+OL.id])||0,d=Math.min(200,c-(OL.base[p.peer]||0));OL.base[p.peer]=c;   /* 自分に当てた累計の増分 = 受けたダメージ */
-  if(d>0&&q.t!=OL.tm&&!OL.out&&OL.inv<=0&&OL.brk<=0){OL.hp-=d;S.W.rx.v+=.4;$('#hit').style.opacity=1;
-   if(OL.hp<=0){OL.hp=0;OL.out=1;toast('ヒット!! 手を挙げてセーフティへ戻ってください(次のラウンドまで観戦)')}}
-  if(q.t==OL.tm){if(!q.o)ma++}else{fa++;if(!q.o)fo++}});
- OL.rs.forEach((r,id)=>{if(!seen.has(id)){scene.remove(r.g);OL.rs.delete(id)}});
- const H=$('#hit');if(OL.out){S.cd=Math.max(S.cd,.2);H.style.opacity=.3}else H.style.opacity=Math.max(0,+H.style.opacity-dt*2);
- if(OL.brk>0){OL.brk-=dt;if(OL.brk<=0)olRound()}
- else if(fa>0){OL.t-=dt;if(!fo||!ma||OL.t<=0){const r=ma==fo?'d':ma>fo?'w':'l';if(r!='d')OL.w[r]++;OL.brk=6;toast(`${r=='w'?'勝利!':r=='l'?'敗北…':'引き分け'} 味方${ma}-敵${fo} / 通算${OL.w.w}勝${OL.w.l}敗(6秒後に次のラウンド)`)}}
- OL.pt-=dt;if(OL.pt<=0){OL.pt=.1;rm.presence({n:OL.nm,t:OL.tm,x:+S.px.toFixed(2),z:+S.pz.toFixed(2),y:+(S.hd+S.yaw+Math.PI).toFixed(2),st:S.pr?2:S.cr?1:0,hp:Math.round(OL.hp),o:OL.out,s:OL.sh,sa:OL.sa,sd:OL.sd,dm:OL.dm}).catch(()=>{})}}
+function olSpawn(){let x,z;for(let k=0;k<30;k++){x=OL.tm==1?rnd(-14,14):rnd(-6,6);z=OL.tm==1?rnd(-52,-44):rnd(-1,3);if(!hBlocked(x,z,.9))break}
+ S.px=x;S.pz=z;S.hd=OL.tm==1?Math.PI:0;S.yaw=0;S.ammo=stats(guns[cur]).mag;S.rel=0;S.bs=0}
+function olDrop(id){const r=OL.rs.get(id);if(r){scene.remove(r.g);disp(r.g);OL.rs.delete(id)}}
+function olAdd(id,name,tm,x,z){const r=makeHuman(tm);Object.assign(r,{tm,rp:1,pid:id,hp:100,hf:0,ph:0,amp:0,tx:x,tz:z,ty:0,st:0,o:0});r.parts.forEach(o=>o.userData.t=r);r.g.position.set(x,0,z);scene.add(r.g);
+ const tg=lab(name,1.3,.2,tm==1?'#a12020':'#1f4e99','#fff');tg.position.y=2.15;r.g.add(tg);r.tag=tg;OL.rs.set(id,r);return r}
+function olEnter(m){
+ OL.rs.forEach((r,id)=>olDrop(id));
+ if(!OL.on){OL.svWas=SV.on;if(SV.on)svToggle();S.kills=0;S.score=0;S.shots=S.pl=S.hits=0}
+ Object.assign(OL,{on:1,id:m.id,code:m.code,priv:m.priv,tm:m.tm,hp:m.out?0:100,out:m.out,kills:0,fight:false,bots:m.size?`${m.size}対${m.size}・${m.lv}`:'',ai:new Set(),w:{w:m.wins[m.tm],l:m.wins[3-m.tm]},ph:{}});
+ $('#bOl').textContent='オンライン: ON';$('#bOl').classList.add('on');olSpawn();olMenu(false);
+ toast(`${m.priv?'プライベート':'パブリック'}部屋 ${m.code} に${OL.tm==1?'赤':'青'}チームで参加`)}
+function olExit(msg){const was=OL.on;OL.on=0;OL.rs.forEach((r,id)=>olDrop(id));$('#hit').style.opacity=0;$('#bOl').textContent='オンライン: OFF';$('#bOl').classList.remove('on');
+ if(was&&OL.svWas&&!SV.on)svToggle();if(msg)toast(msg);olView()}
+function olMsg(m){
+ if(m.k=='joined')olEnter(m);
+ else if(m.k=='rooms')olList(m.rooms);
+ else if(m.k=='err'){toast(m.msg);olStat(m.msg)}
+ else if(m.k=='left')olExit('部屋から退出しました');
+ else if(!OL.on)return;
+ else if(m.k=='snap'){OL.t=m.t;OL.fight=m.fight;const seen=new Set();
+  for(const[id,name,tm,x,z,y,st,hp,out,kills,bot]of m.p){if(bot)OL.ai.add(id);
+   if(id==OL.id){OL.tm=tm;OL.hp=hp;OL.out=out;OL.kills=kills;continue}
+   seen.add(id);let r=OL.rs.get(id);if(r&&r.tm!=tm){olDrop(id);r=null}if(!r)r=olAdd(id,name,tm,x,z);
+   Object.assign(r,{tx:x,tz:z,ty:y,st,hp:out?0:Math.max(1,hp),o:out})}
+  OL.rs.forEach((r,id)=>{if(!seen.has(id))olDrop(id)})}
+ else if(m.k=='round'){Object.assign(OL,{tm:m.tm,hp:100,out:0});$('#hit').style.opacity=0;olSpawn();toast('ラウンド開始!')}
+ else if(m.k=='dmg'){OL.hp=m.hp;S.W.rx.v+=.4;$('#hit').style.opacity=1;if(m.out&&!OL.out){OL.out=1;toast('ヒット!! 次のラウンドまで観戦')}}
+ else if(m.k=='end'){const mine=OL.tm,ma=mine==1?m.red:m.blue,fo=mine==1?m.blue:m.red;OL.w={w:m.wins[mine],l:m.wins[3-mine]};
+  toast(`${!m.win?'引き分け':m.win==mine?'勝利!':'敗北…'} 味方${ma}-敵${fo} / 通算${OL.w.w}勝${OL.w.l}敗(6秒後に次のラウンド)`)}
+ else if(m.k=='shot'){const a=v3(m.a),d=v3(m.d),r=OL.rs.get(m.id);if(a&&d&&r&&!paused()){tracer(a,a.clone().addScaledVector(d,Math.min(80,+m.l||60)),r.tm==1?0xff5a3c:0x4aa8ff);spark(a,0xffd27a,3);tick(1100,.04,.12)}}
+ else if(m.k=='feed')toast(m.msg)}
+/* 毎フレーム: 他の人の表示を更新し、自分の位置を送る(一時停止中も呼ばれる) */
+function olUpd(dt){if(!OL.on)return;const k=Math.min(1,dt*10);
+ OL.rs.forEach(r=>{const g=r.g,dx=r.tx-g.position.x,dz=r.tz-g.position.z;
+  if(Math.hypot(dx,dz)>6){g.position.x=r.tx;g.position.z=r.tz}else{g.position.x+=dx*k;g.position.z+=dz*k}
+  let df=r.ty-g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));g.rotation.y+=df*k;
+  r.amp+=((Math.hypot(dx,dz)>.08?1:0)-r.amp)*Math.min(1,dt*8);r.ph+=dt*8*r.amp;const sw=Math.sin(r.ph)*.7*r.amp;
+  r.legs[0].rotation.x=sw;r.legs[1].rotation.x=-sw;r.arms[0].rotation.x=r.arms[1].rotation.x=r.o?-3:-1.25;
+  g.scale.y=[1,.78,.42][r.st]||1;r.hf-=dt;r.mats.forEach(m=>m.emissive.setHex(r.hf>0?0x8a2020:0));r.tag.lookAt(cam.position)});
+ S.kills=OL.kills;const H=$('#hit');if(OL.out){S.cd=Math.max(S.cd,.2);H.style.opacity=.3}else H.style.opacity=Math.max(0,+H.style.opacity-dt*2);
+ OL.pt-=dt;if(OL.pt<=0){OL.pt=.066;olSend({k:'s',x:+S.px.toFixed(2),z:+S.pz.toFixed(2),y:+(S.hd+S.yaw+Math.PI).toFixed(2),st:S.pr?2:S.cr?1:0})}}
+/* ---- 接続 ---- */
+const olUrl=v=>{v=(v||'').trim().replace(/\/+$/,'');if(!v)return'';if(/^https?:/i.test(v))return v.replace(/^http/i,'ws');return/^wss?:/i.test(v)?v:(location.protocol=='https:'?'wss://':'ws://')+v};
+function olStat(t){$('#olSt').textContent=t}
+function olConnect(then){const url=olUrl($('#olSv').value);if(!url)return olStat('サーバーのアドレスを入れてください');
+ try{localStorage.setItem('gunlab3dw_ol',JSON.stringify({n:$('#olNm').value,s:$('#olSv').value}))}catch(e){}
+ const w=OL.ws;if(w&&w.url.replace(/\/+$/,'')==url){if(w.readyState==1)return then();if(w.readyState==0){OL.after=then;return}}
+ if(w){w.onclose=w.onmessage=w.onopen=null;w.close();if(OL.on)olExit()}
+ let ws;try{ws=new WebSocket(url)}catch(e){return olStat('アドレスが正しくありません')}
+ OL.ws=ws;OL.after=then;olStat('接続中…');
+ ws.onopen=()=>{olStat('接続しました');const f=OL.after;OL.after=null;if(f)f()};
+ ws.onmessage=e=>{try{olMsg(JSON.parse(e.data))}catch(err){console.error(err)}};
+ ws.onclose=()=>{OL.ws=null;olStat('サーバーに接続できないか、切断されました');if(OL.on)olExit('サーバーとの接続が切れました')}}
+/* ---- ロビー画面 ---- */
+const olAct=o=>olConnect(()=>olSend({size:+$('#olSize').value,lv:+$('#olLv').value,...o,name:$('#olNm').value}));
+const olRefresh=()=>olConnect(()=>olSend({k:'list'}));
+function olList(list){const box=$('#olList');box.textContent='';
+ if(!list.length){box.textContent='公開中の部屋はありません';return}
+ for(const r of list){const b=document.createElement('button');b.textContent=`${r.owner} の部屋 [${r.code}] ${r.n}/${r.max}人 ／ ${r.size?`AI ${r.size}対${r.size}・${r.lv}`:'AIなし'}`;b.disabled=r.n>=r.max;b.onclick=()=>olAct({k:'join',code:r.code});box.append(b)}}
+const olLink=()=>/^https?:/.test(location.protocol)?location.origin+location.pathname+'?room='+OL.code:'';
+function olView(){$('#olOut').style.display=OL.on?'none':'';$('#olIn').style.display=OL.on?'':'none';
+ if(OL.on){$('#olCode').textContent=OL.code;$('#olKind').textContent=OL.priv?'プライベート部屋(合言葉を知っている人だけ)':'パブリック部屋(だれでも参加できる)';$('#olKind').textContent+=OL.bots?' ／ AI '+OL.bots:' ／ AIなし'}}
+function olMenu(show){$('#olm').style.display=show?'flex':'none';if(!show){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();return}
+ clearAll();if(document.pointerLockElement)document.exitPointerLock();olView();if(!OL.on&&$('#olSv').value)olRefresh()}
+{let c={};try{c=JSON.parse(localStorage.getItem('gunlab3dw_ol'))||{}}catch(e){}
+ const web=/^https?:/.test(location.protocol);
+ $('#olNm').value=c.n||'P'+(100+Math.random()*900|0);
+ $('#olSv').value=web?location.origin.replace(/^http/,'ws')+'/game/gunworld-ws':(c.s||'ws://localhost:8080');
+ $('#olQuick').onclick=()=>olAct({k:'quick'});
+ $('#olPub').onclick=()=>olAct({k:'create',priv:false});
+ $('#olPri').onclick=()=>olAct({k:'create',priv:true});
+ $('#olJoin').onclick=()=>{const code=$('#olKey').value.trim().toUpperCase();if(!code)return olStat('合言葉を入れてください');olAct({k:'join',code})};
+ $('#olKey').onkeydown=e=>{if(e.key=='Enter')$('#olJoin').click()};
+ $('#olRe').onclick=olRefresh;
+ $('#olLeave').onclick=()=>olSend({k:'leave'});
+ $('#olCopy').onclick=()=>{const t=olLink()||OL.code;const ng=()=>olStat('コピーできません。手で写してください: '+t);
+  try{navigator.clipboard.writeText(t).then(()=>olStat('コピーしました: '+t),ng)}catch(e){ng()}};
+ $('#olClose').onclick=()=>olMenu(false);
+ $('#olm').addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Escape')olMenu(false)})}
 $('#bSv').onclick=()=>{svToggle();$('#bSv').blur()};
-$('#bOl').onclick=()=>{olToggle();$('#bOl').blur()};
+$('#bOl').onclick=()=>{$('#bOl').blur();olMenu(true)};
 svToggle();
 addEventListener('keydown',e=>{if(e.code=='KeyV'&&!e.repeat&&S.mode=='range'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))svToggle()});
 function upd(dt){
@@ -1203,9 +1267,9 @@ $('#bRst').onclick=function(){S.score=S.shots=S.pl=S.hits=S.kills=0;this.blur()}
 let last=performance.now();
 function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,Math.max(0,(n-last)/1e3));last=n;
  try{const pz=paused();
- if(pz!==loop.pz){loop.pz=pz;$('#pause').style.display=pz?'flex':'none';$('#hint').style.visibility=pz?'hidden':'';
+ if(pz!==loop.pz){loop.pz=pz;$('#pause').style.display=pz?'flex':'none';$('#pause b').textContent=OL.on?'メニュー(対戦は続いています)':'一時停止中';$('#hint').style.visibility=pz?'hidden':'';
   try{if(AC)pz?AC.suspend():AC.resume()}catch(x){}}
- if(!pz)upd(dt);rd.render(scene,cam);
+ if(!pz)upd(dt);else olUpd(dt);rd.render(scene,cam);
  const g=guns[cur],st=stats(g),acc=S.pl?Math.round(S.hits/S.pl*100):0;
  $('#hud').textContent=S.mode=='ws'?`作業台 ／ 選択中:${g.name}`:`${g.name} [${ACT[g.act]}] ／ 弾 ${S.ammo}/${st.mag}${S.rel>0?'(リロード中…)':S.ammo<=0?'(弾切れ:Rでリロード)':''}${S.hold?' ／ 息止め':''} ／ スコア ${S.score} ／ 命中率 ${acc}% ／ 撃破 ${S.kills}${svTxt()}${olTxt()}`}catch(err){console.error(err)}}
 
@@ -1753,9 +1817,6 @@ try{const sec=(ti,open,...els)=>{const d=document.createElement('details');d.cla
  $('#tabGun').insertBefore(sec('共有・バックアップ・初期化',0,r2,r3,dz),$('#st'));
  const hw=document.querySelector('#hint .w-only');hw.textContent+=' / F3か/:コマンド検索 / Ctrl+G:グループ化 / Shift+L:ロック'}catch(e){console.warn('UI整理をスキップ:',e)}
 
-/* ---- 左上の表示の整理: オンライン対戦は共有リンクで開いた公開ページでしか使えないので、それ以外ではボタンを隠す ---- */
-{const ol=()=>{$('#bOl').style.display=(window.claude&&window.claude.use)?'':'none'};ol();setTimeout(ol,2500)}
-
 /* ---- 追加その9: 範囲選択(B) / 直前の操作を繰り返す(F4) / 主に合わせる(大きさ・向き) / 色の一括変更 / 複製して移動 ---- */
 document.body.insertAdjacentHTML('beforeend','<div id="x3rb" style="display:none;position:fixed;border:1px dashed #ffd9a8;background:#ffd9a822;z-index:4;pointer-events:none"></div>');
 let x3bx=0;
@@ -1908,7 +1969,7 @@ function x3melee(k){const org=cam.getWorldPosition(new T3.Vector3()),objs=x3objs
  if(any)S.hits++}
 function x3fire(k){cam.updateMatrixWorld(true);const org=cam.getWorldPosition(new T3.Vector3()),q=cam.quaternion,d=new T3.Vector3((Math.random()-.5)*.012,(Math.random()-.5)*.012,-1).applyQuaternion(q).normalize(),
  p=org.clone().addScaledVector(d,.8).add(new T3.Vector3(0,-.12,0).applyQuaternion(q)),m=new T3.Mesh(k.s=='bow'?x3XA:x3XS,new T3.MeshStandardMaterial({color:k.s=='bow'?0xd8c9a0:0xcfd4da,metalness:.7,roughness:.35}));
- m.position.copy(p);scene.add(m);X3P.push({m,p,v:d.multiplyScalar(k.sp),k,l:4,d0:0})}
+ m.position.copy(p);scene.add(m);if(OL.on)olShot(p);X3P.push({m,p,v:d.multiplyScalar(k.sp),k,l:4,d0:0})}
 function x3proj(dt){if(!X3P.length)return;const objs=x3objs(),up=new T3.Vector3(0,1,0);
  for(let i=X3P.length-1;i>=0;i--){const a=X3P[i];a.v.y-=a.k.gr*dt;const len=a.v.length()*dt,dir=a.v.clone().normalize();ray.set(a.p,dir);const h=ray.intersectObjects(objs,false)[0];a.l-=dt;
   if(h&&h.distance<=len){x3dmg(h,a.k.d,a.d0+h.distance);spark(h.point,0xe8d9a8,5);if(h.object.userData.t)S.hits++;a.l=0}
@@ -2809,7 +2870,15 @@ function pmAct(p,a){if(a=='lcut')return vmLoopCut(p,VM.lp,VM.ln);if(a=='bev')ret
 $('#pins').addEventListener('input',e=>{const t=e.target,v=+t.value;if(!isFinite(v))return;if(t.id=='e12lp')VM.lp=Math.max(5,Math.min(95,v));else if(t.id=='e12ln')VM.ln=Math.max(1,Math.min(10,Math.round(v)));else if(t.id=='e12bw'&&v>0)VM.bw=v});
 
 cam.position.set(0,1.6,0);onResize();setGun(cur);requestAnimationFrame(loop);
+{const c=new URLSearchParams(location.search).get('room');if(c){$('#olKey').value=c.slice(0,5).toUpperCase();olMenu(true)}}
 
+</script>
+<script>
+document.addEventListener('click', function (e) {
+  if (e.target.id !== 'olChat') return;
+  try { localStorage.setItem('wktChat.draft', 'ガンワールドで対戦しよう！ 合言葉: ' + document.getElementById('olCode').textContent.trim()); } catch (x) {}
+  window.parent.location.href = '/chat';
+}, true);
 </script>
 </body></html>
 

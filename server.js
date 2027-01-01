@@ -244,7 +244,18 @@ if (require.main === module) {
     console.warn("[auth] 環境変数 SESSION_SECRET(32文字以上のランダムな文字列)が設定されていないので、ログインできません。デプロイ先の「環境変数」に SESSION_SECRET を追加して、再デプロイしてください。");
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
+  const httpServer = app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on ${PORT}`);
+  });
+  // ガンワールドのオンライン対戦。常時動くサーバーだけで使える(Vercel・Netlify では接続できない)
+  require("./server/gunworld")(httpServer, (req) => {
+    try {
+      if (new URL(req.headers.origin).host !== req.headers.host) return false; // ほかのサイトからの接続は断る
+      cookieParser()(req, {}, () => {});
+      return auth.isAuthenticated(req);
+    } catch { return false; }
+  }, async (name) => {
+    const { chat } = require("./server/chat").get();
+    return chat ? chat.checkPlayerName(name) : require("./server/chat/text.js").checkName(name, { maxChars: 10 });
   });
 }
