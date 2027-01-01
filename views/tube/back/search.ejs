@@ -26,7 +26,7 @@
                                 <% if (video.author.id === 'N/A') { %>
                                 <img src="<%= video.author.thumbnails[0].url %>" alt="<%= video.author.name %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
                                 <% } else { %>
-                                <img src="/wkt/back/yt3<%- (new URL(video.author.thumbnails[0].url)).pathname %>" alt="<%= video.author.name %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
+                                <img src="/wkt/back/yt3<%= (new URL(video.author.thumbnails[0].url)).pathname %>" alt="<%= video.author.name %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
                                 <% } %>
                             </a>
                             <% } %>
@@ -102,7 +102,7 @@
     </div>
 <script>
 window.addEventListener("load", function() {
-  const query = '<%= query %>';
+  const query = <%- (JSON.stringify(typeof query !== 'undefined' ? query : '') || 'null').replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %>;
   if (query) {
       updateSearchHistory(query);
   }

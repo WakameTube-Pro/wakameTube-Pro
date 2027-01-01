@@ -96,7 +96,7 @@
 
     <script>
         // サーバーから渡されたJSONデータを取得
-        const tvData = <%- tvData %>;
+        const tvData = <%- String(tvData).replace(/</g, '\\u003c') %>;
         
         // 翻訳マッピング
         const regionsMap = {

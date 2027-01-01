@@ -1,3 +1,4 @@
+const wrap = require("../../../server/async-handler.js");
 const axios = require("axios");
 const express = require("express");
 const router = express.Router();
@@ -62,7 +63,7 @@ async function fetchStreamUrls(videoId, invidiousapis) {
   return { successUrls, errorUrls };
 }
 
-router.post("/check", async (req, res) => {
+router.post("/check", wrap(async (req, res) => {
   const urls = req.body.urls;
   if (!urls || !Array.isArray(urls)) {
     return res.status(400).json({ error: "APIのURLを入力してください。" });
@@ -86,6 +87,6 @@ router.post("/check", async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: "エラーが発生しました: " + error.message });
   }
-});
+}));
 
 module.exports = router;

@@ -1,3 +1,4 @@
+const wrap = require("../../server/async-handler.js");
 const { fullDescription, descriptionToHtml } = require('../../server/description.js');
 const express = require("express");
 const router = express.Router();
@@ -80,7 +81,7 @@ function getNormalMemoryCache(videoId, selectedApi, order = memoryCacheCheckOrde
     return null;
 }
 
-router.get('/:id', async (req, res) => {
+router.get('/:id', wrap(async (req, res) => {
     const videoId = req.params.id;
 
     // 動画IDの確認は、リダイレクトより先に行う (不正な値を別ページへ引き渡さない)
@@ -319,7 +320,7 @@ router.get('/:id', async (req, res) => {
         // 成功しても失敗しても、「取得中」リストからは必ず削除する
         activeRequests.delete(requestKey);
     }
-});
+}));
 
 // 動画ページを作る。利用者が決めた画質に近いストリームを、最初に選ぶものとして渡す。
 // (キャッシュに入れる renderData は利用者に依らない形のままにして、ここで毎回付け足す)

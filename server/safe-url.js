@@ -71,19 +71,30 @@ function isBlockedV6(ip) {
   if (g.slice(0, 7).every((x) => x === 0) && g[7] === 1) return true;         // ::1 (ループバック)
   if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) return isBlockedV4(embeddedV4(g[6], g[7])); // ::ffff:a.b.c.d (IPv4射影)
   if (g.slice(0, 6).every((x) => x === 0)) return isBlockedV4(embeddedV4(g[6], g[7]));                     // ::a.b.c.d (互換)
-  if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) return isBlockedV4(embeddedV4(g[6], g[7])); // 64:ff9b::/96 (NAT64)
-  if (g[0] === 0x2002) return isBlockedV4(embeddedV4(g[1], g[2]));            // 2002::/16 (6to4)
+  // NAT64 / 6to4 は、埋め込まれたIPv4が公開でも内部ネットワークへ
+  // トンネルできる経路になるため、プレフィックス全体を拒否する。
+  if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) return true; // 64:ff9b::/96
+  if (g[0] === 0x64 && g[1] === 0xff9b && g[2] === 1 && g.slice(3, 6).every((x) => x === 0)) return true; // 64:ff9b:1::/48
+  if (g[0] === 0x2002) return true;                                    // 2002::/16 (6to4)
   if ((g[0] & 0xfe00) === 0xfc00) return true;                                // fc00::/7 (ユニークローカル)
   if ((g[0] & 0xffc0) === 0xfe80) return true;                                // fe80::/10 (リンクローカル)
   if ((g[0] & 0xff00) === 0xff00) return true;                                // ff00::/8 (マルチキャスト)
   if (g[0] === 0x2001 && g[1] === 0x0db8) return true;                        // 2001:db8::/32 (ドキュメント用)
+  if (g[0] === 0x2001 && g[1] === 0x0002) return true;                        // 2001:2::/48 (ベンチマーク)
+  if (g[0] === 0x2001 && g[1] === 0x0010) return true;                        // 2001:10::/28 (ORCHID)
+  if (g[0] === 0x2001 && g[1] === 0x0020) return true;                        // 2001:20::/28 (ORCHIDv2)
+  if (g[0] === 0x3fff) return true;                                           // 3fff::/20 (ドキュメント用)
+  if ((g[0] & 0xff00) === 0x5f00) return true;                                // 5f00::/16 (セグメントルーティング)
   return false;
 }
 
 // 公開インターネット上のアドレスではなければ true
 function isPrivateAddress(ip) {
-  if (net.isIPv4(ip)) return isBlockedV4(ip);
-  if (net.isIPv6(ip)) return isBlockedV6(ip);
+  let s = String(ip || "").trim();
+  if (s.startsWith("[") && s.endsWith("]")) s = s.slice(1, -1);
+  s = s.split("%")[0];
+  if (net.isIPv4(s)) return isBlockedV4(s);
+  if (net.isIPv6(s)) return isBlockedV6(s);
   return true;
 }
 
@@ -125,9 +136,11 @@ function safeLookup(hostname, options, callback) {
   dns.lookup(hostname, options, (err, address, family) => {
     if (err) return callback(err);
     const list = Array.isArray(address) ? address : [{ address, family }];
-    if (list.length === 0 || list.some((a) => isPrivateAddress(a.address))) {
+    if (list.length === 0 || list.some((a) => !a || isPrivateAddress(a.address))) {
       return callback(makeError("このアドレスには接続できません"));
     }
+    // all:true のときは Node の lookup コールバックも配列のまま返す
+    if (Array.isArray(address)) return callback(null, address);
     callback(null, address, family);
   });
 }
@@ -138,17 +151,24 @@ const httpsAgent = new https.Agent({ lookup: safeLookup });
 // axios に渡す設定。ユーザー指定のURLを取得するときは、必ずこれを展開して使う:
 //   axios.get(url, { ...safeAxiosOptions(), headers: ... })
 function safeAxiosOptions(extra = {}) {
+  const opts = extra && typeof extra === "object" ? extra : {};
   return {
+    ...opts,
+    // 呼び出し側が-agent / proxy を上書きできないようにする。これを外すと
+    // DNS 検査をすり抜けて SSRF になってしまう。
     httpAgent,
     httpsAgent,
     proxy: false, // プロキシ経由だと、接続先の確認が効かなくなる
-    timeout: 10000,
-    maxRedirects: 5,
-    maxContentLength: 5 * 1024 * 1024,
-    maxBodyLength: 5 * 1024 * 1024,
-    // リダイレクト先も毎回確認する
-    beforeRedirect: (opts) => assertPublicHost(opts.hostname || opts.host),
-    ...extra,
+    timeout: opts.timeout == null ? 10000 : opts.timeout,
+    maxRedirects: opts.maxRedirects == null ? 5 : opts.maxRedirects,
+    maxContentLength: opts.maxContentLength == null ? 5 * 1024 * 1024 : opts.maxContentLength,
+    maxBodyLength: opts.maxBodyLength == null ? 5 * 1024 * 1024 : opts.maxBodyLength,
+    // リダイレクト先も毎回確認する。DNS は httpsAgent の safeLookup で検査する。
+    beforeRedirect: (redirectOpts) => {
+      const target = redirectOpts.href || `${redirectOpts.protocol || "https:"}//${redirectOpts.hostname || redirectOpts.host || ""}`;
+      assertPublicHttpUrl(target);
+      if (typeof opts.beforeRedirect === "function") opts.beforeRedirect(redirectOpts);
+    },
   };
 }
 

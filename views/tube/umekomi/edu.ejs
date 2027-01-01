@@ -327,7 +327,7 @@
                                                 <% if (video.author.id === 'N/A') { %>
                                                     <img src="<%= video.author.thumbnails[0].url %>" alt="<%= video.author?.name || '' %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
                                                 <% } else { %>
-                                                    <img src="/wkt/back/yt3<%- (new URL(video.author.thumbnails[0].url)).pathname %>" alt="<%= video.author?.name || '' %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
+                                                    <img src="/wkt/back/yt3<%= (new URL(video.author.thumbnails[0].url)).pathname %>" alt="<%= video.author?.name || '' %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
                                                 <% } %>
                                             <% } else { %>
                                                 <div class="w-9 h-9 rounded-full bg-gray-600 border border-gray-700"></div>
@@ -404,6 +404,7 @@
             <div id="controlTab" class="tab-content active">
                 <h2 class="text-lg font-semibold mb-3">URLパラメーターの選択</h2>
                 <p class="mb-4 text-gray-300">Educationの埋め込みに使うURLパラメーターを選べます。選ぶとページを読み込み直さずにすぐ切り替わります。再生できない時は別のものを試してみてください。（取得できなかったパラメーターは選べません）</p>
+                <p class="mb-4 text-gray-300">パラメーターのクレジット: woolisbest</p>
                 <p class="mb-4 text-gray-300">現在のパラメーター: <span id="currentParamBadge" class="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-sm font-semibold"><%= (eduParams.find(function(p) { return p.id === currentParamId; }) || {}).name %><% if (currentParamId === 'edurl') { %>（<%= defaultParamName %>）<% } %></span></p>
                 <div class="control-section mb-4">
                     <label class="block mb-2">パラメーターを選択:
@@ -482,7 +483,7 @@
                                                 <% if (video.author.id === 'N/A') { %>
                                                     <img src="<%= video.author.thumbnails[0].url %>" alt="<%= video.author?.name || '' %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
                                                 <% } else { %>
-                                                    <img src="/wkt/back/yt3<%- (new URL(video.author.thumbnails[0].url)).pathname %>" alt="<%= video.author?.name || '' %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
+                                                    <img src="/wkt/back/yt3<%= (new URL(video.author.thumbnails[0].url)).pathname %>" alt="<%= video.author?.name || '' %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
                                                 <% } %>
                                             <% } else { %>
                                                 <div class="w-9 h-9 rounded-full bg-gray-600 border border-gray-700"></div>
@@ -699,9 +700,9 @@
             // URLパラメーターの変更（ページは読み込み直さず、iframeのsrcだけ差し替える）
             // 全パラメーターの値はサーバーがページに埋め込んでいるので、切り替え時の通信は不要
             // （値の中の「<」は \u003c に置き換えて、スクリプトが途中で閉じてしまわないようにしている）
-            const eduParamData = <%- JSON.stringify(eduParamData).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %>;
-            const defaultParamName = <%- JSON.stringify(defaultParamName) %>;
-            let currentParamId = <%- JSON.stringify(currentParamId) %>;
+            const eduParamData = <%- (JSON.stringify(typeof eduParamData !== 'undefined' ? eduParamData : {}) || 'null').replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %>;
+            const defaultParamName = <%- (JSON.stringify(typeof defaultParamName !== 'undefined' ? defaultParamName : '') || 'null').replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %>;
+            let currentParamId = <%- (JSON.stringify(typeof currentParamId !== 'undefined' ? currentParamId : '') || 'null').replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %>;
 
             $('#eduParamSelect').change(function() {
                 const id = $(this).val();
@@ -741,7 +742,7 @@
         $('#toggleToolbar').click(() => $('#toolbar').addClass('open'));
         $('#closeToolbar').click(() => $('#toolbar').removeClass('open'));
 
-        const videoId = "<%= videoId %>";
+        const videoId = <%- JSON.stringify(String(typeof videoId !== 'undefined' ? videoId : '')).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %>;
         // 概要
         function toggleDescription(button) {
             const description = document.getElementById('videoDescription');
@@ -877,7 +878,7 @@
             });
         }
     </script>
-    <script id="wktEmbedConfig" type="application/json"><%- JSON.stringify({ videoId: String(videoId), mode: 'edu' }).replace(/</g, '\\u003c') %></script>
+    <script id="wktEmbedConfig" type="application/json"><%- JSON.stringify({ videoId: String(typeof videoId !== 'undefined' ? videoId : ''), mode: 'edu' }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %></script>
     <script src="/js/wkt-embed.js"></script>
     <script src="/js/wkt-wide.js"></script>
 </body>

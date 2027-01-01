@@ -11,11 +11,17 @@
 
 const BASE_URL = (process.env.AI_API_BASE || "https://opencode.ai/inference/openai/v1").replace(/\/+$/, "");
 // 環境変数が無ければ、依頼時に指定されたキーを使う (サーバー内の既定値。画面には出さない)
-const API_KEY = process.env.AI_API_KEY || "";
 const PREFERRED_DEFAULT = process.env.AI_DEFAULT_MODEL || "deepseek-v4.1-flash-free";
 
 const MODEL_TTL = 10 * 60 * 1000;
-const CHAT_TIMEOUT = 75 * 1000;
+function timeoutEnv(name, fallback) {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : fallback;
+}
+const CHAT_TIMEOUT = timeoutEnv("AI_CHAT_TIMEOUT_MS", 75 * 1000);
+// 複数モデルへ順に試す場合でも、モデル一覧の取得を含めた1リクエスト全体で
+// 75秒を超えないようにする。AI_CHAT_TOTAL_TIMEOUT_MSで変更できる。
+const CHAT_TOTAL_TIMEOUT = timeoutEnv("AI_CHAT_TOTAL_TIMEOUT_MS", 75 * 1000);
 const MAX_MESSAGES = 30;
 const MAX_TOTAL_CHARS = 24000;
 const MAX_ONE_CHARS = 6000;
@@ -182,20 +188,24 @@ function finalizeList(rawList) {
 let modelCache = null; // { at, data }
 let modelInflight = null;
 
-// APIキー優先順位: 引数 > 環境変数 > フォールバックキー
+// APIキー優先順位: 引数 > 環境変数。ヘッダからの入力も長さを制限する。
 function resolveKey(apiKey) {
-  return apiKey || process.env.AI_API_KEY || "";
+  const supplied = typeof apiKey === "string" ? apiKey.trim().slice(0, 512) : "";
+  const configured = typeof process.env.AI_API_KEY === "string" ? process.env.AI_API_KEY.trim().slice(0, 512) : "";
+  return supplied || configured;
 }
 
-async function fetchModels(apiKey) {
+async function fetchModels(apiKey, options = {}) {
   const key = resolveKey(apiKey);
   if (!key) throw new Error("AI_API_KEY is not configured");
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 12000);
+  const externalSignal = options && options.signal;
+  const signal = externalSignal ? AbortSignal.any([ctrl.signal, externalSignal]) : ctrl.signal;
   try {
     const r = await fetch(BASE_URL + "/models", {
       headers: { Authorization: "Bearer " + key, Accept: "application/json" },
-      signal: ctrl.signal,
+      signal,
     });
     if (!r.ok) throw new Error("models HTTP " + r.status);
     const j = await r.json();
@@ -208,7 +218,28 @@ async function fetchModels(apiKey) {
   }
 }
 
-async function getModels(apiKey) {
+function abortReason(signal) {
+  return signal.reason || Object.assign(new Error("aborted"), { name: "AbortError" });
+}
+
+// 共有中のモデル取得を、呼び出し側の総時間制限だけ中断する。共有元の
+// fetch は既存の12秒制限で終わるため、他のリクエストのキャッシュも壊さない。
+function withAbort(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(abortReason(signal));
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(abortReason(signal));
+    signal.addEventListener("abort", onAbort, { once: true });
+    Promise.resolve(promise).then(
+      (value) => { signal.removeEventListener("abort", onAbort); resolve(value); },
+      (error) => { signal.removeEventListener("abort", onAbort); reject(error); }
+    );
+  });
+}
+
+async function getModels(apiKey, options = {}) {
+  const signal = options && options.signal;
+  if (signal && signal.aborted) throw abortReason(signal);
   // クライアントキーが指定されている場合はキャッシュを使わず毎回取得
   if (!apiKey) {
     if (modelCache && Date.now() - modelCache.at < MODEL_TTL) return modelCache.data;
@@ -222,9 +253,9 @@ async function getModels(apiKey) {
         })
         .finally(() => { modelInflight = null; });
     }
-    return modelInflight;
+    return withAbort(modelInflight, signal);
   }
-  return fetchModels(apiKey);
+  return fetchModels(apiKey, { signal });
 }
 
 function findModel(models, id) {
@@ -290,16 +321,48 @@ function validateMessages(input) {
 }
 
 // 指定モデルでチャットを試行し、レート制限エラーなら代替モデルを順に試す
+// 総時間のAbortControllerを here で作り、モデル一覧・本文読み込み・各候補まで
+// 同じsignalで束ねる。finallyでタイマーを必ず解放する。
 async function chatWithFallback(body, apiKey) {
+  const totalController = new AbortController();
+  const totalTimer = setTimeout(() => totalController.abort(), CHAT_TOTAL_TIMEOUT);
+  try {
+    return await chatWithFallbackWithin(body, apiKey, totalController.signal);
+  } finally {
+    clearTimeout(totalTimer);
+  }
+}
+
+async function chatWithFallbackWithin(body, apiKey, totalSignal) {
+  const chatStartedAt = Date.now();
   const key = resolveKey(apiKey);
   const input = body && typeof body === "object" ? body : {};
   const modelId = cleanStr(input.model, 80);
   if (!modelId) return { status: 400, json: { ok: false, code: "bad_request", error: "モデルを選んでください。" } };
+  if (!key) return { status: 503, json: { ok: false, code: "not_configured", error: "AI_API_KEY または APIキーの入力が必要です。" } };
 
   const v = validateMessages(input.messages);
   if (v.error) return { status: 400, json: { ok: false, code: "bad_request", error: v.error } };
 
-  const { models, defaultModel } = await getModels(key);
+  // 環境変数のキーならモデル一覧のキャッシュを使い、利用者が入力したキーだけ
+  // 毎回取得するよう getModels(apiKey) に渡す (resolve したキーを渡さない)
+  let modelData;
+  try {
+    modelData = await getModels(apiKey, { signal: totalSignal });
+  } catch (e) {
+    if (totalSignal.aborted) {
+      return { status: 504, json: { ok: false, code: "timeout", error: "AIからの応答がタイムアウトしました。もう一度試してください。" } };
+    }
+    console.error("[ai] model lookup failed:", e && e.message ? e.message : e);
+    return { status: 502, json: { ok: false, code: "models", error: "AIのモデル一覧を取得できませんでした。APIキーの設定を確認してください。" } };
+  }
+  const { models } = modelData || {};
+  if (!Array.isArray(models)) {
+    return { status: 502, json: { ok: false, code: "models", error: "AIのモデル一覧の形式が正しくありません。" } };
+  }
+  if (Date.now() - chatStartedAt >= CHAT_TOTAL_TIMEOUT) {
+    return { status: 504, json: { ok: false, code: "timeout", error: "AIからの応答がタイムアウトしました。もう一度試してください。" } };
+  }
   const model = findModel(models, modelId);
   if (!model) return { status: 400, json: { ok: false, code: "bad_model", error: "指定されたモデルは使えません。一覧から選び直してください。" } };
 
@@ -316,6 +379,11 @@ async function chatWithFallback(body, apiKey) {
 
   let lastErr = null;
   for (const candId of uniqueCandidates) {
+    const remainingMs = CHAT_TOTAL_TIMEOUT - (Date.now() - chatStartedAt);
+    if (totalSignal.aborted || remainingMs <= 0) {
+      lastErr = Object.assign(new Error("timeout"), { code: "timeout", userMessage: "AIからの応答がタイムアウトしました。もう一度試してください。", httpStatus: 504 });
+      break;
+    }
     const candModel = findModel(models, candId);
     const payload = {
       model: candModel.id,
@@ -326,13 +394,14 @@ async function chatWithFallback(body, apiKey) {
     if (Number.isFinite(temperature) && temperature >= 0 && temperature <= 2) payload.temperature = temperature;
 
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), CHAT_TIMEOUT);
+    const timer = setTimeout(() => ctrl.abort(), Math.min(CHAT_TIMEOUT, remainingMs));
+    const signal = totalSignal ? AbortSignal.any([ctrl.signal, totalSignal]) : ctrl.signal;
     try {
       const r = await fetch(BASE_URL + "/chat/completions", {
         method: "POST",
         headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(payload),
-        signal: ctrl.signal,
+        signal,
       });
       const text = await r.text();
       if (!r.ok) {
@@ -370,8 +439,12 @@ async function chatWithFallback(body, apiKey) {
         },
       };
     } catch (e) {
+      if (totalSignal && totalSignal.aborted) {
+        return { status: 504, json: { ok: false, code: "timeout", error: "AIからの応答がタイムアウトしました。もう一度試してください。", model: candModel.id } };
+      }
       if (e && (e.name === "AbortError" || e.name === "TimeoutError")) {
         lastErr = Object.assign(new Error("timeout"), { code: "timeout", userMessage: "AIからの応答がタイムアウトしました。もう一度試してください。", httpStatus: 504 });
+        if (Date.now() - chatStartedAt >= CHAT_TOTAL_TIMEOUT) break;
         continue;
       }
       lastErr = Object.assign(new Error(e.message || e), { code: "network", userMessage: "AIに接続できませんでした。時間をおいて試してください。", httpStatus: 502 });
@@ -398,6 +471,7 @@ module.exports = {
   getModels,
   chat,
   BASE_URL,
-  hasKey: () => !!API_KEY,
-  _internals: { describe, isChatModel, validateMessages, finalizeList, upstreamError, MAX_MESSAGES, MAX_TOTAL_CHARS, MAX_ONE_CHARS },
+  hasKey: (apiKey) => Boolean(resolveKey(apiKey)),
+  resolveKey,
+  _internals: { describe, isChatModel, validateMessages, finalizeList, upstreamError, MAX_MESSAGES, MAX_TOTAL_CHARS, MAX_ONE_CHARS, CHAT_TOTAL_TIMEOUT },
 };

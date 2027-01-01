@@ -500,7 +500,7 @@
 (function () {
   'use strict';
 
-  const BASE = <%- JSON.stringify(base || '/other/nico') %>;
+  const BASE = <%- JSON.stringify(base || '/other/nico').replace(/</g, '\\u003c') %>;
   const HISTORY_KEY = 'wktNico.history.v1';
   const HISTORY_MAX = 60;
   const RANKING_PAGE = 50;

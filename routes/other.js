@@ -3,6 +3,7 @@ const router = express.Router();
 const path = require("path");
 const fs = require("fs");
 const { isSafeId } = require("../server/safe-id.js");
+const wrap = require("../server/async-handler.js");
 
 // 対応させたいパスのリスト
 const targets = ["sia", "xerox", "wista", "nkys", "uow", "labo5", "player", "min", "yuto"];
@@ -31,16 +32,22 @@ router.use("/nico", require("../controllers/other/nico"));
 // 無料APIハブのカタログ
 router.get("/apis", (req, res) => { res.set("Cache-Control", "private, max-age=600"); res.render("other/apis/home", { apis: require("./api-hub").catalog || [] }); });
 
-router.get("/tv/portals", (req, res) => { res.set("Cache-Control", "private, max-age=3600"); res.render("other/tv/portals"); });
+// portals.ejs はリポジトリに存在しないため、既存のTV一覧へ案内する。
+// (見つからないテンプレートを描画して500/404にするより、利用者を実際のページへ送る)
+router.get("/tv/portals", (req, res) => {
+  res.set("Cache-Control", "private, max-age=3600");
+  res.redirect(302, "/other/tv");
+});
 
 // TV専用ルーティング（キャッシュとデータフェッチ）
-router.get("/tv", async (req, res) => {
+router.get("/tv", wrap(async (req, res) => {
   const now = Date.now();
 
   // キャッシュがない、または24時間経過している場合にフェッチ
   if (!tvCache.data || now - tvCache.timestamp > CACHE_TTL) {
     try {
-      const response = await fetch(GITHUB_RAW_URL);
+      const response = await fetch(GITHUB_RAW_URL, { signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error("HLS Data HTTP " + response.status);
       const jsonData = await response.json();
 
       // hlsUrls.json はフィルタリングせず、そのままキャッシュする
@@ -61,7 +68,7 @@ router.get("/tv", async (req, res) => {
   const mergedData = { ...(tvCache.data || {}) };
   for (const [key, val] of Object.entries(japanTvData)) if (!mergedData[key]) mergedData[key] = val;
   res.render("other/tv/home", { tvData: JSON.stringify(mergedData) });
-});
+}));
 
 // リスト内の各項目に対して自動的にルーティングを設定
 targets.forEach((target) => {

@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const wrap = require("../../server/async-handler.js");
 
 // Yahoo!リアルタイム検索
 const API = "https://search.yahoo.co.jp/realtime/api/v1";
@@ -102,13 +103,13 @@ async function getTrends() {
   throw lastError;
 }
 
-router.get("/api/trends", async (req, res) => {
+router.get("/api/trends", wrap(async (req, res) => {
   try {
     res.set("Cache-Control", "private, max-age=60").json(await getTrends());
   } catch (e) {
     console.error("X trends error:", e.message);
     res.status(502).json({ error: "トレンドを取得できませんでした。" });
   }
-});
+}));
 
 module.exports = router;

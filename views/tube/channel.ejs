@@ -209,7 +209,7 @@
 </div>
 
 <script>
-const CHANNEL_ID = '<%= channelId %>';
+const CHANNEL_ID = <%- JSON.stringify(String(typeof channelId !== 'undefined' ? channelId : '')).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %>;
 const tabCache   = {};
 let activeTab = 'home';
 

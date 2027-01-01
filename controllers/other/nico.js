@@ -13,6 +13,7 @@
 // ─────────────────────────────────────────────────────────────
 "use strict";
 
+const wrap = require("../../server/async-handler.js");
 const express = require("express");
 const router = express.Router();
 
@@ -203,7 +204,7 @@ router.get("/", (req, res) => {
 });
 
 // 検索: GET /other/nico/api/search?q=...&mode=keyword|tag&sort=...&order=desc|asc&page=1
-router.get("/api/search", async (req, res) => {
+router.get("/api/search", wrap(async (req, res) => {
   res.set("Cache-Control", "private, max-age=60");
   try {
     const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 100) : "";
@@ -250,10 +251,10 @@ router.get("/api/search", async (req, res) => {
     res.set("Cache-Control", "no-store");
     return res.status(502).json({ error: "ニコニコ動画の検索に失敗しました。時間をおいて試してください。" });
   }
-});
+}));
 
 // ランキング: GET /other/nico/api/ranking?genre=all&term=24h
-router.get("/api/ranking", async (req, res) => {
+router.get("/api/ranking", wrap(async (req, res) => {
   res.set("Cache-Control", "private, max-age=300");
   try {
     const genre = RANKING_GENRES.includes(req.query.genre) ? req.query.genre : "all";
@@ -281,10 +282,10 @@ router.get("/api/ranking", async (req, res) => {
     res.set("Cache-Control", "no-store");
     return res.status(502).json({ error: "ニコニコ動画のランキングを取得できませんでした。" });
   }
-});
+}));
 
 // 動画詳細: GET /other/nico/api/video/:id
-router.get("/api/video/:id", async (req, res) => {
+router.get("/api/video/:id", wrap(async (req, res) => {
   res.set("Cache-Control", "private, max-age=300");
   const id = req.params.id;
   if (!isValidVideoId(id)) {
@@ -318,13 +319,13 @@ router.get("/api/video/:id", async (req, res) => {
     res.set("Cache-Control", "no-store");
     return res.status(502).json({ error: "動画情報を取得できませんでした。時間をおいて試してください。" });
   }
-});
+}));
 
 // 動画配信URL(ニコニコ公式以外の代替再生方法)
 // サーバー側でニコニコの access-rights/hls API を叩き、HLS マニフェストURL (contentUrl) を取得して返す。
 // このURLはニコニコが発行する一時的な署名付きURL(24時間有効)で、ブラウザ側で <video> / hls.js で再生を試みられる。
 // ニコニコ側の制限により、環境によっては直接アクセスできない場合がある。
-router.get("/api/video-file/:id", async (req, res) => {
+router.get("/api/video-file/:id", wrap(async (req, res) => {
   res.set("Cache-Control", "private, max-age=60");
   const id = req.params.id;
   if (!isValidVideoId(id)) {
@@ -417,6 +418,6 @@ router.get("/api/video-file/:id", async (req, res) => {
     res.set("Cache-Control", "no-store");
     return res.status(502).json({ error: "動画配信URLの取得に失敗しました。" });
   }
-});
+}));
 
 module.exports = router;

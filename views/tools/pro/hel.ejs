@@ -2,18 +2,6 @@
 <html lang="en">
   <head>
     <link rel="icon" href="/favicon.ico" type="image/x-icon" />
-    <!-- Google tag (gtag.js) -->
-    <!-- This is just so I can see page views and anylitics for Helios. None of your data is collected. -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-8VVWXBH142"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      gtag('js', new Date());
-      gtag('config', 'G-8VVWXBH142');
-    </script>
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
 
     <meta charset="UTF-8">
@@ -2048,31 +2036,9 @@ window.onload = applySavedTheme;
 
 
 const heliosMessageHistory = [];
-const HELIOS_API_KEY_PARTS = [
-  's', 'k', '-', 'o', 'r', '-', 'v', '1', '-', '8', 'e', 'f', '6', '7', '3', 'c', 
-  'a', '3', '4', 'g', 'h', 'i', 'j', 'l', 'm', 'n', '2', '2', '5', '2', '3', '3', '0', 'f', 'c', '2', 'd', '5', '4', 
-  '2', 'c', '1', '7', '0', '9', 'e', '9', '3', '3', '1', 'e', '2', 'c', '7', 'd', 
-  '6', '9', '0', '4', '4', '5', 'd', '1', '2', '3', '2', '1', '9', 'd', 'a', '3', 
-  '6', '0', '0', '5', 'd', '5', '5', '6', 'c',
-'b', 'p', 'q', 't', 'u', 'w', 'x', 'y', 'z'
-];
 
-const uselessChars = [ 's', 'k', '-', 'o', 'r', '-', 'v', '1', '-', '8', 'e', 'f', '6', '7', '3', 'c', 
-  'a', '3', '4', '2', '2', '5', '2', '3', '3', '0', 'f', 'c', '2', 'd', '5', '4', 
-  '2', 'c', '1', '7', '0', '9', 'e', '9', '3', '3', '1', 'e', '2', 'c', '7', 'd', 
-  '6', '9', '0', '4', '4', '5', 'd', '1', '2', '3', '2', '1', '9', 'd', 'a', '3', 
-  '6', '0', '0', '5', 'd', '5', '5', '6', 'c'];
-
-function getHeliosApiKey() {
-  const filteredParts = HELIOS_API_KEY_PARTS.filter(part => part !== 'X' && uselessChars.includes(part));
-  return filteredParts.join('');
-}
-
-
-const heliosSystemMessage = {
-  role: "system",
-  content: `You are Helios AI, an advanced AI assistant designed to be helpful, knowledgeable, and adaptable. You were made by dinguschan.`
-};
+// AI の API キーはブラウザに埋め込まず、同じオリジンのサーバー側 API を使う。
+// サーバーの AI_API_KEY を設定していない場合は、ここに設定手順のエラーを表示する。
 
 const chatbotToggler = document.querySelector(".wrench-buttonaa");
 const closeBtn = document.querySelector(".close-btn");
@@ -2168,45 +2134,30 @@ function addLoadingMessage() {
   return loadingElement;
 }
 
-async function tryHeliosModels(userMessage) {
-  const models = [
-    { name: "google/gemini-2.0-flash-exp:free", free: true },
-    { name: "google/gemini-flash-1.5-exp", free: true },
-    { name: "meta-llama/llama-3.2-3b-instruct:free", free: true },
-    { name: "mistralai/mistral-7b-instruct:free", free: true }
-  ];
-
-  for (let model of models) {
-    try {
-      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${getHeliosApiKey()}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: model.name,
-          messages: [heliosSystemMessage, ...heliosMessageHistory],
-          temperature: 0.7,
-          max_tokens: 2048,
-          repetition_penalty: 1
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Model ${model.name} failed.`);
-      }
-
-      const data = await response.json();
-      if (data.choices && data.choices[0].message.content) {
-        return { text: data.choices[0].message.content };
-      }
-    } catch (error) {
-      console.warn(`Model ${model.name} failed: ${error.message}`);
-    }
+async function tryHeliosModels() {
+  // モデル一覧もチャットも、サーバー側で API キーを扱う。OpenRouter の
+  // キーをページの中に残さないため、第三者のスクリプトから読めない。
+  const modelsResponse = await fetch("/tools/tool/ai/api/models", {
+    headers: { "Accept": "application/json" },
+    cache: "no-store"
+  });
+  const modelsData = await modelsResponse.json().catch(() => null);
+  if (!modelsResponse.ok || !modelsData || !modelsData.ok) {
+    throw new Error((modelsData && modelsData.error) || "AI のモデル一覧を取得できません。サーバーの設定を確認してください。");
   }
+  const model = modelsData.defaultModel || (modelsData.models && modelsData.models[0] && modelsData.models[0].id);
+  if (!model) throw new Error("利用できる AI モデルがありません。");
 
-  throw new Error("All models failed to respond. API might be exhausted for today.");
+  const response = await fetch("/tools/tool/ai/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({ model, messages: heliosMessageHistory, temperature: 0.7 })
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data || !data.ok || typeof data.reply !== "string") {
+    throw new Error((data && data.error) || "AIから応答を取得できませんでした。");
+  }
+  return { text: data.reply };
 }
 
 function formatBulletedList(text) {

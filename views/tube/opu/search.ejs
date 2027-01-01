@@ -79,7 +79,7 @@
     </div>
 <script>
 window.addEventListener("load", function() {
-  const query = '<%= query %>';
+  const query = <%- (JSON.stringify(typeof query !== 'undefined' ? query : '') || 'null').replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %>;
   if (query) {
       updateSearchHistory(query);
   }

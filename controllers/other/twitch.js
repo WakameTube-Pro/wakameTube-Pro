@@ -1,3 +1,4 @@
+const wrap = require("../../server/async-handler.js");
 const express = require("express");
 const router = express.Router();
 
@@ -335,7 +336,7 @@ router.use("/proxy", require("./ttv-proxy"));
 router.get("/", page("category", async (req) => popularCategories()));
 
 // 検索候補(入力中に表示する。失敗したら空にして、画面側は検索履歴を出す)
-router.get("/suggest", async (req, res) => {
+router.get("/suggest", wrap(async (req, res) => {
   const q = str(req.query.q, 100);
   if (!q) return res.json([]);
   try {
@@ -355,7 +356,7 @@ router.get("/suggest", async (req, res) => {
     console.error("Twitch suggest error:", e.message);
     res.json([]);
   }
-});
+}));
 
 // 検索
 router.get("/s", (req, res, next) => {

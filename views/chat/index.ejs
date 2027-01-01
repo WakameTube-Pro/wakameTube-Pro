@@ -231,7 +231,7 @@
     var B = document.body;
     var MAX = Number(B.dataset.max) || 200, NAME_MAX = Number(B.dataset.nameMax) || 12, GROUP_NAME_MAX = Number(B.dataset.groupNameMax) || 24;
     var TOKEN_KEY = 'wktChat.token', NAME_KEY = 'wktChat.name', TAG_KEY = 'wktChat.tag', MUTE_KEY = 'wktChat.mute';
-    var ROOM = 'main', ROOM_NAME = '<%- JSON.stringify(roomName) %>', ROOM_TYPE = 'main', ROOM_MINE = false, REACT = ['👍', '❤️', '😂', '😮'];
+    var ROOM = 'main', ROOM_NAME = <%- JSON.stringify(roomName).replace(/</g, '\\u003c') %>, ROOM_TYPE = 'main', ROOM_MINE = false, REACT = ['👍', '❤️', '😂', '😮'];
 
     // ---- 小さな道具 ----
     var LS = {

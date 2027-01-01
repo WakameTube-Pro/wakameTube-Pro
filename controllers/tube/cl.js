@@ -12,7 +12,9 @@ router.get('/fav', (req, res) => {
 });
 
 router.get('/setting', (req, res) => {
-    res.render('tube/cl/setting.ejs');
+    // setting.ejs は存在しないが、検索履歴ページに「サジェスト表示」の
+    // 実際の設定があるため、そちらへ転送する。
+    res.redirect(302, '/wkt/cl/shistory');
 });
 
 router.get('/shistory', (req, res) => {

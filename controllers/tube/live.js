@@ -1,3 +1,4 @@
+const wrap = require("../../server/async-handler.js");
 const express = require("express");
 const router = express.Router();
 const axios = require("axios");
@@ -13,7 +14,7 @@ const MINIGET_RETRY_LIMIT = 3;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-router.get("/s/:id", async (req, res) => {
+router.get("/s/:id", wrap(async (req, res) => {
     const videoId = req.params.id;
     if (!isVideoId(videoId)) return res.status(400).send("videoIDが正しくありません");
     try {
@@ -59,6 +60,6 @@ router.get("/s/:id", async (req, res) => {
         console.error("Error fetching video info:", error);
         if (!res.headersSent) res.status(500).send("ライブ配信を取得できませんでした。");
     }
-});
+}));
 
 module.exports = router;

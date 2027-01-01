@@ -15,7 +15,7 @@
           <div class="flex items-center mt-2">
             <% if (video.author?.thumbnails?.length) { %>
               <a href="/wkt/c/<%= video.author.id %>">
-                <img src="/wkt/back/yt3<%- (new URL(video.author.thumbnails[0].url)).pathname %>" alt="<%= video.author.name %> のアイコン" class="w-6 h-6 rounded-full">
+                <img src="/wkt/back/yt3<%= (new URL(video.author.thumbnails[0].url)).pathname %>" alt="<%= video.author.name %> のアイコン" class="w-6 h-6 rounded-full">
               </a>
             <% } %>
             <p class="text-sm text-gray-400 ml-2">
@@ -47,7 +47,7 @@
         <div class="bg-gray-800 p-2 rounded">
           <a href="/wkt/c/<%= video.author?.id %>">
             <% if (video.author?.thumbnails?.length) { %>
-              <img src="/wkt/back/yt3<%- (new URL(video.author.thumbnails[0].url)).pathname %>" alt="<%= video.author.name %> のチャンネルアイコン" class="w-16 h-16 rounded-full mx-auto">
+              <img src="/wkt/back/yt3<%= (new URL(video.author.thumbnails[0].url)).pathname %>" alt="<%= video.author.name %> のチャンネルアイコン" class="w-16 h-16 rounded-full mx-auto">
             <% } %>
           </a>
           <p class="text-sm font-bold mt-1 text-center">
