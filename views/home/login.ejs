@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja" class="dark">
 <head>
-<script src="https://accaii.com/wktplus/analyze.js" async="async"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>ログイン</title>
@@ -25,7 +24,6 @@
 </head>
 <body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-100 min-h-screen">
 <div data-wkt-theme-slot class="fixed top-3 right-3 z-50"></div>
-<noscript><img src="https://accaii.com/wktplus/analyze" style="width:1px;height:1px;" /></noscript>
   <div class="grid grid-cols-1 md:grid-cols-2 min-h-screen">
     <div class="hidden md:flex flex-col justify-center items-center bg-gradient-to-br from-blue-100 to-blue-300 dark:from-gray-800 dark:to-gray-700 p-10">
       <h2 class="text-2xl font-bold mb-4">お知らせ</h2>
@@ -85,7 +83,7 @@
         button: "サインイン",
         error: "コードが違います。再確認してください。",
         tooMany: "まちがいが多すぎます。しばらく時間をおいてから、もう一度お試しください。",
-        notReady: "このサイトは、まだ設定が終わっていません。設置した人は、環境変数 SESSION_SECRET を設定してください。"
+        notReady: "このサイトは、まだ設定が終わっていません。設置した人は、環境変数 SESSION_SECRET と LOGIN_PASSWORD を設定してください。"
       },
       en: {
         title: "Integrated Learning Portal",
@@ -93,7 +91,7 @@
         button: "Sign In",
         error: "Invalid code. Please try again.",
         tooMany: "Too many failed attempts. Please wait a while and try again.",
-        notReady: "This site is not set up yet. If you run this site, set the SESSION_SECRET environment variable."
+        notReady: "This site is not set up yet. If you run this site, set SESSION_SECRET and LOGIN_PASSWORD environment variables."
       }
     };
 
@@ -149,7 +147,7 @@
         }, 1500);
       } else {
         spinner.classList.add("hidden");
-        // 429 = まちがえすぎ(回数制限) / 503 = サイトの設定が終わっていない(SESSION_SECRET が無い) / それ以外 = 認証コードが違う・通信できない
+        // 429 = まちがえすぎ(回数制限) / 503 = サイトの設定が終わっていない(SESSION_SECRET / LOGIN_PASSWORD が無い) / それ以外 = 認証コードが違う・通信できない
         errorKey = status === 429 ? "tooMany" : status === 503 ? "notReady" : "error";
         error.textContent = lang[currentLang][errorKey];
         error.classList.remove("hidden");

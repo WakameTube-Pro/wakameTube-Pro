@@ -30,11 +30,7 @@ const get = () => cached || (cached = build());
 const reset = () => { cached = null; };
 
 // 利用者の回線を見分ける目安(保存はしない。ハッシュ化して短時間のカウンターにだけ使う)。
-// Netlify / Vercel では、プラットフォームが付けるヘッダを優先する(その環境では、利用者が偽れない)
-function clientIp(req, env = process.env) {
-    if ((env.NETLIFY || env.SITE_ID) && req.get("x-nf-client-connection-ip")) return req.get("x-nf-client-connection-ip");
-    if (env.VERCEL && req.get("x-real-ip")) return req.get("x-real-ip");
-    return req.ip;
-}
+// X-Forwarded-For の偽装を避けるため、server/client-ip.js の判定を使う。
+const { clientIp } = require("../client-ip.js");
 
 module.exports = { build, get, reset, clientIp };

@@ -15,7 +15,7 @@
                     <%# 作者のアイコンが無い動画があっても、検索ページ全体が落ちないようにする %>
                     <% let avatarPath = ''; try { const au = video.author?.thumbnails?.[0]?.url; if (au) avatarPath = new URL(au, 'https://yt3.ggpht.com').pathname; } catch (e) {} %>
                     <% if (avatarPath) { %>
-                    <img src="/wkt/back/yt3<%- avatarPath %>" alt="<%= video.author?.name %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
+                    <img src="/wkt/back/yt3<%= avatarPath %>" alt="<%= video.author?.name %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
                     <% } else { %>
                     <div class="w-9 h-9 rounded-full bg-gray-600 border border-gray-700"></div>
                     <% } %>

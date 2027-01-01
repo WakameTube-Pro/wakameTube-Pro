@@ -3,6 +3,14 @@ const crypto = require('crypto');
 const uuid = () => crypto.randomUUID();
 const { isVideoId } = require('./safe-id.js');
 const { groupAudio } = require("./audio-lang");
+const { assertPublicHttpUrl, safeAxiosOptions } = require("./safe-url.js");
+
+// 外部のインスタンスリストから得たURLを取得するときは、必ず公開アドレスか確認してから接続する
+// (safeAxiosOptions が DNS 解決結果とリダイレクト先も検査する)
+function safeGet(url, opts = {}) {
+    assertPublicHttpUrl(url);
+    return axios.get(url, safeAxiosOptions(opts));
+}
 
 // 動画IDは外部APIのURLにそのまま埋め込まれるので、11文字の形式でなければ取得しない
 // (「../」などを混ぜて、外部サーバーの別のパスを叩かせるのを防ぐ)
@@ -107,7 +115,7 @@ async function getapis() {
         return; 
     }
     try {
-        const response = await axios.get('https://raw.githubusercontent.com/toka-kun/Education/refs/heads/main/apis/Invidious/yes.json');
+        const response = await safeGet('https://raw.githubusercontent.com/toka-kun/Education/refs/heads/main/apis/Invidious/yes.json', { timeout: 10000 });
         apis = await response.data;
         apisLastFetch = now;
         console.log('🔄 Invidiousサーバーリストを更新しました');
@@ -127,7 +135,7 @@ async function ggvideo(videoId) {
 
         try {
             const apiUrl = `${instance}/api/v1/videos/${videoId}`;
-            const response = await axios.get(apiUrl, { timeout: MAX_API_WAIT_TIME });
+            const response = await safeGet(apiUrl, { timeout: MAX_API_WAIT_TIME });
             if (response.data && response.data.formatStreams) {
                 console.log(`✅ 使用したAPI (Invidious): ${apiUrl}`);
                 recordSuccess(instance); // 成功記録
@@ -168,7 +176,7 @@ async function getZernioStreamUrl(videoId) {
         const targetUrl = `https://www.youtube.com/watch?v=${videoId}`;
         const getlateApiUrl = `https://getlate.dev/api/tools/youtube-live-downloader?url=${encodeURIComponent(targetUrl)}&formatId=1`;
 
-        const redirectResponse = await axios.get(getlateApiUrl, {
+        const redirectResponse = await safeGet(getlateApiUrl, {
             timeout: 3000,
             maxRedirects: 0,
             validateStatus: status => status >= 200 && status < 400
@@ -270,9 +278,10 @@ async function getRapidApi(videoId) {
         for (const host of RAPIDAPI_HOSTS) {
             try {
                 const apiUrl = `https://${host}/dl?id=${videoId}&cgeo=JP&lang=ja&fields=formats[].*,adaptiveFormats[].*`;
-                const response = await axios.get(apiUrl, {
+                const response = await safeGet(apiUrl, {
                     headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': host },
-                    timeout: MAX_TIME
+                    timeout: MAX_TIME,
+                    maxContentLength: 20 * 1024 * 1024
                 });
                 if (response.data?.formats || response.data?.adaptiveFormats) {
                     console.log(`✅ 使用したAPI (RapidAPI): ${apiUrl}`);
@@ -320,7 +329,7 @@ async function getAceThinkerApis() {
     if (aceThinkerApis && (now - aceThinkerLastFetch < CACHE_DURATION)) return;
 
     try {
-        const response = await axios.get('https://raw.githubusercontent.com/toka-kun/Education/refs/heads/main/apis/AceThinker/yes.json');
+        const response = await safeGet('https://raw.githubusercontent.com/toka-kun/Education/refs/heads/main/apis/AceThinker/yes.json', { timeout: 10000 });
         aceThinkerApis = await response.data;
         aceThinkerLastFetch = now;
         console.log('🔄 AceThinkerサーバーリストを更新しました');
@@ -364,7 +373,7 @@ async function getAceThinker(videoId) {
 
             // ① getip.php (ブラウザの jQuery $.getJSON と同じ)。結果は後続で使われないので失敗しても続行
             try {
-                await axios.get(`${base}/api/getip.php`, {
+                await safeGet(`${base}/api/getip.php`, {
                     headers: {
                         "accept": "application/json, text/javascript, */*; q=0.01",
                         ...common,
@@ -376,7 +385,7 @@ async function getAceThinker(videoId) {
 
             // ② dlapinewv2.php (ブラウザの axios と同じ。url= はエンコードしない、Cookie・認証なし)
             const apiUrl = `${base}/api/dlapinewv2.php?url=https://www.youtube.com/watch?v=${videoId}`;
-            const response = await axios.get(apiUrl, {
+            const response = await safeGet(apiUrl, {
                 headers: { "accept": "application/json, text/plain, */*", ...common },
                 timeout: MAX_TIME
             });
@@ -476,7 +485,8 @@ async function getFreemake(videoId) {
                 Browser: "Chrome"
             };
             try {
-                await axios.post(metricsUrl, payload, { headers, timeout: 5000 });
+                assertPublicHttpUrl(metricsUrl);
+                await axios.post(metricsUrl, payload, safeAxiosOptions({ headers, timeout: 5000 }));
                 console.log(`☑️ [Freemake] メトリクス送信成功: ${metricName}`);
             } catch (err) {
                 console.warn(`☑️ [Freemake] メトリクス送信失敗: ${metricName} - ${err.message}`);
@@ -491,7 +501,7 @@ async function getFreemake(videoId) {
 
         // 3. 動画情報取得前のOPTIONS通信（プリフライトリクエストのシミュレーション）
         try {
-            await axios.options(apiUrl, { headers, timeout: 5000 });
+            await axios.options(apiUrl, safeAxiosOptions({ headers, timeout: 5000 }));
             console.log(`☑️ [Freemake] OPTIONS通信成功`);
         } catch (err) {
             console.warn(`☑️️ [Freemake] OPTIONS通信失敗: ${err.message}`);
@@ -502,7 +512,7 @@ async function getFreemake(videoId) {
         const getHeaders = { ...headers };
         delete getHeaders["Content-Type"];
 
-        const response = await axios.get(apiUrl, { 
+        const response = await safeGet(apiUrl, {
             timeout: MAX_TIME,
             headers: getHeaders
         });
@@ -552,7 +562,7 @@ async function getMinTube2Apis() {
     if (minTubeApis && (now - minTubeLastFetch < CACHE_DURATION)) return;
 
     try {
-        const response = await axios.get('https://raw.githubusercontent.com/Minotaur-ZAOU/test/refs/heads/main/min-tube-api.json');
+        const response = await safeGet('https://raw.githubusercontent.com/Minotaur-ZAOU/test/refs/heads/main/min-tube-api.json', { timeout: 10000 });
         minTubeApis = await response.data;
         minTubeLastFetch = now;
         console.log('🔄 MIN-Tube2サーバーリストを更新しました');
@@ -573,7 +583,7 @@ async function getMinTube2(videoId) {
 
         try {
             const apiUrl = `${instance}/api/video/${videoId}`;
-            const response = await axios.get(apiUrl, { timeout: MAX_TIME }); 
+            const response = await safeGet(apiUrl, { timeout: MAX_TIME });
             const data = response.data;
             
             if (data && data.stream_url) {

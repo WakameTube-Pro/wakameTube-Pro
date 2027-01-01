@@ -1,3 +1,4 @@
+const wrap = require("../../server/async-handler.js");
 const axios = require("axios");
 const express = require("express");
 const router = express.Router();
@@ -15,15 +16,18 @@ const redirectDispatcher = new undici.Agent().compose(
 const bodyParser = require("body-parser");
 const serverYt = require("../../server/youtube.js");
 const wakamess = require("../../server/wakame.js");
+const { isTrustedProxyRequest, netlifyEnvironment } = require("../../server/client-ip.js");
 
 router.use(express.urlencoded({ extended: true }));
 router.use(express.json());
 
 const user_agent = process.env.USER_AGENT || "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/86.0.4240.198 Safari/537.36";
 
-// ★ 修正ポイント: 環境変数に依存せず、Netlify特有のリクエストヘッダーで動的に確実に判定する
+// Netlify の画像CDNへ委譲する判定。ヘッダだけでは信用せず、
+// Netlifyの環境変数と、信用できるソケット経路の両方を要求する。
+// 直接公開されたサーバーで x-nf-request-id を付けられても委譲しない。
 function isNetlifyReq(req) {
-  return process.env.NETLIFY === 'true' || !!req.headers['x-nf-request-id'];
+  return netlifyEnvironment() && isTrustedProxyRequest(req);
 }
 
 function redirectNetlifyImage(res, url) {
@@ -75,7 +79,7 @@ router.get('/suggest', (req, res) => {
 });
 
 // ★ サムネイル取得（NetlifyのCDN委譲＋フォールバックの完全ハイブリッド化）
-router.get("/vi*", async (req, res) => {
+router.get("/vi*", wrap(async (req, res) => {
   const isNetlify = isNetlifyReq(req); // 動的判定
   const range = req.headers.range;
   const urlPath = req.url.split("?")[0];
@@ -179,13 +183,13 @@ router.get("/vi*", async (req, res) => {
       if (!res.headersSent) res.status(500).send(err.toString());
     }
   }
-});
+}));
 
 // ★ リリース(アルバム)カバー画像など、i9.ytimg.com/s_p/{id}/{quality}.jpg 形式のサムネ用プロキシ
 // /vi/{videoId}/{quality} と違い、こちらは番号付きサブドメイン間でミラーされておらず、
 // 元のホスト（例: i9.ytimg.com）にそのまま当てないと404になる。そのため toProxyThumb 側で
 // クエリに __h=元のホスト名 を付与してもらい、ここでそれを見て転送先ホストを決める。
-router.get("/s_p/*", async (req, res) => {
+router.get("/s_p/*", wrap(async (req, res) => {
   const range = req.headers.range;
 
   const reqUrl = new URL(req.url, "http://dummy");
@@ -219,9 +223,9 @@ router.get("/s_p/*", async (req, res) => {
     console.error(`Fetch failed for ${targetUrl}:`, err.message);
     if (!res.headersSent) res.status(500).send({ error: 'えらー。あらら' });
   }
-});
+}));
 
-router.get(["/yt3/*", "/ytc/*"], async (req, res) => {
+router.get(["/yt3/*", "/ytc/*"], wrap(async (req, res) => {
   const isNetlify = isNetlifyReq(req); // 動的判定
 
   // Netlifyでは画像CDNへ委譲 (netlify.tomlで許可されているため動作します)
@@ -266,9 +270,9 @@ router.get(["/yt3/*", "/ytc/*"], async (req, res) => {
   } catch (err) {
     res.destroy();
   }
-});
+}));
 
-router.get('/comment/:id', async (req, res) => {
+router.get('/comment/:id', wrap(async (req, res) => {
     const id = req.params.id;
     if (!isVideoId(id)) return res.status(400).send('videoIDが正しくありません');
     try {
@@ -281,9 +285,9 @@ router.get('/comment/:id', async (req, res) => {
       content: 'コメントを取得できません'
     });
   }
-});
+}));
 
-router.get('/next/:id', async (req, res) => {
+router.get('/next/:id', wrap(async (req, res) => {
     const id = req.params.id;
     if (!isVideoId(id)) return res.status(400).send('videoIDが正しくありません');
     try {
@@ -298,9 +302,9 @@ router.get('/next/:id', async (req, res) => {
       content: '関連動画を取得できません'
     });
   }
-});
+}));
 
-router.get("/info/:id", async (req, res) => {
+router.get("/info/:id", wrap(async (req, res) => {
   if (!isVideoId(req.params.id)) return res.status(400).send('videoIDが正しくありません');
   try {
                 res.json(await serverYt.infoGet(req.params.id));
@@ -315,10 +319,10 @@ router.get("/info/:id", async (req, res) => {
                         console.error(error);
                 }
         }
-});
+}));
 
 // 字幕トラックの一覧 (JSON)
-router.get('/captions/:id', async (req, res) => {
+router.get('/captions/:id', wrap(async (req, res) => {
   if (!isVideoId(req.params.id)) return res.status(400).json({ error: 'videoIDが正しくありません' });
   try {
     const tracks = await serverYt.getCaptionTracks(req.params.id);
@@ -328,10 +332,10 @@ router.get('/captions/:id', async (req, res) => {
     console.error('captions list error:', error && error.message);
     res.status(502).json({ error: '字幕の一覧を取得できませんでした' });
   }
-});
+}));
 
 // 字幕の本文 (WebVTT)。?tlang=ja で自動翻訳
-router.get('/captions/:id/:index', async (req, res) => {
+router.get('/captions/:id/:index', wrap(async (req, res) => {
   if (!isVideoId(req.params.id)) return res.status(400).send('videoIDが正しくありません');
   const index = Number(req.params.index);
   if (!Number.isInteger(index) || index < 0 || index > 200) return res.status(400).send('字幕の番号が正しくありません');
@@ -343,9 +347,9 @@ router.get('/captions/:id/:index', async (req, res) => {
     console.error('captions vtt error:', error && error.message);
     res.status(error && error.status === 404 ? 404 : 502).type('text/plain; charset=utf-8').send('字幕を取得できませんでした');
   }
-});
+}));
 
-router.get("/nextvideo/:id", async (req, res) => {
+router.get("/nextvideo/:id", wrap(async (req, res) => {
   if (!isVideoId(req.params.id)) return res.status(400).send('videoIDが正しくありません');
   try {
     const info = await serverYt.infoGet(req.params.id)
@@ -366,9 +370,9 @@ router.get("/nextvideo/:id", async (req, res) => {
                         console.error(error);
                 }
         }
-});
+}));
 
-router.get('/stream/api/:id', async (req, res) => {
+router.get('/stream/api/:id', wrap(async (req, res) => {
   if (!isVideoId(req.params.id)) return res.status(400).json({ error: 'videoIDが正しくありません' });
   try {
     const videoData = await wakamess.getYouTube(req.params.id);
@@ -377,9 +381,9 @@ router.get('/stream/api/:id', async (req, res) => {
     // res.json(error) だと Error は {} になり、HTTP 200 で返ってしまっていた
     res.status(500).json({ error: error && error.message ? error.message : 'unknown error' });
   }
-});
+}));
 
-router.get("/search", async (req, res) => {
+router.get("/search", wrap(async (req, res) => {
         let query = req.query.q;
         let page = Math.min(Math.max(1, Math.floor(Number(req.query.p)) || 1), 10); // 10ページまで
     try {
@@ -399,12 +403,12 @@ router.get("/search", async (req, res) => {
                         console.error(error);
                 }
         }
-});
+}));
 
 // 検索の「もっと読み込む」: 続きの1ページ分を、カードのHTMLと次の合言葉(JSON)で返す。
 //   t = 検索ページ(/wkt/s)か、前回のこの呼び出しが返した合言葉
 //   400: 合言葉の形が違う / 410: 期限切れ・上限に達した (画面は「ページを読み込み直す」を案内する) / 502: YouTube から取れなかった
-router.get('/search/more', async (req, res) => {
+router.get('/search/more', wrap(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const t = typeof req.query.t === 'string' ? req.query.t : '';
   let more;
@@ -424,9 +428,9 @@ router.get('/search/more', async (req, res) => {
     }
     res.json({ html, next: more.next || '', count: more.results.length });
   });
-});
+}));
 
-router.get("/wakame/refresh", async (req, res) => {
+router.get("/wakame/refresh", wrap(async (req, res) => {
   try {
     // getapis は server/wakame.js 側にある (serverYt には無く、以前は常に失敗していた)
     await wakamess.getapis();
@@ -442,6 +446,8 @@ router.get("/wakame/refresh", async (req, res) => {
                         console.error(error);
                 }
         }
-});
+}));
 
 module.exports = router;
+// テスト用。router 自体はそのまま mount できる。
+module.exports.isNetlifyReq = isNetlifyReq;

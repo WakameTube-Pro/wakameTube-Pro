@@ -1,3 +1,4 @@
+const wrap = require("../server/async-handler.js");
 const express = require("express");
 const router = express.Router();
 const path = require("path");
@@ -7,7 +8,7 @@ router.get('/', (req, res) => {
     res.render('music/home', { tracks: [] , query: [] });
 });
 
-router.get('/s', async (req, res) => {
+router.get('/s', wrap(async (req, res) => {
     const query = req.query.q;
     if (!query) {
         return res.status(400).send('Search query is required');
@@ -26,7 +27,7 @@ router.get('/s', async (req, res) => {
         console.error('Error occurred while searching:', error);
         res.status(500).send('えらー。あらら');
     }
-});
+}));
 
 router.get('/f', (req, res) => {
     res.render('music/favorite');

@@ -1,3 +1,4 @@
+const wrap = require("../server/async-handler.js");
 const express = require("express");
 const router = express.Router();
 const fs = require("fs");
@@ -82,7 +83,7 @@ async function getRemoteVersion() {
   return versionCache.promise;
 }
 
-router.get("/", async (req, res) => {
+router.get("/", wrap(async (req, res) => {
   const version = getLocalVersion();
   const appVersion = getAppVersion();
 
@@ -106,7 +107,7 @@ router.get("/", async (req, res) => {
       isOutdated: false
     });
   }
-});
+}));
 
 // ejs を文字列にして返す(描画で失敗したときも、呼び出し側で拾ってフォールバックできるようにする)
 function renderToString(res, view, data) {
@@ -123,7 +124,7 @@ function fallbackTo(req, res, path) {
 
 // 検索ページ(2ページ目以降もviews/tube/search.ejs のみ)
 // 失敗したら /wkt/ss にフォールバックする
-router.get("/s", async (req, res) => {
+router.get("/s", wrap(async (req, res) => {
     // ?q=a&q=b のような配列は受け付けない
     const query = typeof req.query.q === "string" ? req.query.q : "";
     const page = pageOf(req.query);
@@ -137,10 +138,10 @@ router.get("/s", async (req, res) => {
         }
     } catch {}
     fallbackTo(req, res, "/ss");
-});
+}));
 
 // ytsr の検索ページ(views/tube/opu/search.ejs)
-router.get("/ss", async (req, res) => {
+router.get("/ss", wrap(async (req, res) => {
     const query = req.query.q;
     const page = pageOf(req.query);
     try {
@@ -149,10 +150,10 @@ router.get("/ss", async (req, res) => {
     } catch (error) {
         res.status(500).render("error.ejs", { title: "ytsr Error", content: error });
     }
-});
+}));
 
 // 再生リストページ(views/tube/playlist.ejs のみ)
-router.get("/p/:id", async (req, res) => {
+router.get("/p/:id", wrap(async (req, res) => {
   const id = req.params.id;
   try {
     const data = await serverYt.getPlaylist(id);
@@ -165,12 +166,12 @@ router.get("/p/:id", async (req, res) => {
     title: "エラー",
     content: "再生リストの取得に失敗しました。"
   });
-});
+}));
 
 // /wkt/pp/:id は /wkt/p/:id へ
 router.get("/pp/:id", (req, res) => res.redirect(req.baseUrl + "/p/" + encodeURIComponent(req.params.id)));
 
-router.get("/c/:id/tab/:tabName", async (req, res) => {
+router.get("/c/:id/tab/:tabName", wrap(async (req, res) => {
   const { id, tabName } = req.params;
   const sort = req.query.sort || 'newest';
   try {
@@ -180,9 +181,9 @@ router.get("/c/:id/tab/:tabName", async (req, res) => {
     console.error("Tab fetch failed:", tabName, err);
     res.status(500).json({ items: [], error: err.message });
   }
-});
+}));
 
-router.get("/c/:id", async (req, res) => {
+router.get("/c/:id", wrap(async (req, res) => {
   try {
     const data = await serverYt.getChannel(req.params.id);
     if (!data) {
@@ -199,7 +200,7 @@ router.get("/c/:id", async (req, res) => {
       content: "Failed to fetch channel information:\n" + err.toString()
     });
   }
-});
+}));
 
 router.use("/back", require("../controllers/tube/back"));
 router.use("/redirect", require("../controllers/tube/redirect"));

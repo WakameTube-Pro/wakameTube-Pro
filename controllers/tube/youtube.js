@@ -1,3 +1,4 @@
+const wrap = require("../../server/async-handler.js");
 const axios = require("axios");
 const express = require("express");
 const router = express.Router();
@@ -116,7 +117,7 @@ function pickParamConfig(req) {
 
 // 1. 各edurl系エンドポイントを自動生成
 fetchConfigs.forEach(config => {
-  router.get(`/${config.id}`, async (req, res) => {
+  router.get(`/${config.id}`, wrap(async (req, res) => {
     try {
       const data = await getParamData(config);
       // 外部リポジトリから取得した文字列なので、HTMLとして解釈されないよう text/plain で返す
@@ -124,11 +125,11 @@ fetchConfigs.forEach(config => {
     } catch (error) {
       res.status(502).type("text/plain; charset=utf-8").send("");
     }
-  });
+  }));
 });
 
 // 2. /edu/:id の処理（フロントで選んだパラメーターを使う。未選択なら Default）
-router.get('/edu/:id', async (req, res) => {
+router.get('/edu/:id', wrap(async (req, res) => {
   const videoId = req.params.id;
   if (!isVideoId(videoId)) return res.status(400).send('videoIDが正しくありません');
   try {
@@ -178,10 +179,10 @@ router.get('/edu/:id', async (req, res) => {
       details: error.message 
     });
   }
-});
+}));
 
 // 3. nocookie はそのまま
-router.get('/nocookie/:id', async (req, res) => {
+router.get('/nocookie/:id', wrap(async (req, res) => {
   const videoId = req.params.id;
   if (!isVideoId(videoId)) return res.status(400).send('videoIDが正しくありません');
   try {
@@ -215,7 +216,7 @@ router.get('/nocookie/:id', async (req, res) => {
       details: error.message 
     });
   }
-});
+}));
 
 // ショートの画面(controllers/tube/shorts.js)でも、同じパラメーターを使う
 router.eduParam = (req) => getParamData(pickParamConfig(req));

@@ -1,3 +1,5 @@
+const wrap = require("../../server/async-handler.js");
+const { isTrustedProxyRequest } = require("../../server/client-ip.js");
 // Twitch の HLS マニフェスト（m3u8）だけを中継する小さなプロキシ。
 //
 // なぜ必要か:
@@ -25,18 +27,72 @@ const MAX_BYTES = 1024 * 1024;
 const TIMEOUT_MS = 10000;
 const MAX_REDIRECTS = 2;
 
-// このアプリ内から呼ばれたかどうか。
-function isSameApp(req) {
-  const self = (req.get("x-forwarded-host") || req.get("host") || "").toLowerCase();
-  if (!self) return false;
-  const site = req.get("sec-fetch-site");
-  if (site) return site.toLowerCase() === "same-origin";
-  for (const name of ["referer", "origin"]) {
-    const v = req.get(name);
-    if (!v) continue;
-    try { return new URL(v).host.toLowerCase() === self; } catch { return false; }
+function header(req, name) {
+  const value = req && typeof req.get === "function" ? req.get(name) : "";
+  return typeof value === "string" ? value.trim() : "";
+}
+
+// Host / Origin は URL として検証する。userinfo・path・複数ホストを
+// そのまま自分のオリジンと見なさない。
+function canonicalHost(url) {
+  const hostname = url.hostname.toLowerCase();
+  const port = url.port;
+  // Host ヘッダにはスキームがないため、80/443 の両方を既定ポートとして
+  // 正規化する。Origin 側も同じ関数で比較する。
+  return port && port !== "80" && port !== "443" ? `${hostname}:${port}` : hostname;
+}
+
+function normalizeHost(value) {
+  const raw = String(value || "").trim().toLowerCase();
+  if (!raw || raw.includes(",") || /[\\\s/@]/.test(raw)) return "";
+  try {
+    const url = new URL(`http://${raw}`);
+    if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) return "";
+    return canonicalHost(url);
+  } catch {
+    return "";
   }
-  return false;
+}
+
+// x-forwarded-host は信頼できるソケットから来た場合だけ使う。複数ある
+// 場合は、直近のプロキシが追記した右端を使い、不正な値があれば拒否する。
+function requestHost(req, env = process.env) {
+  const host = normalizeHost(header(req, "host"));
+  if (!host) return "";
+  const forwarded = header(req, "x-forwarded-host");
+  const trusted = isTrustedProxyRequest(req, env);
+  // 信用できない接続元が X-Forwarded-Host を付けた場合は、Host に
+  // フォールバックせず拒否する。偽装の余地を残さないため。
+  if (forwarded && !trusted) return "";
+  if (!forwarded) return host;
+  const parts = forwarded.split(",").map((part) => part.trim()).filter(Boolean);
+  if (!parts.length || parts.some((part) => !normalizeHost(part))) return "";
+  return normalizeHost(parts[parts.length - 1]);
+}
+
+// このアプリ内から呼ばれたかどうか。Fetch Metadata の same-origin だけを
+// 信用せず、存在する Origin / Referer も同じオリジンであることを確認する。
+// ブラウザから付けられない値を非ブラウザが偽装しても、直開き・他サイトの
+// リクエストを許可しないように、証拠が無いときは拒否する。
+function isSameApp(req, env = process.env) {
+  const site = header(req, "sec-fetch-site").toLowerCase();
+  if (site && site !== "same-origin") return false;
+  const origin = header(req, "origin");
+  const referer = header(req, "referer");
+  if (!origin && !referer && site !== "same-origin") return false;
+  const self = requestHost(req, env);
+  if (!self) return false;
+  for (const value of [origin, referer]) {
+    if (!value) continue;
+    try {
+      const url = new URL(value);
+      if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+      if (canonicalHost(url) !== self) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }
 
 // https かつ host が許可リストに合致し、ユーザー情報・標準外ポートを持たない URL だけを通す
@@ -95,7 +151,7 @@ async function readBodyWithLimit(res) {
   return Buffer.concat(chunks);
 }
 
-router.get("/", async (req, res) => {
+router.get("/", wrap(async (req, res) => {
   // アプリ外からの利用を拒否 (URL 直開き・他ドメインからのアクセス)
   if (!isSameApp(req)) {
     console.error("TTV proxy denied: Sec-Fetch-Site=" + (req.get("sec-fetch-site") || "-") + " Referer=" + (req.get("referer") ? "有" : "無"));
@@ -135,6 +191,10 @@ router.get("/", async (req, res) => {
       res.status(502).type("text/plain; charset=utf-8").send(msg + "\n");
     }
   }
-});
+}));
 
 module.exports = router;
+// テスト用。Express の router 自体はそのまま mount できる。
+module.exports.isSameApp = isSameApp;
+module.exports.normalizeHost = normalizeHost;
+module.exports.requestHost = requestHost;

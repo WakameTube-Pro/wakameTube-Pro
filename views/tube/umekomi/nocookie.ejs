@@ -316,7 +316,7 @@
                                                 <% if (video.author.id === 'N/A') { %>
                                                     <img src="<%= video.author.thumbnails[0].url %>" alt="<%= video.author?.name || '' %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
                                                 <% } else { %>
-                                                    <img src="/wkt/back/yt3<%- (new URL(video.author.thumbnails[0].url)).pathname %>" alt="<%= video.author?.name || '' %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
+                                                    <img src="/wkt/back/yt3<%= (new URL(video.author.thumbnails[0].url)).pathname %>" alt="<%= video.author?.name || '' %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
                                                 <% } %>
                                             <% } else { %>
                                                 <div class="w-9 h-9 rounded-full bg-gray-600 border border-gray-700"></div>
@@ -446,7 +446,7 @@
                                                 <% if (video.author.id === 'N/A') { %>
                                                     <img src="<%= video.author.thumbnails[0].url %>" alt="<%= video.author?.name || '' %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
                                                 <% } else { %>
-                                                    <img src="/wkt/back/yt3<%- (new URL(video.author.thumbnails[0].url)).pathname %>" alt="<%= video.author?.name || '' %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
+                                                    <img src="/wkt/back/yt3<%= (new URL(video.author.thumbnails[0].url)).pathname %>" alt="<%= video.author?.name || '' %>" class="w-9 h-9 rounded-full object-cover bg-gray-600 border border-gray-700">
                                                 <% } %>
                                             <% } else { %>
                                                 <div class="w-9 h-9 rounded-full bg-gray-600 border border-gray-700"></div>
@@ -665,7 +665,7 @@
         $('#toggleToolbar').click(() => $('#toolbar').addClass('open'));
         $('#closeToolbar').click(() => $('#toolbar').removeClass('open'));
 
-        const videoId = "<%= videoId %>";
+        const videoId = <%- JSON.stringify(String(typeof videoId !== 'undefined' ? videoId : '')).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %>;
         // 概要
         function toggleDescription(button) {
             const description = document.getElementById('videoDescription');
@@ -801,7 +801,7 @@
             });
         }
     </script>
-    <script id="wktEmbedConfig" type="application/json"><%- JSON.stringify({ videoId: String(videoId), mode: 'nocookie' }).replace(/</g, '\\u003c') %></script>
+    <script id="wktEmbedConfig" type="application/json"><%- JSON.stringify({ videoId: String(typeof videoId !== 'undefined' ? videoId : ''), mode: 'nocookie' }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %></script>
     <script src="/js/wkt-embed.js"></script>
     <script src="/js/wkt-wide.js"></script>
 </body>

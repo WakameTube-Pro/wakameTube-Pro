@@ -72,7 +72,7 @@
             const legend = document.getElementById('legend');
 
             // サーバーから渡されたデータをJSONとして受け取る
-            const data = <%- JSON.stringify(monitorData || null) %>;
+            const data = <%- JSON.stringify(monitorData || null).replace(/</g, '\\u003c') %>;
 
             // ステータスごとの表示（色だけに頼らず、文字とアイコンの形でも区別する）
             const STATUS = {

@@ -1,11 +1,12 @@
 "use strict";
 // 認証(ログイン・セッション)をまとめたモジュール。
-// パスワード(ログイン画面の「認証コード」)は、環境変数 LOGIN_PASSWORD を優先して使う。設定していなければ "wakame" になる。
+// パスワード(ログイン画面の「認証コード」)は環境変数 LOGIN_PASSWORD から読む。
+// 公開リポジトリに既定の認証コードを置かないため、未設定ならログインを受け付けない。
 // セッションは SESSION_SECRET で署名したCookieで表す(サーバー側に保存しない)。
 const crypto = require("crypto");
 
-// 認証コード。環境変数 LOGIN_PASSWORD を設定すればそちらになり、設定していなければ既定の "wakame" のまま動く
-const LOGIN_PASSWORD = process.env.LOGIN_PASSWORD || "wakame";
+// 認証コード。未設定(空)のときは誰もログインできない
+const LOGIN_PASSWORD = process.env.LOGIN_PASSWORD || "";
 
 const COOKIE_NAME = "wkt_session";
 // 別サイトのiframe内で保持されるように、Partitioned 版も併せて発行する
@@ -21,9 +22,9 @@ function getSecret() {
   return secret.length >= MIN_SECRET_LENGTH ? secret : null;
 }
 
-// ログインを受け付けられる状態か(署名用シークレット SESSION_SECRET が必要。パスワードは環境変数か既定値)
+// ログインを受け付けられる状態か(SESSION_SECRET と LOGIN_PASSWORD の両方が必要)
 function isConfigured() {
-  return Boolean(getSecret());
+  return Boolean(getSecret() && LOGIN_PASSWORD);
 }
 
 function sign(payload, secret) {
@@ -59,7 +60,7 @@ function verifySessionToken(token, nowMs = Date.now()) {
 // 入力されたパスワードが正しいか。長さの違いで差が出ないよう、ハッシュ同士を比較する
 function checkPassword(input) {
   const expected = LOGIN_PASSWORD;
-  if (typeof input !== "string") return false;
+  if (!expected || typeof input !== "string") return false;
   const a = crypto.createHash("sha256").update(input).digest();
   const b = crypto.createHash("sha256").update(expected).digest();
   return crypto.timingSafeEqual(a, b);

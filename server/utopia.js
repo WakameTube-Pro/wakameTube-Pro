@@ -1,5 +1,6 @@
 "use strict";
 
+const wrap = require("./async-handler.js");
 // Utopia Proxy (Web Proxy) — サイト内で使えるリバース型の Web プロキシ。
 //
 // 以前の実装は iframe に上流 URL をそのまま入れるだけで、X-Frame-Options や
@@ -17,18 +18,24 @@
 //     URL のホスト名は毎回 DNS 解決して、割り当てられた全 IP を検査する
 //   - 上流の Set-Cookie はブラウザに渡さず、ユーザーごとのジャーに保管する
 //   - 上流の CSP / X-Frame-Options などは埋め込みの妨げになるので応答から外す
-//   - プロキシしたページは同一オリジンで動くため、上流サイトの JavaScript は
-//     このサイトのオリジンで実行される。ログイン済みのローカル利用を想定した作り。
+//   - プロキシしたページは同一オリジンで動くため、既定(UTOPIA_PROXY=on)では上流の
+//     JavaScript・アクティブ要素を除去してから返す(同一オリジンのセッションを守るため)。
+//     上流スクリプトの実行を許可する場合は、リスクを理解したうえで UTOPIA_PROXY=on-unsafe を設定する。
+//   - DNS 検査と実際の接続の間で名前解決が変わる(DNS rebinding)余地をなくすため、
+//     接続時に使う lookup でも解決結果のIPを検証してから接続する。
 //
 // 参考: 添付されていた utopia-php/proxy (proxy-main.zip) は PHP 8.5 + Swoole が必要な
 // TCP/HTTP/SMTP の中継ライブラリで、この環境 (Node.js のみ) では動かせない。
 // サイト内の「Utopia Proxy」ツールとしては、同じ役割 (HTTP の中継) を Node で実装している。
 
 const express = require("express");
-const dns = require("dns").promises;
+const dns = require("dns");
+const dnsPromises = dns.promises;
 const net = require("net");
 const crypto = require("crypto");
 const { Readable } = require("stream");
+const undici = require("undici");
+const { isPrivateAddress } = require("./safe-url.js");
 
 const BASE_PATH = "/tools/pro/utopia";
 const PAGE_PATH = BASE_PATH + "/page";
@@ -58,25 +65,6 @@ class UtopiaError extends Error {
 // URL 検証 (SSRF 対策)
 // ---------------------------------------------------------------------------
 
-function isBlockedIPv4(ip) {
-  const parts = String(ip).split(".").map(Number);
-  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
-  const [a, b, c] = parts;
-  if (a === 0) return true; // 0.0.0.0/8
-  if (a === 10) return true; // 10.0.0.0/8
-  if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 (CGNAT)
-  if (a === 127) return true; // 127.0.0.0/8
-  if (a === 169 && b === 254) return true; // 169.254.0.0/16 (link-local / クラウドメタデータ)
-  if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
-  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true; // 192.0.0.0/24, 192.0.2.0/24
-  if (a === 192 && b === 168) return true; // 192.168.0.0/16
-  if (a === 198 && (b === 18 || b === 19)) return true; // 198.18.0.0/15
-  if (a === 198 && b === 51 && c === 100) return true; // 198.51.100.0/24
-  if (a === 203 && b === 0 && c === 113) return true; // 203.0.113.0/24
-  if (a >= 224) return true; // マルチキャスト・予約・ブロードキャスト
-  return false;
-}
-
 function isBlockedIp(ip) {
   let s = String(ip || "").trim().toLowerCase();
   if (!s) return true;
@@ -84,27 +72,34 @@ function isBlockedIp(ip) {
   const zone = s.indexOf("%");
   if (zone >= 0) s = s.slice(0, zone);
 
-  if (net.isIPv4(s)) return isBlockedIPv4(s);
-  if (!net.isIPv6(s)) return true;
-
-  const mapped = /^::(?:ffff:)?(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(s);
-  if (mapped) return isBlockedIPv4(mapped[1]);
-  const mappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(s);
-  if (mappedHex) {
-    const hi = parseInt(mappedHex[1], 16);
-    const lo = parseInt(mappedHex[2], 16);
-    return isBlockedIPv4([hi >> 8, hi & 255, lo >> 8, lo & 255].join("."));
-  }
-
-  if (s === "::" || s === "::1") return true; // 未指定・ループバック
-  if (/^f[cd]/.test(s)) return true; // fc00::/7 (ULA)
-  if (/^fe[89ab]/.test(s)) return true; // fe80::/10 (link-local)
-  if (/^fec/.test(s)) return true; // 旧サイトローカル
-  if (/^ff/.test(s)) return true; // マルチキャスト
-  if (/^2001:db8:/.test(s)) return true; // ドキュメント用
+  // safe-url.js の判定(NAT64 64:ff9b::/96・6to4 2002::/16・IPv4射影などを含む)を共通化する
+  if (isPrivateAddress(s)) return true;
   if (/^100::/.test(s)) return true; // discard
+  if (/^fec/.test(s)) return true; // 旧サイトローカル
   return false;
 }
+
+// 接続直前のDNS解決結果を検査し、公開IPの1つにだけ接続させる(DNS rebinding 対策)。
+function safeUndiciLookup(hostname, options, callback) {
+  dns.lookup(hostname, { ...options, all: true }, (err, addrs) => {
+    if (err) return callback(err);
+    const list = Array.isArray(addrs) ? addrs : [{ address: addrs, family: options.family || 0 }];
+    const safe = list.filter((a) => a && !isBlockedIp(a.address));
+    if (!safe.length) {
+      const e = new UtopiaError("アクセス禁止: プライベートなアドレスには接続できません。", 403);
+      return callback(e);
+    }
+    // 検査済みの1件だけを返して接続先を固定する。undici/Node のlookupは
+    // options.all === true のときは配列を返す契約なので、両方を正しく返す。
+    const selected = safe[0];
+    if (options.all) return callback(null, [{ address: selected.address, family: selected.family }]);
+    callback(null, selected.address, selected.family);
+  });
+}
+
+const safeDispatcher = new undici.Agent({
+  connect: { lookup: safeUndiciLookup },
+});
 
 function isBlockedHostname(host) {
   const h = String(host || "").toLowerCase().replace(/\.$/, "");
@@ -175,7 +170,7 @@ async function assertPublicUrl(urlStr) {
 
   let addrs;
   try {
-    addrs = await dns.lookup(host, { all: true, verbatim: true });
+    addrs = await dnsPromises.lookup(host, { all: true, verbatim: true });
   } catch (e) {
     throw new UtopiaError("ホスト名を解決できません: " + host, 502);
   }
@@ -824,7 +819,7 @@ const HTML_TOKEN_RE =
 /**
  * HTML をプロキシ用に書き換える。docUrl はこのページの最終的な上流 URL。
  */
-function rewriteHtml(html, docUrl) {
+function rewriteHtml(html, docUrl, options) {
   if (typeof html !== "string" || !html) return html;
 
   // <base href> があれば URL 解決の基準に使う (タグ自体は rewriteTag で取り除く)
@@ -862,14 +857,18 @@ function rewriteHtml(html, docUrl) {
     return rewriteTag(token, base);
   });
 
-  // シムを </head> の直前 (なければ <body> 直後、それもなければ先頭) に注入
-  const shim = buildClientShim(docUrl);
-  if (/<\/head\s*>/i.test(out)) {
-    out = out.replace(/<\/head\s*>/i, () => shim + "</head>");
-  } else if (/<body\b[^>]*>/i.test(out)) {
-    out = out.replace(/<body\b[^>]*>/i, (m) => m + shim);
-  } else {
-    out = shim + out;
+  // シムを </head> の直前 (なければ <body> 直後、それもなければ先頭) に注入。
+  // 上流のJavaScriptを無効にする safe mode では、CSP(script-src 'none')と
+  // 衝突する自分のシムまで注入しない。リンク・フォームはサーバー側で書き換える。
+  if (!options || options.includeShim !== false) {
+    const shim = buildClientShim(docUrl);
+    if (/<\/head\s*>/i.test(out)) {
+      out = out.replace(/<\/head\s*>/i, () => shim + "</head>");
+    } else if (/<body\b[^>]*>/i.test(out)) {
+      out = out.replace(/<body\b[^>]*>/i, (m) => m + shim);
+    } else {
+      out = shim + out;
+    }
   }
 
   return out;
@@ -948,6 +947,7 @@ async function upstreamFetch(initialUrl, opts) {
       headers,
       redirect: "manual",
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      dispatcher: safeDispatcher,
     };
     if (body !== undefined && method !== "GET" && method !== "HEAD") {
       fetchOpts.body = body;
@@ -955,7 +955,7 @@ async function upstreamFetch(initialUrl, opts) {
 
     let resp;
     try {
-      resp = await fetch(currentUrl, fetchOpts);
+      resp = await undici.fetch(currentUrl, fetchOpts);
     } catch (err) {
       const cause = err && err.cause;
       const detail = cause && (cause.code || cause.message);
@@ -1245,6 +1245,40 @@ function upstreamReferer(req) {
 }
 
 // ---------------------------------------------------------------------------
+// 上流のアクティブコンテンツ制御
+// ---------------------------------------------------------------------------
+
+// 既定(UTOPIA_PROXY=on)では上流スクリプトを実行しない。
+// 同一オリジンで動くため、上流JSをそのまま実行するとログイン後のAPIやCookieを扱えてしまう。
+// 明示的に UTOPIA_PROXY=on-unsafe を設定したときだけ実行を許可する。
+function allowUpstreamScripts(env = process.env) {
+  return String((env || process.env).UTOPIA_PROXY || "").trim().toLowerCase() === "on-unsafe";
+}
+
+function stripActiveContent(html) {
+  return String(html || "")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "")
+    .replace(/<script\b[^>]*\/?>/gi, "")
+    .replace(/<(?:iframe|frame|object|embed|applet)\b[^>]*>[\s\S]*?<\/(?:iframe|frame|object|embed|applet)\s*>/gi, "")
+    .replace(/<(?:iframe|frame|object|embed|applet)\b[^>]*\/?>/gi, "")
+    .replace(/<meta\b[^>]*http-equiv\s*=\s*["']?refresh\b[^>]*>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+}
+
+function sendProxiedHtml(res, status, html, finalUrl, env) {
+  const scriptsAllowed = allowUpstreamScripts(env);
+  const src = scriptsAllowed ? html : stripActiveContent(html);
+  const out = rewriteHtml(src, finalUrl, { includeShim: scriptsAllowed });
+  res.status(status);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "private, no-store");
+  if (!scriptsAllowed) {
+    res.setHeader("Content-Security-Policy", "script-src 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'");
+  }
+  res.send(Buffer.from(out, "utf8"));
+}
+
+// ---------------------------------------------------------------------------
 // ルーター
 // ---------------------------------------------------------------------------
 
@@ -1286,7 +1320,7 @@ router.get("/view", (req, res) => {
 });
 
 // プロキシしたページ本体
-router.get("/page", async (req, res) => {
+router.get("/page", wrap(async (req, res) => {
   let target;
   try {
     target = normalizeInputUrl(req.query.url);
@@ -1310,12 +1344,7 @@ router.get("/page", async (req, res) => {
     if (isHtmlContentType(ct)) {
       const buf = await readBodyLimited(upstream, MAX_HTML_BYTES);
       const html = decodeBuffer(buf, getCharset(ct, buf));
-      const out = rewriteHtml(html, result.finalUrl);
-      res.status(upstream.status);
-      res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.setHeader("Cache-Control", "private, no-store");
-      res.send(Buffer.from(out, "utf8"));
-      return;
+      return sendProxiedHtml(res, upstream.status, html, result.finalUrl);
     }
 
     await pipeUpstreamResponse(res, upstream, { method: "GET", cacheControl: "private, max-age=120" });
@@ -1323,7 +1352,7 @@ router.get("/page", async (req, res) => {
     console.error("[utopia] page error:", target.href, err && err.message ? err.message : err);
     return sendErrorPage(res, (err && err.status) || 502, err && err.message ? err.message : "取得に失敗しました。");
   }
-});
+}));
 
 // フォーム送信の中継 (GET はクエリを上流 URL に足し、POST は本文を転送する)
 // 送信先 URL は /submit/t/<base64url> (推奨) または /submit?url=<encoded> (旧形式) で受け取る。
@@ -1384,12 +1413,7 @@ async function handleSubmit(req, res) {
     if (isHtmlContentType(ct)) {
       const buf = await readBodyLimited(upstream, MAX_HTML_BYTES);
       const html = decodeBuffer(buf, getCharset(ct, buf));
-      const out = rewriteHtml(html, result.finalUrl);
-      res.status(upstream.status);
-      res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.setHeader("Cache-Control", "private, no-store");
-      res.send(Buffer.from(out, "utf8"));
-      return;
+      return sendProxiedHtml(res, upstream.status, html, result.finalUrl);
     }
 
     await pipeUpstreamResponse(res, upstream, { method, cacheControl: "private, max-age=60" });
@@ -1398,13 +1422,14 @@ async function handleSubmit(req, res) {
     return sendErrorPage(res, (err && err.status) || 502, err && err.message ? err.message : "送信に失敗しました。");
   }
 }
-router.all("/submit", handleSubmit);
-router.all("/submit/t/:target", handleSubmit);
+const submitHandler = wrap(handleSubmit);
+router.all("/submit", submitHandler);
+router.all("/submit/t/:target", submitHandler);
 // 旧ルート互換
-router.all("/form", handleSubmit);
+router.all("/form", submitHandler);
 
 // 画像・CSS・JS・フォントなどのサブリソース
-router.all("/asset", async (req, res) => {
+router.all("/asset", wrap(async (req, res) => {
   let target;
   try {
     target = normalizeInputUrl(req.query.url);
@@ -1458,11 +1483,7 @@ router.all("/asset", async (req, res) => {
     if (isHtmlContentType(ct)) {
       const buf = await readBodyLimited(upstream, MAX_HTML_BYTES);
       const html = decodeBuffer(buf, getCharset(ct, buf));
-      const out = rewriteHtml(html, result.finalUrl);
-      res.status(upstream.status);
-      res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.setHeader("Cache-Control", "private, no-store");
-      return res.send(Buffer.from(out, "utf8"));
+      return sendProxiedHtml(res, upstream.status, html, result.finalUrl);
     }
 
     await pipeUpstreamResponse(res, upstream, { method });
@@ -1475,7 +1496,7 @@ router.all("/asset", async (req, res) => {
     }
     res.end(method === "HEAD" ? undefined : "Utopia Proxy: " + (err && err.message ? err.message : "asset fetch failed"));
   }
-});
+}));
 
 module.exports = {
   router,
@@ -1487,6 +1508,10 @@ module.exports = {
   rewriteHtml,
   rewriteCss,
   rewriteSrcset,
+  sendProxiedHtml,
+  stripActiveContent,
+  allowUpstreamScripts,
+  safeUndiciLookup,
   normalizeInputUrl,
   assertPublicUrl,
   isBlockedIp,
