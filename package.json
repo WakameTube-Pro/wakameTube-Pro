@@ -4,20 +4,21 @@
   "main": "server.js",
   "license": "MIT",
   "dependencies": {
-    "express": "^4.21.2",
-    "compression": "^1.8.0",
-    "ejs": "^3.1.10",
     "axios": "^1.8.1",
-    "ytsr": "3.8.4",
-    "cookie-parser": "^1.4.7",
-    "soundcloud-downloader": "^1.0.0",
-    "youtubei.js": "18.3.0",
-    "undici": "8.14.1",
-    "miniget": "^4.2.3",
-    "cors": "^2.8.5",
     "body-parser": "^1.20.2",
+    "compression": "^1.8.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "miniget": "^4.2.3",
+    "proxy-addr": "^2.0.8",
     "serverless-http": "^3.2.0",
-    "twitch-gql-queries": "1.0.6"
+    "soundcloud-downloader": "^1.0.0",
+    "twitch-gql-queries": "1.0.6",
+    "undici": "8.14.1",
+    "youtubei.js": "18.3.0",
+    "ytsr": "3.8.4"
   },
   "description": "わかめtube Pro を本体に NEXT の AI Chat / Utopia Proxy / ニコニコ動画 / Shorts検索 / API Hub を統合",
   "homepage": "https://github.com/WakameTube-Pro/wakameTube-Pro",
@@ -37,9 +38,13 @@
   "bugs": {
     "email": ""
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "eslint": "^9.39.5"
+  },
   "scripts": {
     "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/*.test.js",
+    "check": "node --check server.js",
+    "lint": "eslint ."
   }
 }
