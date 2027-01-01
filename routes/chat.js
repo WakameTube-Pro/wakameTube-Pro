@@ -31,6 +31,7 @@ const page = (view) => (req, res) => {
 router.get("/", page("chat/index"));
 // 通知を出すためだけの Service Worker(Android の Chrome は、これ経由でないと通知できない)。押したらチャットへ戻る
 router.get("/sw.js", (req, res) => res.type("application/javascript").set({ "Cache-Control": "no-cache", "Service-Worker-Allowed": "/chat" }).send(
+    'self.addEventListener("push", function (e) { e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (l) { var open = l.some(function (w) { return w.visibilityState === "visible"; }); return self.registration.showNotification("わかめトーク", { body: "新しいメッセージがあります", tag: "wkt-push", silent: open }); })); }); ' +
     'self.addEventListener("notificationclick", function (e) { e.notification.close(); e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (l) { var c = l.filter(function (w) { return new URL(w.url).pathname === "/chat"; })[0]; return c ? c.focus() : clients.openWindow("/chat"); })); });'));
 router.get("/admin", page("chat/admin"));
 
@@ -59,12 +60,14 @@ const handle = (fn) => async (req, res) => {
 };
 
 api.post("/join", handle((chat, req) => chat.join({ token: bearer(req), name: req.body.name, agree: req.body.agree, ip: chatEnv.clientIp(req) })));
-api.get("/poll", handle((chat, req) => chat.poll({ token: bearer(req), room: str(req.query.room), after: str(req.query.after) })));
+api.get("/poll", handle((chat, req) => chat.poll({ token: bearer(req), room: str(req.query.room), after: str(req.query.after), read: str(req.query.read) })));
 api.post("/send", handle((chat, req) => chat.send({ token: bearer(req), room: str(req.body.room), text: req.body.text, confirmed: req.body.confirmed === true, re: req.body.re })));
 api.post("/unsend", handle((chat, req) => chat.unsend({ token: bearer(req), room: str(req.body.room), id: req.body.id })));
 api.post("/report", handle((chat, req) => chat.report({ token: bearer(req), room: str(req.body.room), id: req.body.id })));
 
 // ---- 部屋(DM・グループ) ----
+api.get("/push-key", handle((chat, req) => chat.pushKey({ token: bearer(req) })));
+api.post("/push", handle((chat, req) => chat.pushSet({ token: bearer(req), endpoint: str(req.body.endpoint), on: req.body.on !== false })));
 api.get("/rooms", handle((chat, req) => chat.myRooms({ token: bearer(req) })));
 api.post("/rooms/create", handle((chat, req) => chat.createRoom({ token: bearer(req), type: str(req.body.type), name: req.body.name, desc: req.body.desc })));
 api.post("/rooms/join", handle((chat, req) => chat.joinRoom({ token: bearer(req), code: str(req.body.code) })));
