@@ -14,7 +14,7 @@ const IMPORTED_GAME_IDS = new Set([
 const IMPORTED_TOOL_IDS = new Set([
     "crypto-ide", "editor-3d", "video-to-scratch", "color-picker", "url-viewer",
     "text-split", "text-delete", "text-newline", "text-to-file", "mojibake-gen",
-    "otf-charlist", "otf-binary", "plte-generator", "mp3-timer", "scratch-editor", "media-loop",
+    "otf-charlist", "otf-binary", "plte-generator", "mp3-timer", "study-timer", "scratch-editor", "media-loop",
 ]);
 
 const GAME_LIST_HREF = "/game";

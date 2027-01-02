@@ -245,6 +245,13 @@ function paintRank(){
  $('rs').textContent=top.length?'':'まだ誰もいません';
  document.querySelectorAll('[data-a=by]').forEach(b=>b.style.textDecoration=b.dataset.v==by?'underline':'');
 }
+// しょうが図鑑: [絵, 名前, 珍しさ]。出やすさは ★=60% ★★=30% ★★★=10%
+const ZK=[['🫚','新しょうが',1],['🌱','葉しょうが',1],['🍣','ガリ',1],['🔴','紅しょうが',1],['🍵','しょうが湯',1],['🥤','ジンジャーエール',2],['🍪','ジンジャークッキー',2],['🍖','しょうが焼き',2],['🍯','しょうがはちみつ',2],['🏮','しょうが祭り',3],['👑','しょうが王の冠',3],['🌈','虹色しょうが',3]];
+function gacha(){if(S.m<500)return msg('500ガリ必要です','lose');
+ const x=Math.random(),rare=x<.6?1:x<.9?2:3,i=pick(ZK.map((z,i)=>[z,i]).filter(([z])=>z[2]==rare))[1],had=(S.zk||(S.zk={}))[i];
+ S.m-=500;if(had)S.m+=100;S.zk[i]=(had||0)+1;
+ const full=!S.zkDone&&Object.keys(S.zk).length==ZK.length;if(full){S.zkDone=true;S.m+=10000;party()}
+ save();view('zukan');msg(`${ZK[i][0]} ${ZK[i][1]} ${'★'.repeat(rare)}${had?'（持っているので100ガリ返却）':' 新しく登録！'}${full?'　図鑑完成！10000ガリ獲得':''}`,'win');beep(rare*330,.25)}
 const today=()=>new Date().toDateString();
 const day=()=>S.d&&S.d.k==today()?S.d:(S.d={k:today(),n:0,w:0,run:0,streak:0,games:[],got:[]});
 function daily(){const n=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5),d=day(),
@@ -255,7 +262,7 @@ const bonus=()=>400+100*Math.min(combo(),7);
 function view(v){
  if(L)return msg('この勝負が終わってから移動できます','lose');A={};msg('');
  const game=typeof v=='number';$('betbar').hidden=!game;
- $('nav').innerHTML=[['lobby','ロビー'],['mission','ミッション'],['yami','闇金'],['record','記録'],['rank','ランキング']].map(t=>`<button data-tab="${t[0]}" class="${t[0]==v?'on':''}">${t[1]}</button>`).join('');
+ $('nav').innerHTML=[['lobby','ロビー'],['mission','ミッション'],['yami','闇金'],['record','記録'],['zukan','図鑑'],['rank','ランキング']].map(t=>`<button data-tab="${t[0]}" class="${t[0]==v?'on':''}">${t[1]}</button>`).join('');
  A.by=k=>{by=k;if(boards)paintRank()};
  A.rankgo=()=>{const n=$('rn').value.trim();if(!n){$('rs').textContent='名前を入力してください';return}rank(n)};
  const g=$('g');g.innerHTML='';const box=document.createElement('div');g.append(box);
@@ -263,6 +270,7 @@ function view(v){
  else if(v=='lobby')box.innerHTML=`<div class="panel">${S.day==today()?`今日のボーナスは受け取り済みです（${combo()}日連続）`:btn('daily',`今日のボーナス${bonus()}ガリを受け取る（${combo()}日目）`)} ${S.m<10?btn('aid','救済金500ガリをもらう'):''}</div><div class="tiles">${G.map((x,i)=>`<button data-tab="${i}"><span>${META[i][0]}</span><b>${x[0]}</b>${META[i][1]}<br><small>${S.g[x[0]]?`${S.g[x[0]].w}勝 / ${S.g[x[0]].n}戦`:'未プレイ'}</small></button>`).join('')}</div>`;
  else if(v=='yami'){const room=Math.max(0,S.lv*3000-S.debt);box.innerHTML=`<div class="panel yami"><h2>💴 しょうが無い金融</h2><p>「${S.debt?(S.due>=30?'期限はとうに過ぎとるで。':'忘れたらあかんで。'):'いくらでも相談に乗るで。'}」</p><div class="big">借金 ${S.debt.toLocaleString()}ガリ</div><p>あと${room.toLocaleString()}ガリまで借りられます${S.debt?`<br>次の利息まで${10-S.ic%10}戦　／　取り立て開始まで${Math.max(0,30-S.due)}戦`:''}</p><b>借りる</b><br>${[500,1000,3000].map(n=>btn('borrow',n,n)).join('')}${btn('borrow','限度まで',room)}<br><b>返す</b><br>${btn('repay',100,100)}${btn('repay',1000,1000)}${btn('repay','半分',Math.ceil(S.debt/2))}${btn('repay','全額',S.debt)}<p><small>10戦ごとに1割の利息（複利）。30戦返さないと、利息のたびに借金の3割まで取り立てます。借金の1割以上を返すと期限が延びます。限度額はレベル×3000ガリ。</small></p></div>`}
  else if(v=='mission')box.innerHTML=`<h2>今日のミッション</h2>`+daily().map((m,i)=>`<div class="panel"><b>${m[0]}</b>　報酬${m[3]}ガリ<br><progress max="${m[2]}" value="${Math.min(m[1],m[2])}"></progress>${day().got.includes(i)?'受け取り済み':m[1]>=m[2]?btn('dclaim','受け取る',i):`${m[1]} / ${m[2]}`}</div>`).join('')+'<h2>ずっとのミッション</h2>'+M.map((m,i)=>`<div class="panel"><b>${m[0]}</b>　報酬${m[3]}ガリ<br><progress max="${m[2]}" value="${Math.min(m[1](),m[2])}"></progress>${S.got.includes(i)?'受け取り済み':m[1]()>=m[2]?btn('claim','受け取る',i):`${m[1]()} / ${m[2]}`}</div>`).join('');
+ else if(v=='zukan'){const z=S.zk||{};box.innerHTML=`<div class="panel"><h2>📖 しょうが図鑑 ${Object.keys(z).length} / ${ZK.length}</h2>${btn('gacha','500ガリで1回引く')}<p><small>★60%・★★30%・★★★10%。かぶったら100ガリ返却。全部集めると10000ガリ。</small></p></div><div class="tiles">${ZK.map((x,i)=>`<div class="panel" style="margin:0"><div style="font-size:2rem">${z[i]?x[0]:'❔'}</div>${z[i]?x[1]:'？？？'}<br><small>${'★'.repeat(x[2])}${z[i]?' ×'+z[i]:''}</small></div>`).join('')}</div>`}
  else if(v=='rank'){box.innerHTML=`<div class="panel"><h2>🏆 ランキング</h2><div>${BOARDS.map(x=>btn('by',x[1],x[0])).join('')}</div><p><small>上位20人。「今週の稼ぎ」の3位までは、次の週に限定の称号が付きます。「今週」は月曜に切り替わります。所持ガリは借金を引いた額です。</small></p><ol id="rl" style="text-align:left"></ol><p id="rs">読み込み中…</p><input id="rn" maxlength="10" placeholder="名前（10文字まで）" aria-label="ランキングの名前">${btn('rankgo','登録する')}<p><small>登録すると、名前と点数がこのサイトの利用者全員に見えます。登録後は、この画面を開くと点数が更新されます。</small></p></div>`;rank()}
  else{const max=Math.max(...S.h,1),pts=S.h.map((y,i)=>`${i*300/Math.max(S.h.length-1,1)},${105-y/max*100}`).join(' ');
   box.innerHTML=`<div class="panel"><b>所持ガリの推移</b><svg viewBox="0 0 300 110" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--pink)" stroke-width="2"/></svg>${S.plays}戦${S.won}勝　最高${S.best.toLocaleString()}ガリ　最大${S.top}連勝</div><div class="panel"><table><tr><th>ゲーム<th>勝/戦<th>収支<th>実績還元率</tr>${Object.entries(S.g).map(([n,q])=>`<tr><td>${n}<td>${q.w}/${q.n}<td>${q.net>0?'+':''}${q.net}<td>${q.in?Math.round(q.out/q.in*100)+'%':'－'}`).join('')}</table></div><div class="panel"><b>直近の勝負</b><br>${S.log.join('<br>')||'まだありません。ロビーから一勝負どうぞ。'}<br>${btn('reset','記録を消す')}</div>`}
@@ -276,6 +284,7 @@ document.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return
  else if(a=='mute'){S.mute=!S.mute;save();draw()}
  else if(a=='daily'){if(S.day!=today()){const n=bonus();S.combo=combo();S.day=today();gain(n,`ボーナス${n}ガリを受け取りました`,'lobby')}}
  else if(a=='aid'){if(S.m<10)gain(500,'救済金500ガリを受け取りました','lobby')}
+ else if(a=='gacha')gacha();
  else if(a=='dclaim'){const m=daily()[v],d=day();if(!d.got.includes(+v)&&m[1]>=m[2]){d.got.push(+v);gain(m[3],`報酬${m[3]}ガリを受け取りました`,'mission')}}
  else if(a=='claim'){const m=M[v];if(!S.got.includes(+v)&&m[1]()>=m[2]){S.got.push(+v);gain(m[3],`報酬${m[3]}ガリを受け取りました`,'mission')}}
  else if(a=='borrow'){const n=+v;if(!(n>0&&S.debt+n<=S.lv*3000))return msg('限度額を超えるので貸せません','lose');if(!S.debt){S.ic=0;S.due=0}S.debt+=n;S.m+=n;save();view('yami');msg(`${n}ガリを借りました`,'lose')}

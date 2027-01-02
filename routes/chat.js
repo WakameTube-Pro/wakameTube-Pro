@@ -77,6 +77,13 @@ api.post("/rooms/dm", handle((chat, req) => chat.startDm({ token: bearer(req), r
 api.post("/rooms/dm/setting", handle((chat, req) => chat.setDm({ token: bearer(req), off: req.body.off === true })));
 api.post("/rooms/dm/unblock", handle((chat, req) => chat.unblock({ token: bearer(req), tag: str(req.body.tag) })));
 api.post("/rooms/kick", handle((chat, req) => chat.kick({ token: bearer(req), room: str(req.body.room), id: req.body.id })));
+const where = (req) => ({ token: bearer(req), room: str(req.body.room) });
+api.get("/board", handle((chat, req) => chat.board({ token: bearer(req), room: str(req.query.room) })));
+api.post("/pin", handle((chat, req) => chat.pin({ ...where(req), id: req.body.id })));
+api.post("/poll-new", handle((chat, req) => chat.pollCreate({ ...where(req), q: req.body.q, opts: req.body.opts })));
+api.post("/poll-vote", handle((chat, req) => chat.pollVote({ ...where(req), n: req.body.n })));
+api.post("/poll-close", handle((chat, req) => chat.pollClose(where(req))));
+api.post("/admin/board-clear", handle((chat, req) => chat.adminBoardClear({ token: bearer(req) })));
 api.post("/react", handle((chat, req) => chat.react({ token: bearer(req), room: str(req.body.room), id: req.body.id, kind: req.body.kind })));
 api.post("/rooms/leave", handle((chat, req) => chat.leaveRoom({ token: bearer(req), room: str(req.body.room) })));
 api.post("/rooms/rename", handle((chat, req) => chat.renameRoom({ token: bearer(req), room: str(req.body.room), name: req.body.name })));

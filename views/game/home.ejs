@@ -328,7 +328,17 @@
                 hrefs.forEach(function (h) { var c = cards[h].cloneNode(true); grid.appendChild(c); star(c, h); });
                 shelf.append(h2, grid);
             }
-            function draw() { Object.keys(cards).forEach(function (h) { star(cards[h], h); }); shelf.textContent = ''; row('⭐ お気に入り', get(FAV)); row('🔥 よく遊ばれている', POPULAR.map(function (id) { return '/game/games?id=' + id; })); row('🕘 最近遊んだ', get(RECENT)); }
+            // お気に入りの棚だけ、◀ で1つ前へ動かせる
+            function sortable() {
+                var grid = shelf.querySelector('div'); if (!grid) return;
+                Array.prototype.slice.call(grid.children, 1).forEach(function (c) {
+                    var href = c.querySelector('a[href]').getAttribute('href'), b = document.createElement('button');
+                    b.type = 'button'; b.className = 'fav'; b.style.cssText = 'left:4px;right:auto'; b.textContent = '◀'; b.setAttribute('aria-label', '前へ移動');
+                    b.onclick = function () { var f = get(FAV).filter(function (x) { return cards[x]; }), i = f.indexOf(href); if (i > 0) { f.splice(i - 1, 0, f.splice(i, 1)[0]); set(FAV, f); draw(); } };
+                    c.appendChild(b);
+                });
+            }
+            function draw() { Object.keys(cards).forEach(function (h) { star(cards[h], h); }); shelf.textContent = ''; row('⭐ お気に入り', get(FAV)); sortable(); row('🔥 よく遊ばれている', POPULAR.map(function (id) { return '/game/games?id=' + id; })); row('🕘 最近遊んだ', get(RECENT)); }
             document.addEventListener('click', function (e) {
                 var a = e.target.closest('.app-card a[href]'); if (!a) return;
                 var h = a.getAttribute('href'); if (!cards[h]) return; set(RECENT, [h].concat(get(RECENT).filter(function (x) { return x !== h; })).slice(0, 6));

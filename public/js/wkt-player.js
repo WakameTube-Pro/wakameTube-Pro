@@ -549,6 +549,20 @@ const Logic = { SERVERS, RATES, fmtTime, clampSeek, shareUrl, updateProgress, re
         if (done) toast(sec >= 1 ? `${fmtTime(sec)} の位置のリンクをコピーしました` : "動画のリンクをコピーしました");
         else toastError("コピーできませんでした");
     });
+    bar.append(h("button", { type: "button", title: "今映っている場面を画像で保存します"}, "📷 場面を保存"));
+    bar.lastChild.addEventListener("click", () => {
+        if (!video.videoWidth) { toastError("動画を読み込んでから押してください"); return; }
+        try {
+            const c = document.createElement("canvas");
+            c.width = video.videoWidth; c.height = video.videoHeight;
+            c.getContext("2d").drawImage(video, 0, 0);
+            const a = document.createElement("a");
+            a.download = `${videoId}_${Math.floor(video.currentTime)}s.png`;
+            a.href = c.toDataURL("image/png");
+            a.click();
+            toast("この場面を保存しました");
+        } catch (e) { toastError("この再生方法では、画像を保存できません"); }
+    });
     bar.append(linkBtn);
 
     // スリープタイマー。時刻で指定したものは、連続再生で次の動画へ移っても続くように sessionStorage に持つ

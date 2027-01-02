@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>勉強タイマー</title>
+<style>
+body{margin:0;background:#111827;color:#f3f4f6;font-family:sans-serif;text-align:center;padding:24px}
+#time{font-size:min(26vw,7rem);font-variant-numeric:tabular-nums;margin:12px}
+button{font-size:1.1rem;padding:12px 24px;margin:6px;border:0;border-radius:10px;background:#2563eb;color:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>📚 勉強タイマー</h1>
+<div id="mode"></div><div id="time"></div>
+<button id="go">開始</button><button id="reset">最初から</button>
+<p id="total"></p>
+<script>
+const $ = (id) => document.getElementById(id), LEN = { work: 25 * 60, rest: 5 * 60 };
+let mode = 'work', left = LEN.work, end = 0, last = 0;
+const day = () => new Date().toDateString();
+function load() { try { const s = JSON.parse(localStorage.getItem('studyTimer')); return s && s.day === day() ? s.sec : 0; } catch (e) { return 0; } }
+function add(sec) { try { localStorage.setItem('studyTimer', JSON.stringify({ day: day(), sec: load() + sec })); } catch (e) {} }
+function beep() { try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 880; o.start(); o.stop(a.currentTime + 0.6); } catch (e) {} }
+function draw() {
+    const t = Math.ceil(left);
+    $('time').textContent = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+    $('mode').textContent = mode === 'work' ? '集中' : '休憩';
+    $('go').textContent = end ? '一時停止' : '開始';
+    $('total').textContent = '今日の集中: ' + Math.floor(load() / 60) + '分';
+}
+function tick() {
+    if (!end) return;
+    const now = Date.now();
+    // 画面を離れている間も時刻で数える。合計に足すのは残り時間の分まで
+    if (mode === 'work') { const s = Math.floor((Math.min(now, end) - last) / 1000); if (s > 0) { add(s); last += s * 1000; } }
+    left = Math.max(0, (end - now) / 1000);
+    if (!left) { beep(); mode = mode === 'work' ? 'rest' : 'work'; left = LEN[mode]; end = 0; }
+    draw();
+}
+$('go').onclick = () => { if (end) { tick(); end = 0; } else { last = Date.now(); end = last + left * 1000; } draw(); };
+$('reset').onclick = () => { tick(); end = 0; mode = 'work'; left = LEN.work; draw(); };
+setInterval(tick, 500); draw();
+</script>
+</body>
+</html>

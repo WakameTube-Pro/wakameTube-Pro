@@ -103,6 +103,8 @@
             <div id="gwList" class="hint">対戦中の部屋はありません。</div>
             <h2>しょうガジノのランキング</h2>
             <div id="sgList" class="hint">登録はありません。</div>
+            <h2>ひろばの投票</h2>
+            <button id="boardClear" type="button" class="btn ghost small">ひろばの投票を消す</button>
         </section>
 
         <section class="card">
@@ -280,6 +282,7 @@
             box.appendChild(b);
         });
     }
+    $('#boardClear').addEventListener('click', async function () { if (window.confirm('ひろばの投票を消しますか？')) await api('POST', '/admin/board-clear'); });
 async function load() {
     loadGw();
         var r = await api('GET', '/admin/state?room=' + ROOM);

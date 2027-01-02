@@ -653,6 +653,82 @@ function createChat({ pusher = sendPush, store, secret, adminPassword, secrets =
         invalidate(rr.id);
         return { ok: true };
     }
+    // ---- 投票とピン留め(部屋ごとに1つずつ) ----
+    const boardKey = (r) => `wkc:board:${r}`;
+    async function boardCtx(token, room) {
+        assertOpen();
+        const me = need(token);
+        const rr = await loadRoom(room);
+        requireMember(rr, me.uk);
+        // ピン留めできるのは、部屋を作った人と個別チャットの2人。ひろばは管理ページの「お知らせ」を使う
+        return { me, rr, canPin: rr.type !== "main" && (isPair(rr.type) || rr.createdBy === me.uk) };
+    }
+    async function boardWrite({ me, rr }, fn) {
+        const b = banInfo(await ex({ op: "get", key: K.ban(me.uk) }));
+        if (b) throwBanned(b);
+        const snap = await snapshot(rr.id);
+        if (snap.cfg.lock) throw new ChatError(403, "locked", MSG.locked);
+        if ((await ex({ op: "incr", key: `wkc:bd:${me.uk}`, ttl: 60 })) > 20) throw new ChatError(429, "rate", MSG.rate);
+        return withRoom("board-" + rr.id, async () => {
+            const data = parse(await ex({ op: "get", key: boardKey(rr.id) })) || {};
+            await fn(data, snap);
+            await ex({ op: "set", key: boardKey(rr.id), value: JSON.stringify(data), ttl: L.roomTtlSec });
+            return { ok: true };
+        });
+    }
+    async function board({ token, room }) {
+        const { me, rr, canPin } = await boardCtx(token, room);
+        const data = parse(await ex({ op: "get", key: boardKey(rr.id) })) || {};
+        const snap = await snapshot(rr.id), cleared = snap.cfg.clearedAt || 0;
+        const p = data.pin && data.pin.at > cleared && !snap.hidden.has(String(data.pin.id)) ? { n: data.pin.n, x: data.pin.x } : null;
+        const v = data.poll && data.poll.at > cleared ? data.poll : null;
+        const votes = v ? Object.values(v.votes) : [];
+        return { ok: true, canPin, pin: p, poll: v ? { q: v.q, opts: v.opts, counts: v.opts.map((_, i) => votes.filter((x) => x === i).length), my: v.votes[me.uk] ?? null, open: v.open, canClose: v.by === me.uk || canPin } : null };
+    }
+    async function pin({ token, room, id }) {
+        const c = await boardCtx(token, room);
+        if (!c.canPin) throw new ChatError(403, "not-owner", "ピン留めできるのは、部屋を作った人だけです。");
+        return boardWrite(c, (data, snap) => {
+            if (id === null) { delete data.pin; return; }
+            const m = snap.msgs.find((x) => x.id === Number(id) && !snap.hidden.has(String(x.id)));
+            if (!m) throw new ChatError(404, "gone", "その発言は、もう見つかりません。");
+            const v = pub(m);
+            data.pin = { id: m.id, n: v.n, x: v.x, at: now() };
+        });
+    }
+    async function pollCreate({ token, room, q, opts }) {
+        const c = await boardCtx(token, room);
+        const words = (await snapshot("main")).cfg.words;
+        const check = (s) => {
+            const t = T.clean(String(s || ""));
+            if (!t || T.codePoints(t) > 40) throw new ChatError(400, "long", "質問と選択肢は、1〜40文字で入力してください。");
+            if (T.containsSecret(t, secrets) || T.piiKind(t) || T.hasUrl(t) || T.solicitsContact(t) || T.adminWordHit(t, words) || T.severeHit(t) || T.mildHit(t)) throw new ChatError(400, "bad-poll", "使えない言葉が入っています。");
+            return t;
+        };
+        const question = check(q), list = (Array.isArray(opts) ? opts : []).map(check);
+        if (list.length < 2 || list.length > 4) throw new ChatError(400, "bad-poll", "選択肢は2〜4個にしてください。");
+        return boardWrite(c, (data, snap) => {
+            const v = data.poll;
+            if (v && v.open && v.at > (snap.cfg.clearedAt || 0) && now() - v.at < 86400000) throw new ChatError(409, "poll-open", "いまの投票が締め切られてから作れます。");
+            data.poll = { q: question, opts: list, votes: {}, by: c.me.uk, open: true, at: now() };
+        });
+    }
+    async function pollVote({ token, room, n }) {
+        const c = await boardCtx(token, room);
+        return boardWrite(c, (data) => {
+            const v = data.poll, i = Number(n);
+            if (!v || !v.open || !Number.isInteger(i) || i < 0 || i >= v.opts.length) throw new ChatError(404, "gone", "その投票には、入れられません。");
+            v.votes[c.me.uk] = i;
+        });
+    }
+    async function pollClose({ token, room }) {
+        const c = await boardCtx(token, room);
+        return boardWrite(c, (data) => {
+            if (!data.poll || (data.poll.by !== c.me.uk && !c.canPin)) throw new ChatError(403, "not-owner", "締め切れるのは、投票を作った人だけです。");
+            data.poll.open = false;
+        });
+    }
+    async function adminBoardClear({ token }) { adminAuth(token); await ex({ op: "del", key: boardKey("main") }); return { ok: true }; }
     async function createRoom({ token, type, name, desc }) {
         assertOpen();
         const me = need(token);
@@ -850,7 +926,7 @@ function createChat({ pusher = sendPush, store, secret, adminPassword, secrets =
     return {
         L, closed: () => closed, rooms,
         join, poll, send, report,
-        createRoom, joinRoom, joinOpen, startDm, setDm, unblock, kick, react, unsend, openRooms, myRooms, leaveRoom, renameRoom, roomInvite,
+        createRoom, joinRoom, joinOpen, startDm, setDm, unblock, kick, react, unsend, board, pin, pollCreate, pollVote, pollClose, adminBoardClear, openRooms, myRooms, leaveRoom, renameRoom, roomInvite,
         adminCheck, checkPlayerName, pushKey, pushSet, adminLogin, adminSession, adminAuth, adminState, adminHide, adminBan, adminUnban, adminConfig, adminClear, adminDelete, adminRooms,
         _parseToken: parseToken,
     };
