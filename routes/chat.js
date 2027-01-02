@@ -14,7 +14,7 @@ const RULES = [
     "本名・住所・電話番号・学校名・メール・SNSのIDなど、個人情報は書きません。",
     "リンクや画像は送れません。連絡先の交換もしません。",
     "同じことを何度も送ったり、荒らしたりしません。",
-    "困ったら、発言の「⋯」から通報できます。管理人が見ます。",
+    "困ったら、発言の「︙」から通報できます。管理人が見ます。",
     "ルールを守れないと、自動で書き込めなくなったり、管理人が止めたりすることがあります。",
 ];
 const CLOSED_HINT = {
@@ -90,6 +90,9 @@ api.post("/admin/unban", handle((chat, req) => chat.adminUnban({ token: bearer(r
 api.post("/admin/config", handle((chat, req) => chat.adminConfig({ token: bearer(req), room: str(req.body.room), patch: req.body.patch })));
 api.post("/admin/clear", handle((chat, req) => chat.adminClear({ token: bearer(req), room: str(req.body.room) })));
 api.post("/admin/delete-room", handle((chat, req) => chat.adminDelete({ token: bearer(req), room: str(req.body.room) })));
+const gunworld = require("../server/gunworld/count.js");
+api.get("/admin/gunworld", handle(async (chat, req) => { chat.adminCheck({ token: bearer(req) }); return { ok: true, rooms: gunworld.list() }; }));
+api.post("/admin/gunworld/kick", handle(async (chat, req) => { chat.adminCheck({ token: bearer(req) }); return { ok: gunworld.kick(Number(req.body.id)) }; }));
 api.get("/admin/rooms", handle((chat, req) => chat.adminRooms({ token: bearer(req) })));
 
 // JSON が壊れている・大きすぎるときも、HTML ではなく JSON で返す

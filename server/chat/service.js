@@ -359,6 +359,9 @@ function createChat({ pusher = sendPush, store, secret, adminPassword, secrets =
     return T.checkName(name, { maxChars: 10, extraWords: main.cfg.words });
   }
 
+  // ほかの管理機能(ガンワールド)用の本人確認
+  function adminCheck({ token }) { adminAuth(token); }
+
   // ---- 閉じていても届く通知 ----
   const vapid = vapidKeys(secret);
   async function pushKey({ token }) { assertOpen(); need(token); return { ok: true, key: vapid.publicKey }; }
@@ -848,7 +851,7 @@ function createChat({ pusher = sendPush, store, secret, adminPassword, secrets =
         L, closed: () => closed, rooms,
         join, poll, send, report,
         createRoom, joinRoom, joinOpen, startDm, setDm, unblock, kick, react, unsend, openRooms, myRooms, leaveRoom, renameRoom, roomInvite,
-        checkPlayerName, pushKey, pushSet, adminLogin, adminSession, adminAuth, adminState, adminHide, adminBan, adminUnban, adminConfig, adminClear, adminDelete, adminRooms,
+        adminCheck, checkPlayerName, pushKey, pushSet, adminLogin, adminSession, adminAuth, adminState, adminHide, adminBan, adminUnban, adminConfig, adminClear, adminDelete, adminRooms,
         _parseToken: parseToken,
     };
 }

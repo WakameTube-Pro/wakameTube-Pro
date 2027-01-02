@@ -224,7 +224,14 @@ setInterval(() => {
 }, 20000);
 
 /* サイトの HTTP サーバーに相乗りする。allowed が通した接続だけ受ける */
-require('./count.js').set(() => [...rooms.values()].reduce((n, r) => n + humans(r).length, 0));
+require('./count.js').set({
+  count: () => [...rooms.values()].reduce((n, r) => n + humans(r).length, 0),
+  list: () => [...rooms.values()].map((r) => ({ code: r.code, priv: r.priv, players: humans(r).map((p) => ({ id: p.id, name: p.name })) })),
+  kick: (id) => {
+    for (const r of rooms.values()) for (const p of humans(r)) if (p.id === id) { send(p.ws, { k: 'err', msg: '管理者により退出になりました。' }); p.ws.close(); return true; }
+    return false;
+  },
+});
 
 module.exports = function attach(server, allowed, checkName) {
   if (checkName) nameCheck = checkName;

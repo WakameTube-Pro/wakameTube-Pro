@@ -99,6 +99,8 @@
             <p class="hint">通報された発言だけが届きます（前後のやり取りは見られません）。7日で消えます。</p>
             <div id="dmEmpty" class="hint">通報はありません。</div>
             <div class="scroll"><table id="dmTable" hidden><thead><tr><th>時刻</th><th>名前</th><th>発言</th><th>操作</th></tr></thead><tbody></tbody></table></div>
+            <h2>ガンワールドの対戦</h2>
+            <div id="gwList" class="hint">対戦中の部屋はありません。</div>
         </section>
 
         <section class="card">
@@ -254,7 +256,21 @@
         show($('#msgEmpty'), s.messages.length === 0);
         $('#updated').textContent = '更新: ' + new Date().toLocaleTimeString('ja-JP');
     }
-    async function load() {
+    async function loadGw() {
+    var r = await api('GET', '/admin/gunworld'); if (!r.ok) return;
+    var box = $('#gwList'); box.textContent = r.rooms.length ? '' : '対戦中の部屋はありません。';
+    r.rooms.forEach(function (room) {
+        var p = document.createElement('p'); p.textContent = '部屋 ' + room.code + (room.priv ? '（プライベート）' : '') + '： ';
+        room.players.forEach(function (u) {
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost small'; b.textContent = u.name + ' を追い出す';
+            b.onclick = async function () { if (window.confirm(u.name + ' さんを追い出しますか？')) { await api('POST', '/admin/gunworld/kick', { id: u.id }); loadGw(); } };
+            p.appendChild(b);
+        });
+        box.appendChild(p);
+    });
+}
+async function load() {
+    loadGw();
         var r = await api('GET', '/admin/state?room=' + ROOM);
         if (r.status === 401) { showLogin('ログインし直してください。'); return; }
         if (!r.ok) { toast(r.message || '読み込めませんでした。'); return; }

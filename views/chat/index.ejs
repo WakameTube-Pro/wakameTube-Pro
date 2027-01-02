@@ -81,7 +81,9 @@
         .menu .react-row button { flex: 1; padding: 4px; font-size: 1.4rem; text-align: center; }
         .menu .react-row button::before { display: none; }
         .menu button.danger { color: #ef4444; }
-        #list > li a.join { order: 3; flex-basis: 100%; }
+        #list > li > div.joinrow:not(.text):not(.quote) { order: 3; }
+        #findBar[hidden] { display: none !important; }
+        #list > li.nomatch { display: none !important; }
         #list > li[hidden] { display: none; }
         .who { font-weight: 700; margin-right: 6px; }
         .who small { font-weight: 400; color: var(--muted); }
@@ -114,8 +116,10 @@
     <a id="homeLink" class="btn ghost small" href="/">← 戻る</a>
     <button id="roomsBtn" class="btn ghost small" type="button" hidden>‹ 一覧</button>
     <h1>💬 <span id="roomTitle"><%= roomName %></span></h1>
+    <button id="findBtn" class="btn ghost small" type="button" aria-label="発言を検索" hidden>🔍</button>
     <button id="rulesBtn" class="btn ghost small" type="button">ルール</button>
 </header>
+<div id="findBar" style="display:flex;gap:8px;align-items:center;padding:6px 12px" hidden><input id="findInput" class="field" type="search" style="flex:1;min-width:0" placeholder="この部屋の発言を検索" aria-label="この部屋の発言を検索"><span id="findCount" class="hint"></span></div>
 <div id="notice" class="notice" hidden></div>
 <div id="banner" class="banner" role="status" hidden></div>
 
@@ -224,17 +228,17 @@
         <h3 style="margin:20px 0 8px;padding-top:12px;border-top:1px solid var(--line);font-size:1rem">招待コードで参加する</h3>
         <div style="display:flex;gap:8px">
             <input id="joinCodeInput" aria-label="招待コード" class="field" type="text" autocomplete="off" placeholder="招待コード">
-            <button id="joinCodeBtn" class="btn small" type="button">参加</button>
+            <button id="joinCodeBtn" class="btn small" type="button" style="flex:none;white-space:nowrap">参加</button>
         </div>
 
         </div>
         <div data-pane="set" hidden>
-        <p><a href="/chat/admin" class="btn ghost small">🛡️ 管理者になる</a></p>
         <label class="hint" style="display:block;margin-bottom:8px"><input id="dmOff" type="checkbox"> DMを受け付けない</label>
         <label class="hint" style="display:block;margin-bottom:8px"><input id="soundOn" type="checkbox"> 着信音を鳴らす</label>
         <label class="hint" style="display:block;margin-bottom:8px"><input id="notifyOn" type="checkbox"> 通知する（対応した端末では、閉じていても届きます）</label>
         <div id="blockList" class="chips" style="margin-bottom:8px"></div>
         <p class="hint">管理人は、全体チャット・グループ・オープンは見られますが、個別とDMは見られません（DMで通報した発言だけは届きます）。DMを抜けると、その相手からは届かなくなります。</p>
+            <p><a href="/chat/admin" class="btn ghost small">🛡️ 管理者になる</a></p>
         </div>
     </div>
     <nav class="tabbar">
@@ -283,7 +287,7 @@
     var screens = { closed: $('#closedScreen'), join: $('#joinScreen'), chat: $('#chat') };
     function setRoomTitle(name) { $('#roomTitle').textContent = name; }
     function showScreen(name) {
-        show($('#roomsBtn'), name === 'chat'); show($('#homeLink'), name !== 'chat'); // 入室前は、部屋の画面を開けない
+        show($('#roomsBtn'), name === 'chat'); show($('#findBtn'), name === 'chat'); show($('#homeLink'), name !== 'chat'); // 入室前は、部屋の画面を開けない
         Object.keys(screens).forEach(function (k) { show(screens[k], k === name); });
         if (name !== 'chat') stopPolling(); 
     }
@@ -335,6 +339,7 @@
         show($('#newer'), false);
         $('#roomsBtn').textContent = '‹ 一覧';
         oneToOne = type === 'dm' || type === 'direct';
+        closeFind();
         var draft = LS.get('wktChat.draft'); if (draft) { $('#text').value = draft; LS.del('wktChat.draft'); }
         startPolling();
         checkDm();
@@ -606,7 +611,7 @@
         li.appendChild(more);
         if (muted[m.g]) li.hidden = true;
         var inv = /^ガンワールドで対戦しよう[!！] 合言葉: ([A-Z0-9]{5})$/.exec(m.x || '');
-        if (inv) { var join = document.createElement('a'); join.className = 'join btn small'; join.href = '/game/games/gun-world?room=' + inv[1]; join.textContent = '🔫 対戦に参加'; li.appendChild(join); }
+        if (inv) { var join = document.createElement('a'); join.className = 'join btn small'; join.href = '/game/games/gun-world?room=' + inv[1]; join.textContent = '🔫 対戦に参加'; var row = document.createElement('div'); row.className = 'joinrow'; row.appendChild(join); li.appendChild(row); }
         var d = new Date(m.t), prev = list.lastElementChild;
         li.dataset.date = d.toDateString();
         if (!prev || prev.dataset.date !== li.dataset.date) li.dataset.day = (d.getMonth() + 1) + '月' + d.getDate() + '日(' + '日月火水木金土'[d.getDay()] + ')';
@@ -619,6 +624,19 @@
     $('#newer').addEventListener('click', toBottom);
 
     // ---- 発言ごとのメニュー(通報・非表示) ----
+    // 発言の検索(この部屋で読み込んだ分)
+    function applyFind() {
+        var q = $('#findInput').value.trim().toLowerCase(), n = 0;
+        Array.prototype.forEach.call(list.children, function (li) {
+            var t = [li.querySelector('.who'), li.querySelector('.text')].map(function (e) { return e ? e.textContent : ''; }).join(' ').toLowerCase();
+            var hit = !q || t.indexOf(q) >= 0; li.classList.toggle('nomatch', !hit); if (q && hit) n++;
+        });
+        $('#findCount').textContent = q ? n + '件' : '';
+    }
+    function closeFind() { show($('#findBar'), false); $('#findInput').value = ''; applyFind(); }
+    $('#findBtn').addEventListener('click', function () { if ($('#findBar').hidden) { show($('#findBar'), true); $('#findInput').focus(); } else closeFind(); });
+    $('#findInput').addEventListener('input', applyFind);
+    new MutationObserver(function () { if ($('#findInput').value) applyFind(); }).observe(list, { childList: true });
     var openMenu = null;
     function closeMenu() { if (openMenu) { openMenu.remove(); openMenu = null; } }
     document.addEventListener('click', function (e) { if (openMenu && !openMenu.contains(e.target) && !e.target.classList.contains('more')) closeMenu(); });

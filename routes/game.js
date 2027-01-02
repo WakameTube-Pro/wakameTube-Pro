@@ -4,7 +4,7 @@ const { renderApp, gameBackHref } = require("../server/app-back.js");
 const { isSafeId } = require("../server/safe-id.js");
 
 router.get("/", (req, res) => {
-  res.render("game/home");
+  res.render("game/home", { offlineIds: [...require("../server/app-back.js").IMPORTED_GAME_IDS] });
 });
 
 router.get("/tw", (req, res) => {
@@ -49,6 +49,8 @@ router.get("/games/minecraft", async (req, res, next) => {
 router.get('/games/typing_kashi.txt', (req, res) => res.type('text/plain; charset=utf-8').sendFile(require('path').join(__dirname, '../views/game/games/typing_kashi.txt')));
 
 router.get('/gunworld-count', (req, res) => res.set('Cache-Control', 'no-store').json({ players: require('../server/gunworld/count.js').get() }));
+
+router.get('/sw.js', (req, res) => res.set({ 'Service-Worker-Allowed': '/game', 'Cache-Control': 'no-cache' }).sendFile(require('path').join(__dirname, '../server/game-sw.js')));
 
 router.get('/games/:id', (req, res, next) => {
   const Id = req.params.id;

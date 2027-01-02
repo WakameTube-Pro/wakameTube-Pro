@@ -53,4 +53,4 @@ function renderApp(res, next, view, backHref) {
     });
 }
 
-module.exports = { renderApp, gameBackHref, toolBackHref };
+module.exports = { IMPORTED_GAME_IDS, renderApp, gameBackHref, toolBackHref };
