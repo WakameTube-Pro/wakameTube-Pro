@@ -9,7 +9,13 @@ let statsCacheTimestamp = 0;
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1時間（ミリ秒）
 
 router.get("/", (req, res) => {
-  res.end(JSON.stringify(process.versions, null, 2));
+  // お知らせは README の更新履歴から作る(読めない環境では出さない)
+  let news = [];
+  try {
+    news = require("fs").readFileSync(path.join(__dirname, "../README.md"), "utf8").split(/\r?\n/)
+      .map((l) => l.match(/^- (\d{4}\/\d{2}\/\d{2}) - \*\*(ver\.[\d.]+)\*\* (.+)$/)).filter(Boolean).slice(-8).reverse();
+  } catch (e) {}
+  res.render("blog/home", { news });
 });
 
 // Stats用のルートを /b/:id より前に定義する
@@ -54,6 +60,6 @@ router.get("/b/:id", (req, res, next) => {
   res.render(`blog/${req.params.id}`);
 });
 
-router.use("/n", require("../controllers/blog/getblog"));
+
 
 module.exports = router;

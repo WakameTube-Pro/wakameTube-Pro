@@ -129,6 +129,7 @@
                     <div class="app-card"><a href="/game/games?id=gun-world"><div class="text-6xl py-6">🔫</div></a><h3 class="app-title">ガンワールド 3D！</h3><p class="app-description">射撃場と銃の工房がある3Dゲーム。オンライン対戦もできます<span class="gw-count"></span></p></div>
                     <div class="app-card"><a href="/game/games?id=neon-survivor"><div class="text-6xl py-6">✨</div></a><h3 class="app-title">ネオンサバイバー</h3><p class="app-description">攻撃は自動。逃げて、育てて、生き残るゲーム</p></div>
                     <div class="app-card"><a href="/game/games?id=song-typing"><img loading="lazy" decoding="async" src="/song-typing-logo.png" alt="song typing"></a><h3 class="app-title">song typing</h3><p class="app-description">歌詞ファイルと音声を選んで打つタイピング <a href="/song-typing-howto.jpg" target="_blank" rel="noopener" style="text-decoration:underline">使い方</a></p></div>
+                    <div class="app-card"><a href="/game/games?id=shoga-casino"><div class="text-6xl py-6">🫚</div></a><h3 class="app-title">しょうガジノ</h3><p class="app-description">架空の単位「ガリ」で遊ぶ13種類のゲーム。現金や景品とは交換できません</p></div>
                 </div>
             </div>
 
@@ -311,6 +312,7 @@
             function get(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } }
             function set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
             document.querySelectorAll('.app-card').forEach(function (c) { var a = c.querySelector('a[href]'); if (a) cards[a.getAttribute('href')] = c; });
+            var POPULAR = <%- JSON.stringify(typeof popular !== 'undefined' ? popular : []) %>;
             var shelf = document.createElement('div'); document.getElementById('popular-container').prepend(shelf);
             function star(card, href) {
                 var old = card.querySelector('.fav'); if (old) old.remove();
@@ -326,7 +328,7 @@
                 hrefs.forEach(function (h) { var c = cards[h].cloneNode(true); grid.appendChild(c); star(c, h); });
                 shelf.append(h2, grid);
             }
-            function draw() { Object.keys(cards).forEach(function (h) { star(cards[h], h); }); shelf.textContent = ''; row('⭐ お気に入り', get(FAV)); row('🕘 最近遊んだ', get(RECENT)); }
+            function draw() { Object.keys(cards).forEach(function (h) { star(cards[h], h); }); shelf.textContent = ''; row('⭐ お気に入り', get(FAV)); row('🔥 よく遊ばれている', POPULAR.map(function (id) { return '/game/games?id=' + id; })); row('🕘 最近遊んだ', get(RECENT)); }
             document.addEventListener('click', function (e) {
                 var a = e.target.closest('.app-card a[href]'); if (!a) return;
                 var h = a.getAttribute('href'); if (!cards[h]) return; set(RECENT, [h].concat(get(RECENT).filter(function (x) { return x !== h; })).slice(0, 6));

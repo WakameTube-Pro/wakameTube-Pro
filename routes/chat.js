@@ -96,6 +96,9 @@ api.post("/admin/gunworld/kick", handle(async (chat, req) => { chat.adminCheck({
 api.get("/admin/rooms", handle((chat, req) => chat.adminRooms({ token: bearer(req) })));
 
 // JSON が壊れている・大きすぎるときも、HTML ではなく JSON で返す
+const shogaRank = require("../server/shoga-rank.js");
+api.get("/admin/shoga", handle(async (chat, req) => { chat.adminCheck({ token: bearer(req) }); return { ok: true, list: await shogaRank.adminList() }; }));
+api.post("/admin/shoga/remove", handle(async (chat, req) => { chat.adminCheck({ token: bearer(req) }); return { ok: await shogaRank.remove(req.body.key) }; }));
 api.use((err, req, res, next) => {
     if (err && (err.type === "entity.parse.failed" || err.type === "entity.too.large")) {
         return res.status(err.status || 400).json({ ok: false, code: "bad-request", message: "送信の形式が正しくありません。" });

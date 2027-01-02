@@ -16,6 +16,7 @@
   ]
   included_files = [
     "views/**",
+    "README.md",
     "node_modules/ejs/**",
     "node_modules/youtubei.js/**",
     "node_modules/@bufbuild/protobuf/**",

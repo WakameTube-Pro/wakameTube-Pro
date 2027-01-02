@@ -1,0 +1,287 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>しょうガジノ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3d995;--card:#fffdf6;--ink:#3b2410;--pink:#c72e5e;--leaf:#256b42;--gold:#a8690a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#23150a;--card:#3a2511;--ink:#fbeccb;--pink:#ff7d9f;--leaf:#84d39c;--gold:#f2bb45;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:0 12px 16px}
+h1,h2,.big,#coin{font-family:"Mochiy Pop One",system-ui;font-weight:400;margin:4px 0}h1{font-size:1.6rem;color:var(--pink)}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:4px solid var(--pink);padding:calc(6px + env(safe-area-inset-top)) 0 6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}#coin{font-size:1.4rem;color:var(--gold)}
+progress{width:100%;height:8px;accent-color:var(--leaf)}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--ink);border-radius:22px;padding:5px 13px;margin:3px}
+button{cursor:pointer;box-shadow:0 3px 0 var(--ink)}button:active{transform:translateY(3px);box-shadow:none}button:disabled{opacity:.35;cursor:default}
+nav button.on,[data-a=go],[data-a=deal]{background:var(--pink);color:var(--bg)}
+.panel{background:var(--card);border-radius:24px 10px 24px 10px;border:2px solid var(--gold);padding:14px;margin:10px 0;text-align:center}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tiles button{margin:0;border-radius:26px 12px 30px 14px;padding:12px;font-size:.85rem}.tiles span{display:block;font-size:2.4rem}.tiles b{display:block;font-size:1.05rem}
+.big{font-size:2.6rem;min-height:1.8em;text-align:center;overflow-wrap:anywhere}
+.cd{display:inline-block;width:52px;height:74px;margin:2px;background:#fff;color:#222;border:2px solid var(--ink);border-radius:8px;font:1.1rem/1.4 system-ui;padding-top:8px}.cd b{display:block;font-size:1.5rem}.cd.red{color:#c3203f}.cd.back{background:var(--pink);vertical-align:top}
+#msg{min-height:2.4em;text-align:center;font-weight:700;border-radius:20px;padding:4px}#msg.win{background:var(--leaf);color:var(--bg)}#msg.lose{background:var(--pink);color:var(--bg)}
+#betbar{position:sticky;bottom:0;background:var(--card);border-top:4px solid var(--gold);text-align:center;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.grid{display:grid;grid-template-columns:repeat(5,56px);justify-content:center;gap:4px}.grid button{height:50px;padding:0;margin:0;font-size:1.4rem;border-radius:10px}.grid button:disabled{opacity:.75}
+.lane{position:relative;height:30px;border-bottom:2px dashed var(--gold)}.lane span{position:absolute;font-size:1.3rem;transform:scaleX(-1)}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--gold);padding:3px}svg{width:100%;height:110px}
+.fx{position:fixed;top:-30px;font-size:1.6rem;pointer-events:none;animation:fall 1.6s ease-in forwards}@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.fx{display:none}}
+.felt{background:#1f6b45;color:#fff;border:8px solid #7a4a20;border-radius:30px;padding:12px;margin:8px 0}.hand{min-height:82px}.cd{animation:deal .3s}@keyframes deal{from{opacity:0;transform:translateY(-30px) rotate(-12deg)}}
+.die{display:inline-grid;grid-template-columns:repeat(3,10px);gap:3px;padding:7px;margin:4px;background:#fff;border-radius:11px;box-shadow:0 4px 0 #999}.die b{width:10px;height:10px;border-radius:50%}.die b.on{background:#222}.die.d1 b.on{background:#c3203f}
+.bowl{min-height:70px;margin:6px auto;max-width:240px;background:#e8eef5;border:6px solid #3a5a8c;border-radius:20px 20px 90px 90px;padding:6px}
+.stage{position:relative;height:110px;display:grid;place-items:center}.cup{position:absolute;width:130px;height:90px;background:#8a5a2b;border-radius:60px 60px 10px 10px;display:grid;place-items:center;font-size:1.6rem;transition:transform .4s}.cup.up{transform:translateY(-90px);opacity:.25}.cup.shake{animation:sh .15s infinite}@keyframes sh{50%{transform:translateX(14px) rotate(8deg)}}
+.slot{display:flex;justify-content:center;gap:6px;background:var(--pink);padding:12px;border-radius:20px;margin:8px 0}.reel{height:180px;width:74px;overflow:hidden;background:#fff;border-radius:8px}.reel div div{height:60px;font-size:2.3rem;line-height:60px}
+.wrap{position:relative;width:min(300px,100%);margin:auto;padding-top:20px;line-height:1}.wheel{position:relative;aspect-ratio:1;border-radius:50%;border:8px solid #7a4a20;transition:transform 4s cubic-bezier(.15,.7,.2,1)}.wheel span{position:absolute;inset:0;padding-top:4px;color:#fff;font-size:.6rem;text-align:center}
+#ball{position:absolute;left:0;right:0;bottom:0;aspect-ratio:1;transition:transform 4s cubic-bezier(.15,.7,.2,1)}#ball i{position:absolute;left:calc(50% - 6px);top:11%;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 4px #000}.hub{position:absolute;left:32%;right:32%;bottom:32%;aspect-ratio:1;border-radius:50%;background:#7a4a20;color:#fff;display:grid;place-items:center;font-size:2rem}
+.table,.out{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;background:#1f6b45;padding:6px}.table button:first-child{grid-column:1/-1}.table button,.out button{margin:0;border-radius:6px;box-shadow:none;border-color:#fff}em{display:inline-block;margin-left:4px;color:#ffd45c;font-style:normal;font-weight:700;font-size:.8rem}
+.track{background:#b98d55;color:#222;border-right:8px dotted #fff;border-radius:10px;padding:4px;text-align:left}.track small{position:absolute}.sky{background:#131b45;color:#fff;border-radius:16px;padding:8px}
+.grid button{background:var(--gold)}.grid button:disabled{background:var(--card)}.drum{display:flex;justify-content:center;gap:10px;margin:14px}.drum b{width:70px;height:70px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#f2bb45);color:#3b2410;font-size:2.4rem;line-height:70px}
+.reel div div.win{background:#ffd45c}.felt button{padding:4px;margin:1px;border-radius:10px;color:#222;background:#dfe9e2;vertical-align:top;font-size:.75rem}.felt button.on{background:#ffd45c}.felt button .cd{width:44px}
+#calc:not(:empty){margin-top:10px;border:2px dashed var(--leaf);border-radius:14px;padding:8px}#calc .cd{width:36px;height:52px;font-size:.8rem;padding-top:2px;color:#222}#calc .cd.red{color:#c3203f}#calc .cd b{font-size:1.1rem}
+.felt{background:radial-gradient(circle at 50% 30%,#2f8c5c,#155235);box-shadow:inset 0 0 24px #0008}.tiles button{transition:transform .15s}.tiles button:hover{transform:translateY(-4px) rotate(-1deg)}h2{font-size:1.3rem}
+.pop{position:fixed;left:0;right:0;top:35%;text-align:center;font:3rem "Mochiy Pop One",system-ui;pointer-events:none;z-index:5;animation:pop 1.4s forwards;text-shadow:0 0 6px #000}.pop.up{color:#ffd45c}.pop.dn{color:#ff8fa8}@keyframes pop{0%{transform:scale(.4);opacity:0}20%{transform:scale(1.15);opacity:1}80%{opacity:1}100%{transform:translateY(-60px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.pop{animation-name:none}}
+@media(max-width:480px){header{padding-top:calc(2px + env(safe-area-inset-top));padding-bottom:2px;border-bottom-width:2px}h1{font-size:1rem}#coin{font-size:1rem}header .row{flex-wrap:nowrap;line-height:1.3}header button{padding:0 8px;margin:1px;box-shadow:none}progress{height:4px;display:block}
+nav{display:flex;gap:3px;margin-top:4px}nav button{flex:auto;margin:0;padding:2px 0;font-size:.72rem;white-space:nowrap}#msg{min-height:1.8em;padding:0;font-size:.9rem}h2{font-size:1.1rem;margin:0}.panel{padding:8px;margin:4px 0}
+#betbar{font-size:.8rem;line-height:1.4}#betbar input,#betbar button{padding:1px 8px;margin:2px 1px;box-shadow:none}#betbar br+button{margin-left:0}}
+.panel.yami{background:#1c1210;color:#f5e6c8;border-color:#c72e5e}.yami button{color:#f5e6c8;background:#3a1f1c;border-color:#f5e6c8}
+</style></head><body><main>
+<header><div class="row"><h1>🫚 しょうガジノ</h1><span id="coin"></span></div><div class="row"><small id="stat"></small><button data-a="mute" id="mute"></button></div><progress id="xp"></progress></header>
+<nav id="nav"></nav><div id="msg" aria-live="polite"></div><div id="g"></div>
+<p><small>「ガリ」は遊び専用の架空の単位です。現金や景品とは交換できません。</small></p></main>
+<div id="betbar">賭け金 <input id="bet" type="number" min="1" value="100" style="width:110px"><small id="pct"></small><br>
+<button data-a="set" data-v="10">10</button><button data-a="set" data-v="100">100</button><button data-a="set" data-v="1000">1000</button><button data-a="half">半分</button><button data-a="twice">2倍</button><button data-a="all">全部</button></div>
+<script>
+const $=i=>document.getElementById(i),R=n=>Math.random()*n|0,pick=a=>a[R(a.length)];
+const NEW=()=>({m:1000,best:1000,plays:0,won:0,log:[],lv:1,xp:0,streak:0,top:0,g:{},got:[],day:'',h:[1000],mute:false,free:0,freeBet:0,debt:0,ic:0,due:0,paid:0});
+let S=NEW(),L=false,B=0,FR=false,cur=0,A={},armed=false,AC;
+try{S=Object.assign(S,JSON.parse(localStorage.getItem('shoga')||localStorage.getItem('shinkiro')))}catch(e){}
+S.log=S.log.map(t=>t.replace('枚','ガリ'));
+const save=()=>{try{localStorage.setItem('shoga',JSON.stringify(S))}catch(e){}};
+const msg=(t,c='')=>{$('msg').textContent=t;$('msg').className=c};
+const btn=(a,t,v='')=>`<button data-a="${a}" data-v="${v}">${t}</button>`;
+function beep(f,d=.12){if(S.mute)return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),v=AC.createGain();o.frequency.value=f;v.gain.value=.06;o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function party(){for(let i=0;i<24;i++){const e=document.createElement('span');e.className='fx';e.textContent=pick(['🫚','✨']);e.style.left=R(96)+'vw';e.style.animationDelay=R(600)+'ms';document.body.append(e);setTimeout(()=>e.remove(),2400)}}
+let shown,raf;
+function coins(){cancelAnimationFrame(raf);const from=shown??S.m,t0=performance.now(),f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/500));shown=Math.round(from+(S.m-from)*k);$('coin').textContent=`🫚 ${shown.toLocaleString()}ガリ`;if(k<1)raf=requestAnimationFrame(f)};f(t0)}
+function pct(){const b=+$('bet').value;$('pct').textContent=S.m>0&&b>0?` 所持の${(b/S.m*100).toFixed(1)}%`:''}
+function draw(){
+ const rank=title(S.best);
+ coins();pct();
+ $('stat').textContent=`Lv.${S.lv} ${rank}　${S.streak}連勝中`+(S.debt?`　借金${S.debt.toLocaleString()}ガリ`:'');
+ $('xp').max=S.lv*100;$('xp').value=S.xp;$('mute').textContent=S.mute?'🔇':'🔊';
+ document.querySelectorAll('#g [data-a]').forEach(b=>{const a=b.dataset.a;if(['hit','stand','dbl','out','hi','lo','open','roll','sur','stop','call','raise','fold','hold','draw','split','push','part','rand','skip','allin'].includes(a))b.disabled=!L;else if(a=='go'||a=='deal')b.disabled=L});
+}
+function take(a,f){
+ if(L)return 0;const b=a??Math.floor(+$('bet').value);
+ if(!f&&!(b>0&&b<=S.m)){msg('賭け金は1ガリ以上、所持ガリ以下にしてください','lose');return 0}
+ if(!f)S.m-=b;FR=!!f;L=true;B=b;msg('勝負中…');beep(440);save();draw();return b;
+}
+function done(x,text){
+ const p=Math.floor(B*x+1e-9),d=p-(FR?0:B),n=G[cur][0],s=(d>0?'+':'')+d;
+ S.m+=p;S.plays++;if(d>0){S.won++;S.streak++}else if(d<0)S.streak=0;S.top=Math.max(S.top,S.streak);
+ const w=week();w.net+=d;if(d>0){w.won++;w.streak=Math.max(w.streak,++w.run)}else if(d<0)w.run=0;
+ const q=S.g[n]||(S.g[n]={n:0,w:0,net:0});q.n++;q.w+=d>0;q.net+=d;q.in=(q.in||0)+(FR?0:B);q.out=(q.out||0)+p;
+ const m=day();m.n++;if(d>0){m.w++;m.streak=Math.max(m.streak,++m.run)}else if(d<0)m.run=0;if(!m.games.includes(n))m.games.push(n);
+ S.log=[`${n} ${s}ガリ`,...S.log].slice(0,12);S.xp+=10+Math.floor(Math.sqrt(B));let up='';
+ while(S.xp>=S.lv*100){S.xp-=S.lv*100;S.lv++;S.m+=S.lv*100;up+=`　レベル${S.lv}に到達、${S.lv*100}ガリ獲得`}
+ if(S.debt>0&&!FR){S.ic++;S.due++;if(S.ic%10==0){S.debt=Math.ceil(S.debt*1.1);up+=`　闇金の利息がついて借金${S.debt}ガリ`;
+  if(S.due>=30){const t=Math.min(S.m,S.debt,Math.ceil(S.debt*.3));S.m-=t;S.debt-=t;up+=`　取り立てで${t}ガリ持っていかれた`;beep(110,.6)}}}
+ S.best=Math.max(S.best,S.m-S.debt);S.h=[...S.h,S.m].slice(-60);L=false;sync();
+ msg(`${text}（${s}ガリ）${up}`,d>0?'win':d<0?'lose':'');if(d){const e=document.createElement('div');e.className='pop '+(d>0?'up':'dn');e.textContent=s+'ガリ';document.body.append(e);setTimeout(()=>e.remove(),1400)}beep(d>0?880:d<0?180:440,.3);if(d>=B*4)party();save();draw();
+}
+function anim(n,ms,step,end){let i=0;const t=setInterval(()=>{step(++i);if(i>=n){clearInterval(t);end()}},ms)}
+const d6=()=>1+R(6),later=(ms,f)=>setTimeout(f,ms);
+const PIP=[[4],[2,6],[2,4,6],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+const die=n=>`<i class="die d${n}">${[0,1,2,3,4,5,6,7,8].map(k=>`<b class="${PIP[n-1].includes(k)?'on':''}"></b>`).join('')}</i>`;
+const chips=(h,v)=>h.map(v).join('');
+const deck=()=>{const d=[];for(const t of '♠♥♦♣')for(let r=2;r<15;r++)d.push({r,s:t});for(let i=51;i>0;i--){const j=R(i+1);[d[i],d[j]]=[d[j],d[i]]}return d};
+const pc=c=>`<i class="cd${c.s=='♥'||c.s=='♦'?' red':''}">${c.s}<b>${c.r<11?c.r:'JQKA'[c.r-11]}</b></i>`,back='<i class="cd back">🫚</i>';
+const HN=['ハイカード','ワンペア','ツーペア','スリーカード','ストレート','フラッシュ','フルハウス','フォーカード','ストレートフラッシュ'];
+function score5(h){const r=h.map(c=>c.r).sort((a,b)=>b-a),n={};r.forEach(x=>n[x]=(n[x]||0)+1);
+ const q=Object.keys(n).map(Number).sort((a,b)=>n[b]-n[a]||b-a),f=h.every(c=>c.s==h[0].s),st=q.length==5&&(r[0]-r[4]==4?r[0]:r.join()=='14,5,4,3,2'?5:0),a=n[q[0]],b=n[q[1]];
+ const c=st&&f?8:a==4?7:a==3&&b==2?6:f?5:st?4:a==3?3:a==2&&b==2?2:a==2?1:0;return st?[c,st]:[c,...q]}
+const cmp=(a,b)=>{for(let i=0;i<6;i++){const d=(a[i]||0)-(b[i]||0);if(d)return d}return 0};
+const combos=(a,k)=>k==0?[[]]:a.length<k?[]:[...combos(a.slice(1),k-1).map(c=>[a[0],...c]),...combos(a.slice(1),k)];
+const best=a=>combos(a,5).map(score5).sort(cmp).pop();
+const calc=t=>{const e=$('calc');if(e)e.innerHTML=t};
+function equity(h,bd,n=400){const used=new Set([...h,...bd].map(c=>c.r+c.s)),r=deck().filter(c=>!used.has(c.r+c.s)),need=7-bd.length;let w=0;
+ for(let i=0;i<n;i++){for(let j=0;j<need;j++){const k=j+R(r.length-j);[r[j],r[k]]=[r[k],r[j]]}const b=bd.concat(r.slice(2,need)),c=cmp(best([...h,...b]),best([r[0],r[1],...b]));w+=c>0?1:c?0:.5}return w/n}
+const G=[
+['スロット',g=>{const y=['🍒','🍋','🔔','⭐','💎','7️⃣'],pay=[8,10,15,20,40,80],LN=[[0,0,0],[1,1,1],[2,2,2],[0,1,2],[2,1,0]];
+ let W=[0,1,2].map(()=>[R(6),5,R(6)]),F,Q,T,left=0,id=0;
+ g.innerHTML=`<div class="slot">${[0,1,2].map(i=>`<div class="reel"><div id="r${i}"></div></div>`).join('')}</div><div>${btn('stop','■ 左',0)}${btn('stop','■ 中',1)}${btn('stop','■ 右',2)}</div>${btn('go','レバーを引く')} <label><input type="checkbox" id="as">オート停止</label><p id="fr"></p><small>5ライン（横3・斜め2、賭け金は5等分）<br>3つ揃い ${y.map((c,i)=>c+pay[i]+'倍').join(' ')} / 2つ揃い 0.4倍<br>7️⃣が揃うとフリースピン5回</small>`;
+ const paint=k=>$('r'+k).innerHTML=W[k].map(v=>`<div>${y[v]}</div>`).join('');[0,1,2].forEach(paint);
+ const free=()=>$('fr').textContent=S.free>0?`フリースピン残り${S.free}回（${S.freeBet}ガリ扱い）`:'';free();
+ const finish=()=>{let x=0,hit=0,seven=false;for(const l of LN){const v=l.map((r,k)=>F[k][r]),[a,b,c]=v,three=a==b&&b==c,m=three?pay[a]:a==b||b==c||a==c?.4:0;x+=m/5;if(three){hit++;if(a==5)seven=true;l.forEach((r,k)=>$('r'+k).children[r].className='win')}}
+  if(seven){S.free+=5;S.freeBet=B;party()}done(x,seven?'7が揃った！フリースピン5回':hit?hit+'ライン的中！':x?'小当たり':'はずれ');free()};
+ A.go=()=>{const f=S.free>0;if(!take(f?S.freeBet:undefined,f))return;if(f)S.free--;free();const now=++id;
+  F=[0,1,2].map(()=>[R(6),R(6),R(6)]);Q=[null,null,null];left=3;
+  T=[0,1,2].map(k=>setInterval(()=>{const q=Q[k];W[k]=[q?q.pop():R(6),W[k][0],W[k][1]];paint(k);if(q&&!q.length){clearInterval(T[k]);beep(300+k*150,.06);if(!--left)finish();else if(left==1){const d=[0,1,2].filter(i=>Q[i]&&!Q[i].length);if(LN.some(l=>F[d[0]][l[d[0]]]==F[d[1]][l[d[1]]]))msg('リーチ！')}}},75));
+  if($('as').checked)[0,1,2].forEach(k=>later(700+k*500,()=>{if(id==now)A.stop(k)}))};
+ A.stop=k=>{if(!L||!Q||Q[k])return;Q[k]=[...F[k]];g.querySelector(`[data-a=stop][data-v="${k}"]`).disabled=true}}],
+['ルーレット',g=>{const O=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26],red=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36],D=360/37;
+ const col=n=>n==0?'#1d7a43':red.includes(n)?'#b3203a':'#1c1c22';
+ const K={red:['赤',2,n=>red.includes(n)],black:['黒',2,n=>n&&!red.includes(n)],even:['偶数',2,n=>n&&n%2==0],odd:['奇数',2,n=>n%2==1],low:['1〜18',2,n=>n>0&&n<19],high:['19〜36',2,n=>n>18],d1:['1〜12',3,n=>n>0&&n<13],d2:['13〜24',3,n=>n>12&&n<25],d3:['25〜36',3,n=>n>24]};
+ for(let i=0;i<37;i++)K[i]=[String(i),36,n=>n==i];
+ let C={},rot=0,ball=0,U=[],H=[];const cell=k=>`<button data-a="put" data-v="${k}" ${+k>=0?`style="background:${col(+k)};color:#fff"`:''}>${K[k][0]}<em></em></button>`;
+ g.innerHTML=`<div class="wrap">▼<div class="wheel" id="w" style="background:conic-gradient(from ${-D/2}deg,${O.map((n,i)=>`${col(n)} ${i*D}deg ${(i+1)*D}deg`)})">${chips(O,(n,i)=>`<span style="transform:rotate(${i*D}deg)">${n}</span>`)}</div><div id="ball"><i></i></div><div class="hub" id="hub">？</div></div><div class="table">${cell(0)}${chips([...Array(36)],(_,i)=>cell(i+1))}</div><div class="out">${Object.keys(K).filter(k=>isNaN(k)).map(cell).join('')}</div><p id="sum"></p>${btn('go','回す')}${btn('undo','1つ戻す')}${btn('x2','全部2倍')}${btn('clr','賭けを消す')}<p id="rh"></p><p><small>下の「賭け金」がチップ1枚の額。何か所でも置けます。数字36倍、12個の組3倍、その他2倍。</small></p>`;
+ const total=()=>Object.values(C).reduce((a,b)=>a+b,0);
+ const paint=()=>{g.querySelectorAll('[data-a=put]').forEach(b=>b.lastChild.textContent=C[b.dataset.v]||'');$('sum').textContent='賭けの合計 '+total()+'ガリ';const t=total(),r=[...Array(37).keys()].map(n=>Object.keys(C).reduce((a,k)=>a+(K[k][2](n)?C[k]*K[k][1]:0),0)),pr=f=>(r.filter(f).length/37*100).toFixed(1);
+ calc(t?`当たる確率 ${pr(x=>x>0)}%　黒字になる確率 ${pr(x=>x>t)}%<br>最大払戻 ${Math.max(...r)}ガリ`:'チップを置くと確率を計算します')};paint();
+ A.put=k=>{const c=Math.floor(+$('bet').value);if(L)return;if(!(c>0&&total()+c<=S.m))return msg('所持ガリを超えるので置けません','lose');U.push({...C});C[k]=(C[k]||0)+c;beep(600,.05);paint()};
+ A.clr=()=>{if(!L){U.push({...C});C={};paint()}};A.undo=()=>{if(!L&&U.length){C=U.pop();paint()}};A.x2=()=>{if(L)return;if(total()*2>S.m)return msg('所持ガリを超えます','lose');U.push({...C});for(const k in C)C[k]*=2;paint()};
+ A.go=()=>{const t=total();if(!t)return msg('賭け台にチップを置いてください','lose');if(!take(t))return;const n=R(37);
+  rot=Math.ceil(rot/360)*360+1800-O.indexOf(n)*D;ball-=2520;$('w').style.transform=`rotate(${rot}deg)`;$('ball').style.transform=`rotate(${ball}deg)`;$('hub').textContent='…';
+  later(4100,()=>{$('hub').textContent=n;$('hub').style.background=col(n);let p=0;for(const k in C)if(K[k][2](n))p+=C[k]*K[k][1];H=[n,...H].slice(0,12);$('rh').textContent='出目の履歴 '+H.join(' ');done(p/t,`出目は${n}`)})}}],
+['ブラックジャック',g=>{let H=[],W=[],Q=[],i=0,u=0,D;
+ g.innerHTML=`<div class="felt">ディーラー <span id="dn"></span><div class="hand" id="d"></div><div id="p"></div></div>${btn('deal','配る')}${btn('hit','ヒット')}${btn('stand','スタンド')}${btn('dbl','ダブル')}${btn('split','スプリット')}${btn('sur','降りる（半額返却）')}<p><small>勝ち2倍、最初の2枚で21なら2.5倍。同じ数の2枚は分けられます。ディーラーは17以上で止まります。</small></p>`;
+ const val=h=>{let t=h.reduce((a,c)=>a+(c.r==14?1:Math.min(c.r,10)),0);return h.some(c=>c.r==14)&&t<12?t+10:t};
+ const hint=()=>{const h=H[i],up=Q[0].r==14?11:Math.min(Q[0].r,10),t=val(h),two=h.length==2,soft=h.some(c=>c.r==14)&&h.reduce((a,c)=>a+(c.r==14?1:Math.min(c.r,10)),0)<12,v=h[0].r==14?11:Math.min(h[0].r,10),dbl=c=>two&&c?'ダブル':'ヒット';let m;
+  if(H.length==1&&two&&val([h[0]])==val([h[1]])&&(v==11||v==8||[2,3,7].includes(v)&&up<=7||v==6&&up<=6||v==9&&![7,10,11].includes(up)))m='スプリット';
+  else if(H.length==1&&two&&!soft&&(t==16&&up>=9||t==15&&up==10))m='降りる';
+  else if(soft)m=t>=19||t==18&&up<9?'スタンド':t==18?'ヒット':dbl(up>=4&&up<=6);
+  else m=t>=17||t>=13&&up<=6||t==12&&up>=4&&up<=6?'スタンド':t==11?dbl(1):t==10?dbl(up<=9):t==9?dbl(up>=3&&up<=6):'ヒット';
+  const pool=[...D,Q[1]];return`おすすめ：<b>${m}</b><br>次の1枚でバーストする確率 ${Math.round(pool.filter(c=>val([...h,c])>21).length/pool.length*100)}%`};
+ const show=o=>{$('d').innerHTML=o?Q.map(pc).join(''):pc(Q[0])+back;$('dn').textContent=o?val(Q):'？';$('p').innerHTML=H.map((h,k)=>`<div class="hand">${k==i&&H.length>1?'▶ ':''}あなた ${val(h)}${W[k]>1?'（ダブル）':''}<br>${h.map(pc).join('')}</div>`).join('');if(!o&&H[i])calc(hint())};
+ const end=()=>{i=9;if(H.some(h=>val(h)<=21))while(val(Q)<17)Q.push(D.pop());show(1);const d=val(Q);let p=0;const r=H.map((h,k)=>{const v=val(h),m=v>21?0:d>21||v>d?2:v==d?1:0;p+=m*W[k];return v>21?'バースト':['負け','引き分け','勝ち'][m]});done(p*u/B,r.join('・'))};
+ const next=()=>{if(++i<H.length){if(H[i].length<2)H[i].push(D.pop());show();if(val(H[i])>=21)next()}else end()};
+ A.deal=()=>{if(!take())return;u=B;D=deck();H=[[D.pop(),D.pop()]];W=[1];Q=[D.pop(),D.pop()];i=0;show();const a=val(H[0])==21,b=val(Q)==21;if(a||b){show(1);done(a&&b?1:a?2.5:0,a&&b?'引き分け':a?'ブラックジャック！':'ディーラーのブラックジャック')}};
+ A.hit=()=>{if(!L)return;H[i].push(D.pop());show();if(val(H[i])>=21)next()};A.stand=()=>{if(L)next()};
+ A.dbl=()=>{if(!L)return;if(H[i].length!=2||S.m<u)return msg('ダブルは2枚のときで、所持が足りる場合だけです','lose');S.m-=u;B+=u;W[i]=2;H[i].push(D.pop());draw();show();next()};
+ A.split=()=>{if(!L)return;const h=H[0];if(H.length>1||h.length!=2||val([h[0]])!=val([h[1]])||S.m<u)return msg('同じ数の2枚で、所持が足りるときに分けられます','lose');S.m-=u;B+=u;H=[[h[0],D.pop()],[h[1]]];W=[1,1];draw();show();if(val(H[0])>=21)next()};
+ A.sur=()=>{if(L&&H.length==1&&H[0].length==2){i=9;show(1);done(.5,'降りました')}}}],
+['丁半',g=>{let H=[];g.innerHTML=`<div class="felt"><div class="stage"><div id="dice"></div><div class="cup" id="cup">壺</div></div></div>${btn('go','丁（偶数）',0)}${btn('go','半（奇数）',1)}${btn('go','ゾロ目 5.8倍',2)}<p id="road">出目の流れはここに並びます</p><small>当たれば1.95倍</small>`;
+ A.go=v=>{if(!take())return;const a=d6(),b=d6(),c=$('cup');c.className='cup shake';$('dice').innerHTML='';
+  later(1200,()=>{$('dice').innerHTML=die(a)+die(b);c.className='cup up';const o=(a+b)%2;H=[...H,o?'半':'丁'].slice(-14);$('road').textContent=H.join(' ')+`（丁${H.filter(x=>x=='丁').length}・半${H.filter(x=>x=='半').length}）`;later(600,()=>done(v==2?(a==b?5.8:0):o==v?1.95:0,`${a}・${b}の${o?'半':'丁'}`))})}}],
+['チンチロ',g=>{let D,n=0,busy=false,H=[];g.innerHTML=`<div class="felt">親 <b id="dn"></b><div class="bowl" id="d"></div>あなた <b id="pn"></b><div class="bowl" id="p"></div></div>${btn('go','勝負する')}${btn('roll','サイコロを振る')}${btn('push','倍付け（振る前）')}<p id="ch"></p><p><small>役が出るまで3回まで振れます。ピンゾロ勝ち4倍、ゾロ目2.5倍、他は2倍。同じ役は親の勝ち。</small></p>`;
+ const judge=d=>{const[a,b,c]=[...d].sort(),k=''+a+b+c;if(a==c)return a==1?[100,'ピンゾロ']:[90+a,'ゾロ目'];if(k=='456')return[80,'シゴロ'];if(k=='123')return[-1,'ヒフミ'];if(a==b||b==c){const e=a==b?c:a;return[e,e+'の目']}return[0,'目なし']};
+ const throwTo=(id,f)=>{let d;busy=true;anim(10,80,()=>{d=[d6(),d6(),d6()];$(id).innerHTML=chips(d,die)},()=>{busy=false;const r=judge(d);$(id[0]+'n').textContent=r[1];beep(520,.08);f(r)})};
+ const dealer=k=>throwTo('d',r=>{if(!r[0]&&k<3)return later(500,()=>dealer(k+1));D=r;msg('あなたの番です')});
+ A.go=()=>{if(!take())return;D=null;n=0;$('p').innerHTML='';$('pn').textContent='';dealer(1)};
+ A.push=()=>{if(!L||!D||n||busy)return;if(S.m<B)return msg('所持ガリが足りません','lose');S.m-=B;B*=2;n=0;draw();msg('倍付けしました')};A.roll=()=>{if(!L||!D||busy)return;n++;throwTo('p',r=>{if(!r[0]&&n<3)return msg(`目なし。あと${3-n}回`);const w=r[0]>D[0];H=[...H,w?'○':'●'].slice(-15);$('ch').textContent='勝敗 '+H.join('');done(w?(r[0]==100?4:r[0]>90?2.5:2):0,w?'勝ち！':'親の勝ち')})}}],
+['競馬',g=>{const H=['アサギリ','ホムラ','ツキカゲ','ナギサ','カミナリ','ユメマボロシ'],base=[30,25,18,13,9,5];let P,W,Pl,F,Hs=[];const qo=(a,b)=>Math.max(1,Math.floor(9/(P[a]*P[b]*(1/(1-P[a])+1/(1-P[b]))))/10);
+ g.innerHTML=`<div class="track">${chips(H,(h,i)=>`<div class="lane"><small>${i+1}</small><span id="h${i}">🐎</span></div>`)}</div><p id="call"></p><p id="kh"></p><div id="card"></div>`;
+ const form=()=>{F=base.map(()=>.6+Math.random()*.8);const w=base.map((b,i)=>b*F[i]),t=w.reduce((a,b)=>a+b);P=w.map(x=>x/t);
+  W=P.map(p=>Math.max(1.1,Math.floor(9/p)/10));
+  Pl=P.map((p,i)=>{let q=p;P.forEach((a,j)=>{if(j==i)return;q+=a*p/(1-a);P.forEach((b,k)=>{if(k!=i&&k!=j)q+=a*b/(1-a)*p/(1-a-b)})});return Math.max(1,Math.floor(9/q)/10)});
+  $('card').innerHTML=`<table><tr><th>馬<th>調子<th>単勝<th>複勝</tr>${chips(H,(h,i)=>`<tr><td>${i+1} ${h}<td>${F[i]>1.15?'◎':F[i]>.9?'○':'△'} <small>${Math.round(P[i]*100)}%</small><td>${btn('go',W[i]+'倍','w'+i)}<td>${btn('go',Pl[i]+'倍','p'+i)}`)}</table><small>単勝は1着、複勝は3着以内で当たり。馬連は1・2着の2頭（順不同）</small><br>馬連 ${[1,2].map(k=>`<select id="q${k}">${chips(H,(h,i)=>`<option value="${i}">${i+1} ${h}</option>`)}</select>`).join('')} <b id="qo"></b> ${btn('go','馬連で賭ける','q')}`;$('q2').value=1;const u=()=>$('qo').textContent=$('q1').value==$('q2').value?'－':qo(+$('q1').value,+$('q2').value)+'倍';$('q1').onchange=$('q2').onchange=u;u()};form();
+ A.go=v=>{const t=v[0],m=+v[1];let a,b;if(t=='q'){a=+$('q1').value;b=+$('q2').value;if(a==b)return msg('違う2頭を選んでください','lose')}const odd=t=='q'?qo(a,b):(t=='w'?W:Pl)[m];if(!take())return;$('call').textContent='スタート！';const left=[0,1,2,3,4,5],order=[];
+  while(left.length){let x=Math.random()*left.reduce((a,i)=>a+P[i],0),k=0;while(k<left.length-1&&x>=P[left[k]])x-=P[left[k++]];order.push(...left.splice(k,1))}
+  later(3500,()=>$('call').textContent=`${H[order[0]]}が抜け出した！`);anim(50,90,n=>order.forEach((h,r)=>$('h'+h).style.left=Math.max(0,(100-r*6)*n/50+(n<50?R(11)-5:0))*.9+'%'),()=>{const ok=t=='q'?order.indexOf(a)<2&&order.indexOf(b)<2:order.indexOf(m)<(t=='w'?1:3);Hs=[order.slice(0,3).map(i=>i+1).join('-'),...Hs].slice(0,6);$('kh').textContent='過去の結果 '+Hs.join(' / ');done(ok?odd:0,'結果 '+order.slice(0,3).map(i=>i+1).join('-'));form();draw()})}}],
+['クラッシュ',g=>{let m=1,t,H=[],pts=[],half=0;g.innerHTML=`<div class="sky"><div class="big" id="r">1.00倍</div><svg viewBox="0 0 300 120" preserveAspectRatio="none"><polyline id="line" fill="none" stroke="#ffd45c" stroke-width="3"/></svg></div><p id="hist">過去の記録はここに並びます</p>自動で降りる倍率 <input id="auto" type="number" step="0.1" min="1.1" placeholder="なし" style="width:90px"><br>${btn('go','打ち上げる')}${btn('out','降りる')}${btn('part','半分だけ降りる')}`;
+ const plot=()=>{pts.push(m);const M=Math.max(2,m),n=Math.max(40,pts.length-1);$('line').setAttribute('points',pts.map((y,i)=>`${i*300/n},${118-(y-1)/(M-1)*110}`).join(' '))};
+ const stop=c=>{clearInterval(t);H=[c.toFixed(2),...H].slice(0,8);$('hist').textContent=H.join('倍  ')+'倍'};
+ const u=()=>{const a=+$('auto').value;calc(a>1?`${a}倍まで届く確率 約${(97/a).toFixed(1)}%`:'自動で降りる倍率を入れると、届く確率を計算します')};$('auto').oninput=u;u();
+ A.go=()=>{if(!take())return;const c=Math.max(1,.97/(1-Math.random())),a=+$('auto').value;m=1;half=0;pts=[];
+  t=setInterval(()=>{m*=1.012;if(a>1&&a<=c&&m>=a){m=a;return A.out(c)}if(m>=c){stop(c);$('r').textContent='💥'+c.toFixed(2)+'倍';return done(half/2,'弾けました')}plot();$('r').textContent='🎆'+m.toFixed(2)+'倍'},100);A.c=c};
+ A.part=()=>{if(!L||half)return;half=m;msg(`半分を${m.toFixed(2)}倍で確保しました`)};A.out=()=>{if(!L)return;stop(A.c);const x=Math.floor(m*100)/100;$('r').textContent=x+'倍で回収';done(half?(half+x)/2:x,'回収成功')}}],
+['地雷原',g=>{let bomb=[],k=0,x=1,n=3;g.innerHTML=`地雷 <select id="n"><option>1</option><option selected>3</option><option>5</option><option>10</option><option>20</option></select>個 ${btn('go','始める')}${btn('out','受け取る')}${btn('rand','おまかせで1マス')}<div class="big" id="r">1.00倍</div><p id="nx"></p><div class="grid">${chips([...Array(25)],(_,i)=>btn('open','',i))}</div>`;
+ const cell=i=>g.querySelector(`.grid [data-v="${i}"]`),reveal=()=>bomb.forEach(i=>cell(i).textContent='💣');
+ const step=()=>x*(25-k)/(25-k-n)*(k?1:.97),info=()=>{$('r').textContent=x.toFixed(2)+'倍';$('nx').textContent=`次に成功すると${step().toFixed(2)}倍　残りの宝石${25-n-k}個　成功率${((25-n-k)/(25-k)*100).toFixed(1)}%`};
+ A.go=()=>{if(!take())return;n=+$('n').value;k=0;x=1;bomb=[];while(bomb.length<n){const i=R(25);if(!bomb.includes(i))bomb.push(i)}for(let i=0;i<25;i++){cell(i).textContent='';cell(i).disabled=false}info()};
+ A.rand=()=>{if(L)A.open(pick([...g.querySelectorAll('.grid button:not(:disabled)')]).dataset.v)};A.open=v=>{if(!L)return;const i=+v;cell(i).disabled=true;if(bomb.includes(i)){reveal();return done(0,'地雷でした')}x=step();k++;cell(i).textContent='💎';beep(600+k*40,.06);if(k==25-n){reveal();done(x,'全部開けました！')}else info()};
+ A.out=()=>{if(L&&k){reveal();done(x,'受け取りました')}}}],
+['上か下か',g=>{let c=1+R(13),x=1,k=0,H=[],sk=3;const F=n=>['A',2,3,4,5,6,7,8,9,10,'J','Q','K'][n-1];
+ g.innerHTML=`<div class="felt"><div id="h"></div><div id="now"></div></div><p id="i"></p>${btn('go','始める')}${btn('hi','上')}${btn('lo','下')}${btn('out','受け取る')}${btn('skip','カードを替える')}<p><small>Aが1、Kが13。同じ数字は負け。</small></p>`;
+ const show=()=>{g.querySelector('[data-a=skip]').textContent=`カードを替える 残り${sk}`;$('now').innerHTML=`<i class="cd">🫚<b>${F(c)}</b></i>`;$('h').textContent=H.map(F).join(' ');$('i').textContent=`現在 ${x.toFixed(2)}倍（${k}連勝）`;
+  for(const[a,t,p]of[['hi','上',13-c],['lo','下',c-1]])g.querySelector(`[data-a=${a}]`).textContent=p?`${t} ×${(12.48/p).toFixed(2)}（${Math.round(p/13*100)}%）`:t+' なし'};show();
+ const guess=up=>{const p=up?13-c:c-1;if(!L)return;if(!p)return msg('その方向には数字がありません');const n=1+R(13),w=up?n>c:n<c;H=[...H,c].slice(-10);x*=12.48/p;c=n;if(w){k++;beep(700);show()}else{x=0;show();done(0,'はずれ')}};
+ A.go=()=>{if(!take())return;x=1;k=0;sk=3;show()};A.skip=()=>{if(!L||!sk)return;sk--;c=1+R(13);show()};A.hi=()=>guess(1);A.lo=()=>guess(0);A.out=()=>{if(L&&k)done(x,'受け取りました')}}],
+['富くじ',g=>{g.innerHTML=`<div class="drum"><b id="b0">？</b><b id="b1">？</b><b id="b2">？</b></div>3桁の番号 <input id="t" maxlength="3" inputmode="numeric" value="777" style="width:80px">${btn('luck','おまかせ')} 枚数 <select id="cnt"><option>1</option><option>5</option><option>10</option></select><p id="tk"></p><br>${btn('go','抽選する')}<p><small>全部一致400倍、下2桁20倍、下1桁3倍</small></p>`;
+ const rnd=()=>String(R(1000)).padStart(3,'0');A.luck=()=>{if(!L)$('t').value=rnd()};
+ A.go=()=>{const t=$('t').value;if(!/^\d{3}$/.test(t))return msg('数字を3桁で入力してください');const c=+$('cnt').value;if(!take(c*Math.floor(+$('bet').value)))return;const n=rnd(),T=[t,...Array.from({length:c-1},rnd)];$('tk').textContent='番号 '+T.join(' ');
+  anim(36,80,i=>[0,1,2].forEach(k=>$('b'+k).textContent=i>=12*(k+1)?n[k]:R(10)),()=>{const x=T.reduce((a,t)=>a+(n==t?400:n.slice(1)==t.slice(1)?20:n[2]==t[2]?3:0),0)/c;done(x,x?'当選！':'落選')})}}],
+['ポーカー',g=>{let D,me,cp,bd,need=0,ante;
+ g.innerHTML=`<div class="felt">相手（CPU）<div class="hand" id="cp"></div>場<div class="hand" id="bd"></div>あなた<div class="hand" id="me"></div><b id="pot"></b></div>${btn('go','配る')}${btn('call','チェック / コール')}${btn('raise','レイズ')}${btn('fold','フォールド')}${btn('allin','オールイン')}<p><small>テキサスホールデム。賭け金が参加料で、レイズも同じ額。手札2枚と場の5枚から強い5枚で勝負。</small></p>`;
+ const show=o=>{$('cp').innerHTML=o?cp.map(pc).join(''):back+back;$('bd').innerHTML=bd.map(pc).join('');$('me').innerHTML=me.map(pc).join('')+(bd.length?`<br>今の役: ${HN[best([...me,...bd])[0]]}`:'');$('pot').textContent=`ポット ${B*2+need}ガリ`+(need?`（コールに${need}ガリ）`:'');if(!o)calc(`あなたの勝率 約${Math.round(equity(me,bd)*100)}%（400回試算）`+(need?`<br>コールに必要な勝率 ${Math.round(need/(2*B+2*need)*100)}%`:''))};
+ const pay=x=>{S.m-=x;B+=x;save();draw()};
+ const strength=()=>equity(cp,bd);
+ const end=()=>{const a=best([...me,...bd]),b=best([...cp,...bd]),c=cmp(a,b);show(1);done(c>0?2:c?0:1,`あなた ${HN[a[0]]} / CPU ${HN[b[0]]}`)};
+ const next=()=>{if(bd.length==5)return end();bd.push(...D.splice(0,bd.length?1:3));show()};
+ A.go=()=>{if(!take())return;ante=B;need=0;D=deck();me=D.splice(0,2);cp=D.splice(0,2);bd=[];show();msg('あなたの番です')};
+ A.call=()=>{if(!L)return;if(need){pay(Math.min(need,S.m));need=0;msg('コールしました');next()}else if(strength()>.62||Math.random()<.1){need=ante;show();msg('CPUがベットしました')}else{msg('CPUもチェック');next()}};
+ A.raise=()=>{if(!L)return;if(need||S.m<ante)return msg(need?'先にコールかフォールドを選んでください':'所持ガリが足りません','lose');pay(ante);
+  if(strength()<ante/(2*B)+.05&&Math.random()<.85){show(1);done((2*B-ante)/B,'CPUが降りました')}else{msg('CPUはコール');next()}};
+ A.allin=()=>{if(!L||need||!S.m)return;const x=S.m;pay(x);if(strength()<x/(2*B)+.08){show(1);done((2*B-x)/B,'CPUが降りました')}else{bd.push(...D.splice(0,5-bd.length));end()}};A.fold=()=>{if(L){show(1);done(0,'降りました')}}}],
+['ビデオポーカー',g=>{let D,H,K,win=0;const T=[0,1,2,3,4,6,9,25,50];
+ g.innerHTML=`<div class="felt">${[0,1,2,3,4].map(i=>btn('hold',back,i)).join('')}</div>${btn('go','配る')}${btn('draw','交換する')}<div id="du"></div>${btn('dbl2','ダブルアップ：大（9以上）','h')}${btn('dbl2','ダブルアップ：小（7以下）','l')}<p><small>残すカードを押して選び、残りを1回交換。<br>J以上のペア1倍、ツーペア2倍、スリーカード3倍、ストレート4倍、フラッシュ6倍、フルハウス9倍、フォーカード25倍、ストレートフラッシュ50倍、ロイヤル250倍</small></p>`;
+ const el=i=>g.querySelector(`[data-a=hold][data-v="${i}"]`),show=()=>H.forEach((c,i)=>{el(i).innerHTML=pc(c)+(K[i]?'<br>残す':'');el(i).className=K[i]?'on':''});
+ A.go=()=>{if(!take())return;D=deck();H=D.splice(0,5);K=[];win=0;$('du').innerHTML='';show();hint()};
+ const hint=()=>{const pv=h=>{const[c,k]=score5(h);return c==8&&k==14?250:c==1&&k<11?0:T[c]};let top=-1,keep;
+ for(let m=0;m<32;m++){const h=H.filter((_,i)=>m>>i&1),r=[...D],need=5-h.length,n=need?300:1;let t=0;for(let x=0;x<n;x++){for(let j=0;j<need;j++){const k=j+R(r.length-j);[r[j],r[k]]=[r[k],r[j]]}t+=pv(h.concat(r.slice(0,need)))}if(t/n>top){top=t/n;keep=h}}
+ calc(`おすすめで残す：${keep.map(pc).join('')||'なし（全部交換）'}<br>期待値 約${top.toFixed(2)}倍（試算）`)};A.dbl2=k=>{if(L||!win)return msg('役ができた後に挑戦できます','lose');if(!take(win))return;const c=pick(deck()),w=k=='h'?c.r>8:c.r<8,x=w?2:c.r==8?1:0;win=B*x;$('du').innerHTML=pc(c);done(x,w?'ダブルアップ成功！':x?'8は引き分け':'失敗')};A.hold=i=>{if(L){K[i]=!K[i];show()}};
+ A.draw=()=>{if(!L)return;H=H.map((c,i)=>K[i]?c:D.pop());K=[];show();const[c,h]=score5(H),royal=c==8&&h==14,x=royal?250:c==1&&h<11?0:T[c];win=Math.floor(B*x);done(x,royal?'ロイヤルフラッシュ！':HN[c]+(x?'':'（配当なし）'))}}],
+['バカラ',g=>{g.innerHTML=`<div class="felt">プレイヤー <b id="pn"></b><div class="hand" id="p"></div>バンカー <b id="bn"></b><div class="hand" id="b"></div></div>${btn('go','プレイヤー 2倍','p')}${btn('go','タイ 9倍','t')}${btn('go','バンカー 1.95倍','b')}${btn('go','Pペア 12倍','pp')}${btn('go','Bペア 12倍','bp')}<p id="road"></p><small>下1桁が9に近い方の勝ち。タイのとき、プレイヤーとバンカーへの賭けは返却。</small>`;
+ let H=[];const v=c=>c.r==14?1:c.r>9?0:c.r,sum=h=>h.reduce((t,c)=>t+v(c),0)%10;
+ A.go=k=>{if(!take())return;const D=deck(),P=D.splice(0,2),Q=D.splice(0,2);
+  if(sum(P)<8&&sum(Q)<8){let t=-1;if(sum(P)<=5){P.push(D.pop());t=v(P[2])}const b=sum(Q);
+   if(t<0?b<=5:b<=2||b==3&&t!=8||b==4&&t>1&&t<8||b==5&&t>3&&t<8||b==6&&t>5&&t<8)Q.push(D.pop())}
+  $('p').innerHTML=P.map(pc).join('');$('b').innerHTML=Q.map(pc).join('');$('pn').textContent=$('bn').textContent='';
+  later(900,()=>{const p=sum(P),b=sum(Q),w=p>b?'p':b>p?'b':'t',n={p:'プレイヤー',b:'バンカー',t:'タイ'};$('pn').textContent=p;$('bn').textContent=b;H=[...H,n[w][0]].slice(-14);$('road').textContent=H.join(' ');
+   done(k.length>1?((h=>h[0].r==h[1].r?12:0)(k=='pp'?P:Q)):w==k?{p:2,b:1.95,t:9}[k]:w=='t'&&k!='t'?1:0,n[w]+(w=='t'?'':'の勝ち'))})}}]
+];
+const META=[['🎰','自分で止める。7でフリースピン'],['🎡','色や数字に賭ける。最大36倍'],['🃏','21に近づける。最大2.5倍'],['🎲','出目の偶数か奇数か。1.95倍'],['🍵','親と役で勝負。最大4倍'],['🐎','6頭から1着を当てる'],['🎆','弾ける前に降りる'],['💣','宝石を掘るほど倍率アップ'],['↕️','連勝で倍率を重ねる'],['🎟️','3桁が全部当たれば400倍'],['♠️','CPUと1対1のホールデム'],['🂡','役を作る5枚交換'],['🎴','プレイヤーかバンカーか']];
+const RTP=['約109%（フリー込み）','97.3%','','97.5%（ゾロ目96.7%）','','約90%','97%','97%','96%','85%','','','P約98.8% / B約98.9%'];
+const M=[['10回勝負する',()=>S.plays,10,300],['5回勝つ',()=>S.won,5,500],['3連勝する',()=>S.top,3,800],['5種類のゲームで遊ぶ',()=>Object.keys(S.g).length,5,1000],['所持5000ガリに届く',()=>S.best,5000,1000],['100回勝負する',()=>S.plays,100,3000],['13種類すべて遊ぶ',()=>Object.keys(S.g).length,13,5000],['利息がついた借金を完済する',()=>S.paid,1,1000]];
+function rankId(){let i='';try{i=localStorage.getItem('shogaRankId')||''}catch(e){}if(!i){i=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('shogaRankId',i)}catch(e){}}return i}
+async function rank(name){
+ const st=$('rs'),input=$('rn');let saved='';try{saved=localStorage.getItem('shogaRankName')||''}catch(e){}
+ if(name===undefined){input.value=saved;name=saved}
+ try{const id=rankId(),r=await fetch('/game/shoga-rank',name?{method:'POST',headers:{'Content-Type':'application/json'},body:payload(name)}:{headers:{'x-rank-id':id}}),d=await r.json();
+  if(!r.ok){st.textContent=d.error;return}
+  if(name){try{localStorage.setItem('shogaRankName',name)}catch(e){}}
+  boards=d.boards;paintRank();
+ }catch(e){st.textContent='通信できないので、ランキングを表示できません'}
+}
+const weekNo=()=>Math.floor((Math.floor((Date.now()+324e5)/864e5)-4)/7);
+const title=b=>['新芽','小しょうが','親しょうが','ガリ職人','紅しょうが大尽','しょうが王'][[2000,5000,20000,100000,1000000].filter(x=>b>=x).length];
+const week=()=>S.wk&&S.wk.k==weekNo()?S.wk:(S.wk={k:weekNo(),net:0,won:0,run:0,streak:0});
+const BOARDS=[['best','最高所持','ガリ'],['streak','最大連勝','連勝'],['lv','レベル',''],['won','勝利数','勝'],['net','今週の稼ぎ','ガリ'],['wstreak','今週の連勝','連勝'],['wwon','今週の勝利','勝']];
+let boards,by='best';
+const payload=name=>JSON.stringify({id:rankId(),name,score:S.best,streak:S.top,lv:S.lv,won:S.won,week:week()});
+let syncT;
+function sync(){if(syncT)return;syncT=setTimeout(()=>{syncT=0;let n='';try{n=localStorage.getItem('shogaRankName')||''}catch(e){}if(n)fetch('/game/shoga-rank',{method:'POST',headers:{'Content-Type':'application/json'},body:payload(n)}).catch(()=>{})},60000)}
+function paintRank(){
+ const u=BOARDS.find(x=>x[0]==by),top=boards[by];
+ $('rl').replaceChildren(...top.map(x=>{const li=document.createElement('li');li.textContent=`${x.champ?['🥇','🥈','🥉'][x.champ-1]:''}${x.name}【${x.champ?['先週の王者','先週の準王者','先週の3位'][x.champ-1]:title(x.best)}】 ${by=='lv'?'Lv.':''}${x.value.toLocaleString()}${u[2]}${x.me?'（あなた）':''}`;if(x.me)li.style.fontWeight='700';return li}));
+ $('rs').textContent=top.length?'':'まだ誰もいません';
+ document.querySelectorAll('[data-a=by]').forEach(b=>b.style.textDecoration=b.dataset.v==by?'underline':'');
+}
+const today=()=>new Date().toDateString();
+const day=()=>S.d&&S.d.k==today()?S.d:(S.d={k:today(),n:0,w:0,run:0,streak:0,games:[],got:[]});
+function daily(){const n=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5),d=day(),
+ A1=[[5,300],[10,600],[15,900]][n%3],A2=[[3,400],[5,700],[8,1200]][(n+1)%3];
+ return [[`今日${A1[0]}回勝負する`,d.n,...A1],[`今日${A2[0]}回勝つ`,d.w,...A2],n%2?['今日3種類のゲームで遊ぶ',d.games.length,3,500]:['今日2連勝する',d.streak,2,300]]}
+const combo=()=>S.day==today()?S.combo||1:S.day==new Date(Date.now()-864e5).toDateString()?(S.combo||1)+1:1;
+const bonus=()=>400+100*Math.min(combo(),7);
+function view(v){
+ if(L)return msg('この勝負が終わってから移動できます','lose');A={};msg('');
+ const game=typeof v=='number';$('betbar').hidden=!game;
+ $('nav').innerHTML=[['lobby','ロビー'],['mission','ミッション'],['yami','闇金'],['record','記録'],['rank','ランキング']].map(t=>`<button data-tab="${t[0]}" class="${t[0]==v?'on':''}">${t[1]}</button>`).join('');
+ A.by=k=>{by=k;if(boards)paintRank()};
+ A.rankgo=()=>{const n=$('rn').value.trim();if(!n){$('rs').textContent='名前を入力してください';return}rank(n)};
+ const g=$('g');g.innerHTML='';const box=document.createElement('div');g.append(box);
+ if(game){cur=v;box.className='panel';const inner=document.createElement('div');box.innerHTML=`<div class="row"><button data-tab="${(v+G.length-1)%G.length}" aria-label="前のゲーム">◀</button><h2>${META[v][0]} ${G[v][0]}</h2><button data-tab="${(v+1)%G.length}" aria-label="次のゲーム">▶</button></div><small>${META[v][1]}${RTP[v]?'　理論還元率 '+RTP[v]:''}</small>`;box.append(inner);box.insertAdjacentHTML('beforeend','<div id="calc" aria-live="polite"></div>');G[v][1](inner)}
+ else if(v=='lobby')box.innerHTML=`<div class="panel">${S.day==today()?`今日のボーナスは受け取り済みです（${combo()}日連続）`:btn('daily',`今日のボーナス${bonus()}ガリを受け取る（${combo()}日目）`)} ${S.m<10?btn('aid','救済金500ガリをもらう'):''}</div><div class="tiles">${G.map((x,i)=>`<button data-tab="${i}"><span>${META[i][0]}</span><b>${x[0]}</b>${META[i][1]}<br><small>${S.g[x[0]]?`${S.g[x[0]].w}勝 / ${S.g[x[0]].n}戦`:'未プレイ'}</small></button>`).join('')}</div>`;
+ else if(v=='yami'){const room=Math.max(0,S.lv*3000-S.debt);box.innerHTML=`<div class="panel yami"><h2>💴 しょうが無い金融</h2><p>「${S.debt?(S.due>=30?'期限はとうに過ぎとるで。':'忘れたらあかんで。'):'いくらでも相談に乗るで。'}」</p><div class="big">借金 ${S.debt.toLocaleString()}ガリ</div><p>あと${room.toLocaleString()}ガリまで借りられます${S.debt?`<br>次の利息まで${10-S.ic%10}戦　／　取り立て開始まで${Math.max(0,30-S.due)}戦`:''}</p><b>借りる</b><br>${[500,1000,3000].map(n=>btn('borrow',n,n)).join('')}${btn('borrow','限度まで',room)}<br><b>返す</b><br>${btn('repay',100,100)}${btn('repay',1000,1000)}${btn('repay','半分',Math.ceil(S.debt/2))}${btn('repay','全額',S.debt)}<p><small>10戦ごとに1割の利息（複利）。30戦返さないと、利息のたびに借金の3割まで取り立てます。借金の1割以上を返すと期限が延びます。限度額はレベル×3000ガリ。</small></p></div>`}
+ else if(v=='mission')box.innerHTML=`<h2>今日のミッション</h2>`+daily().map((m,i)=>`<div class="panel"><b>${m[0]}</b>　報酬${m[3]}ガリ<br><progress max="${m[2]}" value="${Math.min(m[1],m[2])}"></progress>${day().got.includes(i)?'受け取り済み':m[1]>=m[2]?btn('dclaim','受け取る',i):`${m[1]} / ${m[2]}`}</div>`).join('')+'<h2>ずっとのミッション</h2>'+M.map((m,i)=>`<div class="panel"><b>${m[0]}</b>　報酬${m[3]}ガリ<br><progress max="${m[2]}" value="${Math.min(m[1](),m[2])}"></progress>${S.got.includes(i)?'受け取り済み':m[1]()>=m[2]?btn('claim','受け取る',i):`${m[1]()} / ${m[2]}`}</div>`).join('');
+ else if(v=='rank'){box.innerHTML=`<div class="panel"><h2>🏆 ランキング</h2><div>${BOARDS.map(x=>btn('by',x[1],x[0])).join('')}</div><p><small>上位20人。「今週の稼ぎ」の3位までは、次の週に限定の称号が付きます。「今週」は月曜に切り替わります。所持ガリは借金を引いた額です。</small></p><ol id="rl" style="text-align:left"></ol><p id="rs">読み込み中…</p><input id="rn" maxlength="10" placeholder="名前（10文字まで）" aria-label="ランキングの名前">${btn('rankgo','登録する')}<p><small>登録すると、名前と点数がこのサイトの利用者全員に見えます。登録後は、この画面を開くと点数が更新されます。</small></p></div>`;rank()}
+ else{const max=Math.max(...S.h,1),pts=S.h.map((y,i)=>`${i*300/Math.max(S.h.length-1,1)},${105-y/max*100}`).join(' ');
+  box.innerHTML=`<div class="panel"><b>所持ガリの推移</b><svg viewBox="0 0 300 110" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--pink)" stroke-width="2"/></svg>${S.plays}戦${S.won}勝　最高${S.best.toLocaleString()}ガリ　最大${S.top}連勝</div><div class="panel"><table><tr><th>ゲーム<th>勝/戦<th>収支<th>実績還元率</tr>${Object.entries(S.g).map(([n,q])=>`<tr><td>${n}<td>${q.w}/${q.n}<td>${q.net>0?'+':''}${q.net}<td>${q.in?Math.round(q.out/q.in*100)+'%':'－'}`).join('')}</table></div><div class="panel"><b>直近の勝負</b><br>${S.log.join('<br>')||'まだありません。ロビーから一勝負どうぞ。'}<br>${btn('reset','記録を消す')}</div>`}
+ draw();scrollTo(0,0);
+}
+const gain=(n,t,v)=>{S.m+=n;S.best=Math.max(S.best,S.m-S.debt);save();view(v);msg(t,'win');beep(1040,.25)};
+document.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.dataset.tab){const t=b.dataset.tab;return view(isNaN(t)?t:+t)}
+ const a=b.dataset.a,v=b.dataset.v,I=$('bet');if(a!='reset')armed=false;
+ if(a=='set')I.value=v;else if(a=='half')I.value=Math.max(1,I.value/2|0);else if(a=='twice')I.value=I.value*2;else if(a=='all')I.value=S.m;
+ else if(a=='mute'){S.mute=!S.mute;save();draw()}
+ else if(a=='daily'){if(S.day!=today()){const n=bonus();S.combo=combo();S.day=today();gain(n,`ボーナス${n}ガリを受け取りました`,'lobby')}}
+ else if(a=='aid'){if(S.m<10)gain(500,'救済金500ガリを受け取りました','lobby')}
+ else if(a=='dclaim'){const m=daily()[v],d=day();if(!d.got.includes(+v)&&m[1]>=m[2]){d.got.push(+v);gain(m[3],`報酬${m[3]}ガリを受け取りました`,'mission')}}
+ else if(a=='claim'){const m=M[v];if(!S.got.includes(+v)&&m[1]()>=m[2]){S.got.push(+v);gain(m[3],`報酬${m[3]}ガリを受け取りました`,'mission')}}
+ else if(a=='borrow'){const n=+v;if(!(n>0&&S.debt+n<=S.lv*3000))return msg('限度額を超えるので貸せません','lose');if(!S.debt){S.ic=0;S.due=0}S.debt+=n;S.m+=n;save();view('yami');msg(`${n}ガリを借りました`,'lose')}
+ else if(a=='repay'){const n=Math.min(+v,S.debt,S.m);if(!(n>0))return msg(S.debt?'返すガリがありません':'借金はありません','lose');if(n>=S.debt*.1)S.due=0;S.debt-=n;S.m-=n;if(!S.debt&&S.ic>=10)S.paid=1;save();view('yami');msg(S.debt?`${n}ガリを返しました`:'完済しました','win')}
+ else if(a=='reset'){if(!armed){armed=true;return msg('本当に消すなら、もう一度押してください','lose')}S=NEW();armed=false;save();view('lobby');msg('記録を消しました')}
+ else if(A[a])A[a](v)};
+document.addEventListener('click',pct);document.addEventListener('input',pct);
+view('lobby');
+</script></body></html>

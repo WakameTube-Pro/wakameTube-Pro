@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ブログ</title>
+    <script src="/js/tailwindcss.js"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen p-6">
+    <main class="max-w-xl mx-auto space-y-4">
+        <h1 class="text-3xl font-bold">📚 ブログ</h1>
+        <p class="text-gray-300">以前の記事は、置いていた Glitch のサービス終了により読めなくなりました。</p>
+        <% if (news.length) { %><section class="bg-gray-800 rounded-lg p-4"><h2 class="font-bold mb-2">お知らせ</h2>
+        <% news.forEach(function (n) { %><p class="text-sm mb-2"><span class="text-gray-400"><%= n[1] %> <%= n[2] %></span><br><%= n[3].replace(/\*\*/g, '') %></p><% }) %></section><% } %>
+        <a class="block bg-gray-800 rounded-lg p-4 text-blue-400" href="/blog/b/wkthelp">ヘルプ</a>
+        <a class="block bg-gray-800 rounded-lg p-4 text-blue-400" href="/blog/b/stats">稼働状況</a>
+        <a class="block bg-gray-800 rounded-lg p-4 text-blue-400" href="/blog/b/form">お問い合わせ</a>
+        <a class="block text-blue-400" href="/wkt">← ホームへ</a>
+    </main>
+</body>
+</html>

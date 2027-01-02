@@ -101,6 +101,8 @@
             <div class="scroll"><table id="dmTable" hidden><thead><tr><th>時刻</th><th>名前</th><th>発言</th><th>操作</th></tr></thead><tbody></tbody></table></div>
             <h2>ガンワールドの対戦</h2>
             <div id="gwList" class="hint">対戦中の部屋はありません。</div>
+            <h2>しょうガジノのランキング</h2>
+            <div id="sgList" class="hint">登録はありません。</div>
         </section>
 
         <section class="card">
@@ -269,6 +271,15 @@
         box.appendChild(p);
     });
 }
+    async function loadShoga() {
+        var r = await api('GET', '/admin/shoga'); if (!r.ok) return;
+        var box = $('#sgList'); box.textContent = r.list.length ? '' : '登録はありません。';
+        r.list.forEach(function (u) {
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost small'; b.textContent = u.name + '（' + u.best.toLocaleString() + 'ガリ）を消す';
+            b.onclick = async function () { if (window.confirm(u.name + ' さんを消して、この端末の登録を止めますか？')) { await api('POST', '/admin/shoga/remove', { key: u.key }); loadShoga(); } };
+            box.appendChild(b);
+        });
+    }
 async function load() {
     loadGw();
         var r = await api('GET', '/admin/state?room=' + ROOM);
@@ -276,7 +287,7 @@ async function load() {
         if (!r.ok) { toast(r.message || '読み込めませんでした。'); return; }
         render(r);
     }
-    $('#refresh').addEventListener('click', load);
+    $('#refresh').addEventListener('click', function () { load(); loadShoga(); });
     $('#autoOff').addEventListener('click', async function () { var r = await api('POST', '/admin/config', { room: ROOM, patch: { autoOff: true } }); toast(r.ok ? '解除しました。' : r.message); load(); });
     $('#save').addEventListener('click', async function () {
         var patch = {
@@ -295,7 +306,7 @@ async function load() {
         var r = await api('POST', '/admin/clear', { room: ROOM }); toast(r.ok ? '全部消しました。' : r.message); load();
     });
 
-    function start() { loadRoomList().then(load); clearInterval(timer); timer = setInterval(function () { if (!document.hidden) load(); }, 10000); }
+    function start() { loadRoomList().then(load); loadShoga(); clearInterval(timer); timer = setInterval(function () { if (!document.hidden) load(); }, 10000); }
     if (document.body.dataset.closed) { show($('#closed'), true); return; }
     if (token) start(); else showLogin('');
 })();
